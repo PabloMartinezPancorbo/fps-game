@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.5
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.6
 
 ## Game modes
 
@@ -210,3 +210,19 @@ The regression suite includes 179 assertions. Real-device visual, difficulty and
 ## v2.5 — Original-quality menu artwork
 
 Uses the uploaded 941 × 1672 PNG (2,623,091 bytes) directly as the portrait title-screen background, with no additional image compression or downsampling. The legacy AVIF remains a fallback. Gameplay script is unchanged.
+
+
+## v2.6 — Boss Art Overhaul
+
+The six in-game procedural 3D boss models now have layered hard-surface armour, beveled polygon panels, metallic shading and luminous details. The original menu illustration directly inspires Titan's heavy walker silhouette, the serpent's crimson dragon head and violet dorsal armour, Reaper's dark horned helmet and cloak, and Omega's gold crown, metallic face, concentric halos and incandescent core. Aegis and Annihilator are new complementary interpretations, not characters explicitly depicted in the original art.
+
+| Boss | Added cosmetic detail |
+|---|---:|
+| Titan Mecha | 49 meshes: twin shoulder cannon housings, animated rear walker legs, hydraulic pistons, armour plating |
+| Serpent Colossus | 99 meshes: horned head, red optics, moving jaw plating, segmented scales and violet dorsal spines |
+| Aegis Warden | 36 meshes: silver/blue helmet, shoulder shield emitters, luminous reactor |
+| Sith Reaper | 41 meshes: masked dark armour, helmet horns, animated split cape and brighter saber cores |
+| Omega Godframe | 50 meshes: golden crown and halos, blue-lit face, core, detailed four-weapon armour |
+| Crimson Annihilator | 46 meshes: fortress spires, armoured turret housings, glowing core frame and crimson halos |
+
+The existing movement rigs, weapon origins, health, attack timings, vulnerable head/core tags and collision rules are unchanged. Additional detail meshes are cosmetic and excluded from raycasts; they can extend slightly beyond the existing combat geometry. Art meshes are disposed with the boss. The existing 179 combat regression assertions pass, and mock Three.js construction checks cover all six art assemblies. Actual WebGL appearance and mobile performance still require device testing; these are procedural models, not photorealistic reproductions of the illustration.
