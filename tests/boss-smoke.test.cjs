@@ -18,14 +18,14 @@ class V {
  dot(v){return this.x*v.x+this.y*v.y+this.z*v.z}
  distanceTo(v){return this.clone().sub(v).length()}
 }
-const {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT};')({addEventListener(){}},{getElementById(){return {hidden:false}}},{Vector3:V});
+const {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT,BOSS_WAVES,CAMPAIGN_WAVES,SIEGE,REAPER}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT,BOSS_WAVES,CAMPAIGN_WAVES,SIEGE,REAPER};')({addEventListener(){}},{getElementById(){return {hidden:false}}},{Vector3:V});
 const g=Object.create(FPSGame.prototype);
 Object.assign(g,{gameMode:'bossMob',gameState:{wave:10},difficulty:{enemies:5,growth:2,damage:10},collisionBoxes:[],camera:{position:new V(0,1.8,0)},hero:{shield:0},energyBurst(){},enemies:[],spawnEnemy(a,b){this.spawns.push([a,b]);const e={position:new V(),userData:{spec:{boss:a==='boss'},health:100}};this.enemies.push(e);return e},takeDamage(d){this.damage=(this.damage||0)+d}});
 for(let i=1;i<=5;i++){
  g.gameState.wave=i*10;g.spawns=[];g.enemies=[];g.spawnModeWave();
  assert.equal(g.spawns[0][0],'boss');assert.equal(g.spawns.length,3+i);
 }
-assert.deepEqual(BOSS_NAMES,['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe']);
+assert.deepEqual(BOSS_NAMES,['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator']);
 let e={userData:{spec:g.bossSpec(20),health:2400}};
 assert.equal(g.damageEnemy(e,160,false,'body'),false);assert.equal(e.userData.health,2400);
 assert.equal(g.damageEnemy(e,160,false,'head'),true);assert.equal(e.userData.health,2240);
@@ -121,7 +121,7 @@ const spawn=g.chooseSpawn(walker,true);assert(g.canEnemyMove(walker,spawn.x,spaw
 assert(script.includes('new THREE.InstancedMesh')&&script.includes('this.updateMinimap(dt)'));
 // Campaign theme mapping, boss balancing, recovery phase and surrender.
 assert.deepEqual([1,9,10,19,20,29,30,39,40,49,50].map(w=>g.themeIndex(w)),[0,0,1,1,2,2,3,3,4,4,5]);
-assert.equal(new Set(CAMPAIGN_THEMES.map(t=>t.name)).size,6);
+assert.equal(new Set(CAMPAIGN_THEMES.map(t=>t.name)).size,7);
 assert.equal(g.bossSpec(40).health,30);assert.equal(g.bossSpec(50).health,35);
 assert(g.bossSpec(40).damage<1.58&&g.bossSpec(50).damage<1.7);
 assert.equal(BOSS_COMBAT.snakeSpeed,3.2);assert.equal(BOSS_COMBAT.snakeDashInterval,10);
@@ -163,3 +163,21 @@ assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
 g.hero.ultimateFreeze=0;frozen.userData.forceHeld=true;
 assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
 console.log('All boss, arsenal, campaign, ultimate, force and Sith reflection checks passed.');
+
+// Wave 51 and Reaper specials.
+assert.equal(CAMPAIGN_WAVES,51);assert.deepEqual(BOSS_WAVES,[10,20,30,40,50,51]);assert.equal(g.themeIndex(51),6);
+g.gameState.wave=51;g.enemies=[];g.spawns=[];g.spawnModeWave();assert.equal(g.spawns.length,25);assert.equal(g.spawns[0][0],'boss');assert.equal(g.enemies.filter(e=>e.userData.escortSlot!==undefined).length,24);
+const siegeSpec=g.bossSpec(51);assert(siegeSpec.static&&siegeSpec.speed===0&&siegeSpec.health>g.bossSpec(50).health);
+const siege={position:new V(),userData:{spec:siegeSpec,health:9500,maxHealth:9500,shieldUp:false}};
+g.hero={rage:0,berserk:0};assert.equal(g.damageEnemy(siege,100),false);assert.equal(g.damageEnemy(siege,100,false,'body'),false);assert.equal(siege.userData.health,9500);
+assert.equal(g.damageEnemy(siege,100,false,'core'),true);assert.equal(siege.userData.health,9400);siege.userData.shieldUp=true;assert.equal(g.damageEnemy(siege,100,false,'core'),false);assert.equal(siege.userData.health,9400);
+g.gameMode='bossMob';g.bossTest='all';g.bossIndex=5;assert.equal(g.modeWaveLabel(),'6/6 · B51');
+g.gameMode='campaign';assert.equal(g.modeWaveLabel(),'51/51');assert(SIEGE.bladeRange>REAPER.throwRange);
+Object.assign(g,{camera:{position:new V(0,1.13,-10)},gameState:{wave:40,isPlaying:true},collisionBoxes:[],hero:{shield:0},enemies:[],scene:{updateMatrixWorld(){}},energyBurst(){}});
+const boss=duelist(4);boss.position.set(0,0,0);boss.userData.reaperThrow=0;boss.userData.reaperForce=0;boss.userData.reaperBlades=0;boss.userData.secondBlade={visible:true,getWorldPosition(){return new V(-1,1.13,0)}};boss.userData.gunGroup={visible:true,getWorldPosition(){return new V(1,1.13,0)}};
+const escortBot={position:new V(2,0,0),userData:{spec:{height:1},health:100,radius:.4}};
+g.enemies=[boss,escortBot];let launched=[];g.launchBossBlade=(e,o,d,returning)=>{launched.push(returning);return true;};
+g.updateReaperSpecials(boss,.05);assert.deepEqual(launched,[true,true]);assert.equal(boss.userData.reaperBlades,2);assert(!boss.userData.gunGroup.visible);assert(escortBot.userData.reaperHeld);
+g.updateReaperSpecials(boss,.7);assert(!escortBot.userData.reaperHeld);assert(escortBot.userData.reaperThrown.velocity.length()>19);
+g.disposeEffectObject=()=>{};g.finishBossBlade({userData:{shooter:boss,returningBlade:true}});assert.equal(boss.userData.reaperBlades,1);g.finishBossBlade({userData:{shooter:boss,returningBlade:true}});assert(boss.userData.gunGroup.visible&&boss.userData.secondBlade.visible);
+console.log('Crimson Siege regression checks passed.');
