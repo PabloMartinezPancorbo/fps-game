@@ -2113,7 +2113,7 @@
             }
             saberStyles(wave=this.gameState.wave){return wave>20?['single','dual','staff']:wave>10?['single','dual']:['single'];}
             cycleSaberMode(){
-                if(!this.gameState.isPlaying||this.weaponKey!=='saber'||this.hero.thrown)return;
+                if(!this.gameState.isPlaying||this.weaponKey!=='saber'||this.hero.thrown||this.cinematic)return;
                 const styles=this.saberStyles(),i=styles.indexOf(this.saberMode);this.saberMode=styles[(i+1)%styles.length];
                 this.hero.slash=0;this.hero.combo=-1;this.makeWeapon();this.updateUI();this.updateHeroHUD();
             }
@@ -2264,7 +2264,7 @@
             // Always resolve the closest impact, with solid cover winning ties.
             firstShotHit(raycaster, includeEnemies, radius = 0) {
                 const targets = [this.ground];
-                if (includeEnemies) targets.push(...this.enemies.filter(e => e.userData.health > 0));
+                if (includeEnemies) targets.push(...this.enemies.filter(e => e.userData.health > 0&&!e.userData.panicked));
                 const meshHit = raycaster.intersectObjects(targets, true)[0];
                 const coverHit = this.firstSolidHit(raycaster.ray.origin, raycaster.ray.direction, raycaster.far, radius);
                 return coverHit && (!meshHit || coverHit.distance <= meshHit.distance) ? coverHit : meshHit;
@@ -2478,10 +2478,10 @@
                 this.guardHeld=false;this.hero={rage:0,berserk:0,thrown:null,climbing:false,energy:1,guardAge:0,slash:0,combo:-1,comboClock:0,saberClock:0,reflectFlash:0,feedback:'',feedbackTime:0,reflections:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0],grapple:null,grappleTime:0};
                 this.heroHUDCache='';
             }
-            beginGuard(){if(this.gameState.isPlaying&&this.weaponKey==='saber'&&!this.guardHeld&&!this.hero.thrown){this.guardHeld=true;this.hero.guardAge=0;}}
+            beginGuard(){if(this.gameState.isPlaying&&!this.cinematic&&this.weaponKey==='saber'&&!this.guardHeld&&!this.hero.thrown){this.guardHeld=true;this.hero.guardAge=0;}}
             cycleAbility(){if(!this.gameState.isPlaying)return;this.hero.ability=(this.hero.ability+1)%ABILITIES.length;this.updateHeroHUD();}
             startDash(){
-                if(!this.gameState.isPlaying||this.hero.dashCd>0||this.hero.thrown)return;
+                if(!this.gameState.isPlaying||this.hero.dashCd>0||this.hero.thrown||this.cinematic)return;
                 const stick=this.mobileControls.moveJoystick, has=k=>this.keys.has(k);
                 let x=(stick.active?stick.x:0)+Number(has('KeyD')||has('ArrowRight'))-Number(has('KeyA')||has('ArrowLeft'));
                 let z=(stick.active?-stick.y:0)+Number(has('KeyW')||has('ArrowUp'))-Number(has('KeyS')||has('ArrowDown'));
@@ -2492,7 +2492,7 @@
             }
             useAbility(){
                 const h=this.hero,i=h.ability;
-                if(!this.gameState.isPlaying||h.cooldowns[i]>0||h.thrown)return;
+                if(!this.gameState.isPlaying||h.cooldowns[i]>0||h.thrown||this.cinematic)return;
                 if(i===0){h.slow=HERO.slowDuration;h.cooldowns[i]=HERO.slowCooldown;}
                 if(i===1){h.shield=HERO.shieldDuration;h.shieldFlash=1;h.cooldowns[i]=HERO.shieldCooldown;this.energyBurst(this.camera.position,1.55,0x6ae9ff,.25);}
                 if(i===2){this.forcePulse();h.cooldowns[i]=HERO.pulseCooldown;}
@@ -2543,7 +2543,7 @@
                 if(h.rage>=RAGE.threshold){h.rage%=RAGE.threshold;h.berserk=RAGE.duration;h.feedback='BERSERK!';h.feedbackTime=1.3;}
             }
             throwSaber(){
-                const h=this.hero;if(!this.gameState.isPlaying||this.weaponKey!=='saber'||h.thrown)return;
+                const h=this.hero;if(!this.gameState.isPlaying||this.weaponKey!=='saber'||h.thrown||this.cinematic)return;
                 this.guardHeld=false;h.slash=0;h.grapple=null;h.dash=0;h.climbing=false;
                 const ray=this.aimRay().ray,origin=ray.origin.clone().addScaledVector(ray.direction,.65),mode=this.saberMode||'single';
                 const model=new THREE.Group(),blade=this.createSaberVisual(mode==='staff',0x42d9ff);model.add(blade);
@@ -2652,7 +2652,7 @@
                 return e&&e.userData.health>0?e:null;
             }
             visibleReflectionTarget(enemy,point){
-                if(!enemy||enemy.userData.health<=0||!this.enemies.includes(enemy))return null;
+                if(!enemy||enemy.userData.health<=0||enemy.userData.panicked||!this.enemies.includes(enemy))return null;
                 const target=this.enemyAimPoint(enemy),to=target.clone().sub(point),d=to.length();
                 if(d<.1||d>(enemy.userData.spec.boss?CITY.half*3:SABER.assistRange)||this.firstSolidHit(point,to.normalize(),d,.045))return null;
                 return target;
@@ -2893,7 +2893,7 @@
                 if(this.weaponModel)this.weaponModel.visible=false;
                 if(this.saberTrail)this.saberTrail.visible=false;
                 const overlay=document.getElementById('bossCinematic');overlay.hidden=false;overlay.textContent=d.spec.name.toUpperCase()+' DEFEATED';
-                this.updateUI();this.updateEnemyCount();
+                this.updateUI();this.updateEnemyCount();this.updateBossCinematic(0);
             }
             panicEscort(enemy){
                 const d=enemy.userData;if(d.panicked)return;
@@ -3103,6 +3103,7 @@
             updateBullets(delta) {
                 this.scene.updateMatrixWorld(true);
                 for (let i = this.bullets.length - 1; i >= 0; i--) {
+                    if(this.enemies.some(e=>e.userData.spec.boss&&e.userData.health<=0))return;
                     const bullet = this.bullets[i];
                     if(bullet.userData.grenade){if(this.updateGrenade(bullet,delta)){this.bullets.splice(i,1);this.disposeEffectObject(bullet);}continue;}
                     if(bullet.userData.reflectionTarget)this.steerReflectedBullet(bullet);
@@ -3279,6 +3280,7 @@
                 
                 if (this.gameState.isPlaying) {
                     const dt=Math.min(delta,.1);
+                    if(!this.cinematic){const defeated=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);if(defeated)this.startBossCinematic(defeated);}
                     if(this.cinematic){this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
                     else{
                     this.updateHero(dt);
