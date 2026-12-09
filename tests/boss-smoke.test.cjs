@@ -18,7 +18,7 @@ class V {
  dot(v){return this.x*v.x+this.y*v.y+this.z*v.z}
  distanceTo(v){return this.clone().sub(v).length()}
 }
-const {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT};')({addEventListener(){}},{},{Vector3:V});
+const {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT};')({addEventListener(){}},{getElementById(){return {hidden:false}}},{Vector3:V});
 const g=Object.create(FPSGame.prototype);
 Object.assign(g,{gameMode:'bossMob',gameState:{wave:10},difficulty:{enemies:5,growth:2,damage:10},collisionBoxes:[],camera:{position:new V(0,1.8,0)},hero:{shield:0},energyBurst(){},enemies:[],spawnEnemy(a,b){this.spawns.push([a,b]);const e={position:new V(),userData:{spec:{boss:a==='boss'},health:100}};this.enemies.push(e);return e},takeDamage(d){this.damage=(this.damage||0)+d}});
 for(let i=1;i<=5;i++){
@@ -133,6 +133,22 @@ assert(snake.userData.snakeDashTime<1e-8);assert(Math.abs(snake.userData.snakeDa
 const prior=snake.position.x;g.updateSerpent(snake,.05,new V(1,0,0),80);assert(Math.abs(snake.position.x-prior-.16)<1e-8);
 const surrendered={userData:{health:100,spec:{}}};g.panicEscort(surrendered);
 assert(surrendered.userData.panicked);assert.equal(g.damageEnemy(surrendered,100),false);assert.equal(surrendered.userData.health,100);
-assert(script.includes('this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.camera)'));
+assert(script.includes('this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera)'));
 assert(script.includes('this.applyCampaignTheme(this.gameState.wave'));
-console.log('All boss, arsenal, open-city, balance and campaign checks passed.');
+// Ultimate charges, weapon-specific stasis, weak-point swipe and size-scaled force throw.
+Object.assign(g,{gameState:{wave:1,isPlaying:true,ammo:1,maxAmmo:12},hero:{rage:0,berserk:0,berserkCount:0},enemies:[],weaponKey:'pistol',weaponAmmo:{},camera:{position:new V()},energyBurst(){},updateUI(){},updateHeroHUD(){},cancelReload(){},resetInput(){},collisionBoxes:[]});
+g.chargeRage(399);assert(!g.activateUltimate());
+g.chargeRage(801);assert.equal(g.hero.berserkCount,3);
+assert(g.activateUltimate());assert.equal(g.hero.ultimateFreeze,4);assert.equal(g.hero.berserkCount,0);assert.equal(g.weaponStats('pistol').damage,80);assert.equal(g.weaponStats('rifle').damage,30);
+for(const key of ['rifle','blaster','cannon','grenade','saber']){g.hero.ultimateWeapon=key;const boosted=g.weaponStats(key);g.hero.ultimateFreeze=0;const base=g.weaponStats(key);assert(boosted.interval<base.interval);g.hero.ultimateFreeze=4;}
+const big={position:new V(),userData:{spec:{boss:true,width:3,height:3,height:3},health:3000,maxHealth:3000}},small={position:new V(),userData:{spec:{width:.75,height:.9},health:100}};
+assert(g.forceSusceptibility(small)>g.forceSusceptibility(big));
+g.hero.challenge={boss:big,remaining:3,points:Array.from({length:5},(_,i)=>({x:i*50,y:20,hit:false})),hits:0,trail:[]};
+g.swipeWeakPoints({x:0,y:20},{x:200,y:20});assert.equal(big.userData.health,1500);assert.equal(g.hero.challenge,null);
+g.hero.challenge={boss:big,remaining:3,points:Array.from({length:5},(_,i)=>({x:i*50,y:20,hit:false})),hits:0,trail:[]};
+g.hitWeakPoint(0);g.hitWeakPoint(0);assert.equal(g.hero.challenge.hits,1);g.finishWeakPointChallenge();assert.equal(big.userData.health,1200);
+g.hero.ultimateFreeze=0;g.hero.berserk=0;g.hero.cooldowns=[0,0,0,0,0];g.hero.forceGrab={enemy:small,strength:g.forceSusceptibility(small),time:1};small.userData.forceHeld=true;
+g.aimRay=()=>({ray:{direction:new V(1,0,0)}});g.releaseForceGrab();assert(!small.userData.forceHeld);assert.equal(g.hero.forceGrab,null);assert.equal(g.hero.cooldowns[4],6);assert(small.userData.knockback.x>20);
+assert(script.includes('if(this.hero.ultimateFreeze>0&&!bullet.userData.isPlayerBullet)continue;'));
+assert(script.includes('if(this.hero.ultimateFreeze<=0)this.updateEnemies'));
+console.log('All boss, arsenal, campaign, ultimate and force smoke checks passed.');
