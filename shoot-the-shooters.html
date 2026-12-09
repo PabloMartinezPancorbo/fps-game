@@ -3690,7 +3690,7 @@
                 if(this.weaponModel)this.weaponModel.visible=false;
                 if(this.saberTrail)this.saberTrail.visible=false;
                 const overlay=document.getElementById('bossCinematic');overlay.hidden=false;overlay.textContent=d.spec.name.toUpperCase()+' DEFEATED';
-                this.updateUI();this.updateEnemyCount();this.updateBossCinematic(0);
+                this.updateUI();this.updateEnemyCount();this.updateBossHUD();this.updateBossCinematic(0);
             }
             panicEscort(enemy){
                 const d=enemy.userData;if(d.panicked)return;
@@ -4120,6 +4120,7 @@
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
                     if(this.hero.ultimateFreeze<=0)this.updateEnemies(dt*hostileScale);
                     if(this.gameState.isPlaying&&!this.cinematic)this.updateBullets(dt);
+                    if(this.gameState.isPlaying&&!this.cinematic&&this.hero.ultimateFreeze>0)this.updateBossHUD();
                     this.updateParticles(dt);
                     this.updateEffects(dt);this.updateMinimap(dt);
                     }
