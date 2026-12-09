@@ -22,6 +22,19 @@ Use the hosted game and select **Boss Mob → Wave N only (practice)**. Each enc
 - Repeat deaths/restarts and confirm no stale shield, tether, particle effects or input state.
 - Test final campaign victory and local score persistence after refresh.
 
+## Saber duel acceptance checks (v1.6)
+
+Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
+
+- Fire pistol and machine gun: enemy guard should frequently return projectiles towards the player. Dodge, use cover or parry again. Returned projectiles must not be permanently invulnerable to further parries.
+- Fire Heavy Blaster: successful enemy parries shatter the bolt, without splash damage or a returned projectile.
+- Approach with player saber unguarded: enemy attacks should inflict damage at melee range.
+- Hold GUARD or time a slash as the enemy attacks: verify clash sparks, flash, feedback, guard-energy cost and no damage to the player.
+- Strike when the enemy is recovering from repeated blocks: verify the enemy can take damage; no permanent immunity.
+- Check all four attack poses on a normal duelist and both boss rigs, including both Sith blades and Omega's saber arm.
+- Verify cover blocks melee; player spherical shield also protects against melee.
+- Test prolonged return-shot volleys and confirm they end at the configured cap.
+
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
