@@ -481,7 +481,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v1.9</span>
+                <span id="buildVersion">v2.0</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span></div>
@@ -533,7 +533,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v1.9 · Neon metropolis</span>
+            <span class="build-label">v2.0 · Boss campaign</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw saber · C saber style
             </p>
@@ -607,7 +607,7 @@
         const ABILITIES=['TIME','SHIELD','PULSE','HOOK'];
         const RAGE=Object.freeze({threshold:400,duration:7,damage:1.5,defense:.6,speed:1.35,hostile:.65});
         const SABER_UPGRADE=Object.freeze({dualGuard:3.7,staffGuard:3.4,throwSpeed:30,returnSpeed:37,throwRange:24,throwDamage:180,climbSpeed:5.2});
-        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.11,maxReturns:6,returnSpeed:42,clashDuration:.22});
+        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.23,maxReturns:6,returnSpeed:42,clashDuration:.22});
         const SABER_MOVES=['Forward cleave','Reverse slash','Spinning flourish','Lunging thrust'];
         const SABER=Object.freeze({swingTime:.39,guardRadius:2.8,slashRadius:2.35,assistCone:Math.cos(36*Math.PI/180),assistRange:65,reflectSpeed:80});
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
@@ -621,7 +621,7 @@
         const CAMPAIGN_WAVES=50;
         const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe'];
         const BOSS_LOADOUTS=['blaster','pistol','blaster','saber','blaster'];
-        const BOSS_COMBAT=Object.freeze({respawnDelay:2.5,snakeSpeed:7.2,snakeDashSpeed:22,snakeDashInterval:1.55,snakeDashDuration:.38,biteRange:3.6,biteDamage:32,biteWindup:.28,biteSnap:.16,biteRecovery:.35});
+        const BOSS_COMBAT=Object.freeze({respawnDelay:2.5,snakeSpeed:3.2,snakeDashSpeed:15,snakeDashInterval:10,snakeDashDuration:1.2,biteRange:3.6,biteDamage:32,biteWindup:.28,biteSnap:.16,biteRecovery:.35});
         const ENEMY_TYPES = Object.freeze({
             grunt: {name:'Sentinel', armor:0x405e73, accent:0xff5b62, width:1, height:1, speed:1, health:1, damage:1, cooldown:1, range:20, reward:100},
             scout: {name:'Stalker', armor:0x526e42, accent:0xfbc849, width:.75, height:.92, speed:1.35, health:.7, damage:.75, cooldown:.9, range:17, reward:125},
@@ -1063,7 +1063,7 @@
                     {width:1.65,height:2.35,speed:1.55,armor:0x241c36,accent:0xff314f,jump:true,dash:true},
                     {width:2.55,height:3.05,speed:1.8,armor:0x655334,accent:0xffdc70,jump:true,dash:true}
                 ];
-                return {name:BOSS_NAMES[tier-1],health:12+6*tier,damage:1.1+.12*tier,cooldown:.58,
+                return {name:BOSS_NAMES[tier-1],health:tier===4?30:tier===5?35:12+6*tier,damage:(1.1+.12*tier)*(tier>=4?.80:1),cooldown:.58,
                     reward:2500*tier,armored:true,boss:true,tier,...configs[tier-1]};
             }
             damageEnemy(enemy,damage,lethal=false,part=null){
@@ -1216,7 +1216,7 @@
                 const health=Math.round(this.difficulty.health*spec.health*(spec.boss?1:1+Math.max(0,this.gameState.wave-10)*.012));
                 enemy.userData={
                     type:'enemy',archetype,spec,loadout,weapon,health,maxHealth:health,burstRemaining:0,burstClock:0,saberWindup:0,saberSwing:0,parryCd:0,saberCombo:-1,saberGuard:0,saberGuardClock:0,saberStagger:0,saberParries:0,saberRecovery:0,jumpCd:1+Math.random()*2,jumpV:0,dashCd:2+Math.random()*2,dashTime:0,dashX:0,dashZ:0,bossClock:2,bossCharge:0,
-                    speed:spec.tier===4?6.4:spec.tier===5?7.5:Math.min(this.difficulty.maxSpeed,this.difficulty.speed+(this.gameState.wave-1)*.1 )*spec.speed*(loadout==='saber'?1.35:1),
+                    speed:spec.tier===4?4.6:spec.tier===5?5.2:Math.min(this.difficulty.maxSpeed,this.difficulty.speed+(this.gameState.wave-1)*.1 )*spec.speed*(loadout==='saber'?1.35:1),
                     damage:Math.max(1,Math.round(this.difficulty.damage*spec.damage*weapon.damage)),
                     shootCooldown:spec.boss?(spec.tier===4?650:Math.max(440,this.difficulty.cooldown*.32)):this.difficulty.cooldown*spec.cooldown*weapon.cooldown,lastShot:Date.now(),
                     radius:.46*spec.width,rig,torso,head,legs,knees,arms,gunGroup,muzzle,flash,
@@ -1276,7 +1276,7 @@
                     mesh(head,-.58,.64,.18,.23,.37,.65,dark);mesh(head,.58,.64,.18,.23,.37,.65,dark);
                     head.traverse(o=>{if(o.isMesh)o.userData.bossPart='head';});
                     d.rig=snake;d.head=head;d.glow=glow;d.flash=group(head);d.flash.visible=false;
-                    d.serpent=true;d.snakeJaw=jaw;d.segments=[];d.contactCd=0;d.snakePhase=0;d.snakeDashCd=.6;d.snakeDashTime=0;d.biteState='idle';d.biteTimer=0;d.biteOpen=0;
+                    d.serpent=true;d.snakeJaw=jaw;d.segments=[];d.contactCd=0;d.snakePhase=0;d.snakeDashCd=2;d.snakeDashTime=0;d.biteState='idle';d.biteTimer=0;d.biteOpen=0;
                     for(let i=0;i<13;i++){
                         const seg=group(snake,0,.65,0),size=1.36-i*.036;
                         const shell=new THREE.Mesh(new THREE.SphereGeometry(size*.68,12,8),metal);
@@ -1308,7 +1308,7 @@
                     d.secondBlade=group(d.torso,-.43,.24,-.30);blade(d.secondBlade);
                     mesh(d.torso,0,.31,.34,.69,.80,.13,dark);
                     mesh(d.head,0,.31,.03,.48,.19,.41,dark);
-                    d.weapon={...d.weapon,range:5.2};d.bossClock=1.8;
+                    d.weapon={...d.weapon,range:5.2};d.bossClock=3.5;
                 }
                 if(t===5){
                     // Two existing humanoid arms plus two additional articulated weapon arms.
@@ -1437,9 +1437,9 @@
                     }
                     return;
                 }
-                if(distance<=range&&clear&&d.meleeClock>=(d.spec.boss?.58:.88)&&d.saberRecovery<=0){
+                if(distance<=range&&clear&&d.meleeClock>=(d.spec.boss?.95:.88)&&d.saberRecovery<=0){
                     d.meleeClock=0;d.saberCombo=(d.saberCombo+1)%SABER_MOVES.length;
-                    d.saberGuard=0;d.saberWindup=d.spec.boss?.23:.34;
+                    d.saberGuard=0;d.saberWindup=d.spec.boss?.42:.34;
                 }
             }
             canEnemyMove(enemy,x,z,y=enemy.position.y) {
@@ -1465,11 +1465,11 @@
                 const d=enemy.userData;
                 d.jumpCd=Math.max(0,d.jumpCd-dt);d.dashCd=Math.max(0,d.dashCd-dt);d.dashTime=Math.max(0,d.dashTime-dt);
                 if(d.spec.jump&&d.jumpCd===0&&d.jumpV===0&&distance>3&&distance<25){
-                    d.jumpV=d.spec.tier===4?14:d.spec.boss?10:9;d.jumpCd=d.spec.boss?1.7:4.5;
+                    d.jumpV=d.spec.tier===4?12:d.spec.boss?9:9;d.jumpCd=d.spec.boss?3.8:4.5;
                     this.energyBurst(enemy.position,.65,d.spec.accent,.2);
                 }
                 if(d.spec.dash&&d.dashCd===0&&distance>4&&(d.spec.boss||distance<22)){
-                    d.dashTime=.30;d.dashCd=d.spec.boss?1.35:4;
+                    d.dashTime=d.spec.boss?.24:.30;d.dashCd=d.spec.boss?3.2:4;
                     d.dashX=dir.x;d.dashZ=dir.z;
                     this.energyBurst(enemy.position,.9,d.spec.accent,.25);
                 }
@@ -1480,7 +1480,7 @@
                 d.snakeDashCd=Math.max(0,d.snakeDashCd-dt);
                 d.snakeDashTime=Math.max(0,d.snakeDashTime-dt);
                 if(d.snakeDashCd===0&&distance>3.4){
-                    d.snakeDashTime=BOSS_COMBAT.snakeDashDuration;d.snakeDashCd=BOSS_COMBAT.snakeDashInterval;
+                    d.snakeDashTime=BOSS_COMBAT.snakeDashDuration;d.snakeDashCd=BOSS_COMBAT.snakeDashInterval+BOSS_COMBAT.snakeDashDuration;
                     this.energyBurst(this.enemyAimPoint(enemy),1.1,d.spec.accent,.2);
                 }
                 const lunging=d.snakeDashTime>0;
@@ -1559,8 +1559,8 @@
                 d.attackTimer-=dt;
                 // Independent weapons fire even while the hook or saber is active.
                 d.megaClock=(d.megaClock??.2)-dt;d.machineClock=(d.machineClock??.6)-dt;
-                if(d.megaClock<=0){this.enemyShoot(enemy,'blaster',d.muzzle);d.megaClock=d.health<d.maxHealth*.35?.62:.85;}
-                if(d.machineClock<=0){this.enemyShoot(enemy,'rifle',d.machineMuzzle);d.machineClock=d.health<d.maxHealth*.35?.15:.24;}
+                if(d.megaClock<=0){this.enemyShoot(enemy,'blaster',d.muzzle);d.megaClock=d.health<d.maxHealth*.35?1.25:1.8;}
+                if(d.machineClock<=0){this.enemyShoot(enemy,'rifle',d.machineMuzzle);d.machineClock=d.health<d.maxHealth*.35?.30:.48;}
                 if(d.hookTime>0){
                     d.hookTime-=dt;
                     if(d.hookKind==='player'){
@@ -1585,10 +1585,10 @@
                 }
                 if(d.attackTimer>0)return;
                 const move=2+(d.attackIndex++%3);
-                d.attackTimer=d.health<d.maxHealth*.35?.55:.9;
+                d.attackTimer=d.health<d.maxHealth*.35?1.3:2.1;
                 const clear=dist>.01&&!this.firstSolidHit(origin,to.clone().normalize(),dist,.04);
-                if(move===2){if(dist>=6){d.dashCd=0;d.jumpCd=0;}}else if(move===3&&dist>5&&clear){
-                    d.hookKind='player';d.hookTime=1.15;this.bossPlayerForce(enemy,'pull',1.15);this.bossLine(enemy,this.camera.position);
+                if(move===2){if(dist>=6){d.dashCd=Math.min(d.dashCd,1.1);d.jumpCd=Math.min(d.jumpCd,1.5);}}else if(move===3&&dist>5&&clear){
+                    d.hookKind='player';d.hookTime=.8;this.bossPlayerForce(enemy,'pull',.8);this.bossLine(enemy,this.camera.position);
                 }else if(move===4){
                     const y=3.1,origin=p.clone();origin.y=y+1.2;
                     for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
@@ -1621,13 +1621,13 @@
                 if(d.bossCharge>0){
                     d.bossCharge-=dt;
                     if(d.bossCharge<=0){
-                        const origin=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(origin),dist=to.length(),range=d.spec.tier===4?12:9;
+                        const origin=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(origin),dist=to.length(),range=d.spec.tier===4?9:9;
                         this.energyBurst(origin,range,d.spec.accent,.55);
                         if(dist<range&&dist>.01&&!this.firstSolidHit(origin,to.normalize(),dist)&&this.hero.shield<=0){
                             if(d.spec.tier===4)this.bossPlayerForce(enemy,'push',.65);
-                            this.takeDamage(d.spec.tier===4?20:14);
+                            this.takeDamage(d.spec.tier===4?14:14);
                         }
-                        d.bossClock=d.spec.tier===4?1.8:2.6;
+                        d.bossClock=d.spec.tier===4?4.2:2.6;
                     }
                 }else if(d.bossClock<=0){
                     d.bossCharge=.65;this.energyBurst(this.enemyAimPoint(enemy),2.1,d.spec.accent,.65);
@@ -2755,7 +2755,7 @@
                     if(!this.enemies.includes(e)||e.userData.health<=0||this.hero.shield>0||this.hero.dash>0||force.time<=0){this.hero.bossForce=null;}
                     else{const origin=this.enemyAimPoint(e),to=origin.sub(this.camera.position),len=to.length();
                         if(len<.1||this.firstSolidHit(this.camera.position,to.clone().normalize(),len,.04)){this.hero.bossForce=null;}
-                        else{to.normalize();const k=force.kind==='pull'?20:-24;vx=to.x*k;vz=to.z*k;if(force.kind==='push')this.jetpack.velocity=Math.max(this.jetpack.velocity,4);force.time-=delta;}
+                        else{to.normalize();const k=force.kind==='pull'?12:-16;vx=to.x*k;vz=to.z*k;if(force.kind==='push')this.jetpack.velocity=Math.max(this.jetpack.velocity,4);force.time-=delta;}
                     }
                 }
                 // Fixed-size substeps avoid tunnelling through cover during long frames.
@@ -2816,7 +2816,7 @@
                     }else if(d.hookKind==='wall'){
                         // Wall hook movement is controlled by the boss state machine.
                     }else if(d.dashTime>0){
-                        const step=(d.spec.boss?24:18)*dt,x=enemy.position.x+d.dashX*step,z=enemy.position.z+d.dashZ*step;
+                        const step=(d.spec.boss?16:18)*dt,x=enemy.position.x+d.dashX*step,z=enemy.position.z+d.dashZ*step;
                         if(this.canEnemyMove(enemy,x,z)){enemy.position.x=x;enemy.position.z=z;moving=true;}else d.dashTime=0;
                     }else if(distance>(d.loadout==='saber'?1.65:3)&&d.saberWindup<=0) {
                         const step=d.speed*dt;
@@ -2895,7 +2895,7 @@
                 if(d.saberWindup>0&&d.saberGuard<=0)return null;
                 d.parryCd=d.spec.boss?DUEL.parryBoss:DUEL.parryNormal;
                 d.saberGuard=.30;d.saberParries=(d.saberParries||0)+1;
-                if(d.saberParries>=(d.spec.boss?8:5)){d.saberParries=0;d.saberRecovery=d.spec.boss?.40:.55;}
+                if(d.saberParries>=(d.spec.boss?8:5)){d.saberParries=0;d.saberRecovery=d.spec.boss?.75:.55;}
                 this.energyBurst(point,.72,0xffe6a1,.18);this.createParticles(point,0xffbd62,5);
                 // Plasma is shattered, never returned or allowed to trigger splash damage.
                 if(b.plasma){this.energyBurst(point,1.5,0x83e8ff,.26);return 'destroyed';}
