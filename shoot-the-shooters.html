@@ -2126,7 +2126,7 @@
             }
             saberStyles(wave=this.gameState.wave){return wave>20?['single','dual','staff']:wave>10?['single','dual']:['single'];}
             cycleSaberMode(){
-                if(!this.gameState.isPlaying||this.weaponKey!=='saber'||this.hero.thrown||this.cinematic)return;
+                if(!this.gameState.isPlaying||this.weaponKey!=='saber'||this.hero.thrown||this.cinematic||this.hero.challenge)return;
                 const styles=this.saberStyles(),i=styles.indexOf(this.saberMode);this.saberMode=styles[(i+1)%styles.length];
                 this.hero.slash=0;this.hero.combo=-1;this.makeWeapon();this.updateUI();this.updateHeroHUD();
             }
@@ -2319,7 +2319,7 @@
             }
 
             reload() {
-                if (this.weaponKey==='saber' || !this.gameState.isPlaying || this.gameState.isReloading || this.gameState.ammo === this.gameState.maxAmmo) return;
+                if (this.hero.challenge || this.weaponKey==='saber' || !this.gameState.isPlaying || this.gameState.isReloading || this.gameState.ammo === this.gameState.maxAmmo) return;
                 const key = this.weaponKey, started = performance.now();
                 this.gameState.isReloading = true;
                 this.gameState.reloadProgress = 0;
@@ -2493,7 +2493,7 @@
                 this.guardHeld=false;this.hero={rage:0,berserk:0,berserkCount:0,ultimateFreeze:0,ultimateWeapon:null,challenge:null,forceGrab:null,thrown:null,climbing:false,energy:1,guardAge:0,slash:0,combo:-1,comboClock:0,saberClock:0,reflectFlash:0,feedback:'',feedbackTime:0,reflections:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0,0],grapple:null,grappleTime:0};
                 this.heroHUDCache='';
             }
-            beginGuard(){if(this.gameState.isPlaying&&!this.cinematic&&this.weaponKey==='saber'&&!this.guardHeld&&!this.hero.thrown){this.guardHeld=true;this.hero.guardAge=0;}}
+            beginGuard(){if(this.gameState.isPlaying&&!this.cinematic&&!this.hero.challenge&&this.weaponKey==='saber'&&!this.guardHeld&&!this.hero.thrown){this.guardHeld=true;this.hero.guardAge=0;}}
             cycleAbility(){if(!this.gameState.isPlaying)return;this.hero.ability=(this.hero.ability+1)%ABILITIES.length;this.updateHeroHUD();}
             startDash(){
                 if(!this.gameState.isPlaying||this.hero.dashCd>0||this.hero.thrown||this.cinematic||this.hero.challenge)return;
@@ -2575,7 +2575,7 @@
                         h.berserkCount-=ULTIMATE.charges;this.beginWeakPointChallenge(boss);return true;
                     }
                 }
-                h.berserkCount-=ULTIMATE.charges;h.ultimateFreeze=ULTIMATE.freeze;h.ultimateWeapon=this.weaponKey;
+                h.berserkCount-=ULTIMATE.charges;h.ultimateFreeze=ULTIMATE.freeze;h.berserk=Math.max(h.berserk,ULTIMATE.freeze);h.ultimateWeapon=this.weaponKey;
                 h.feedback=TECHNIQUES[this.weaponKey];h.feedbackTime=ULTIMATE.freeze;
                 this.cancelReload();this.gameState.ammo=this.gameState.maxAmmo;this.weaponAmmo[this.weaponKey]=this.gameState.ammo;this.nextShotAt=0;
                 this.energyBurst(this.camera.position,4,0xc1a6ff,.5);this.updateUI();this.updateHeroHUD();return true;
@@ -2606,6 +2606,7 @@
             renderWeakPoints(){
                 const q=this.hero.challenge;if(!q)return;
                 const cv=document.getElementById('weakPointCanvas'),r=cv.getBoundingClientRect();
+                q.camera.aspect=this.camera.aspect;q.camera.updateProjectionMatrix();
                 const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));
                 if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
                 const coords=this.weakPointPositions(q);
@@ -2659,7 +2660,7 @@
                 const h=this.hero,ray=this.aimRay();ray.far=FORCE_GRAB.range;
                 const enemy=this.enemyFromHit(this.firstShotHit(ray,true));if(!enemy||enemy.userData.panicked||enemy.userData.shieldUp){h.feedback='AIM AT A VULNERABLE ROBOT';h.feedbackTime=1;return false;}
                 const strength=this.forceSusceptibility(enemy);
-                h.forceGrab={enemy,strength,time:FORCE_GRAB.hold};
+                h.forceGrab={enemy,strength,time:FORCE_GRAB.hold*Math.min(1,.30+strength)};
                 enemy.userData.forceHeld=true;enemy.userData.saberWindup=0;enemy.userData.burstRemaining=0;enemy.userData.dashTime=0;
                 h.feedback='FORCE GRAB · AIM AND THROW';h.feedbackTime=2;this.energyBurst(this.enemyAimPoint(enemy),1.2,0xb291ff,.45);return true;
             }
