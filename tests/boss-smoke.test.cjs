@@ -226,3 +226,34 @@ assert.equal(uvData.positions.length/3,53);assert.equal(uvData.uv.length/2,53);a
 for(let j=0;j<3;j++){const a=j*16,b=uvData.seam[j];assert.deepEqual(uvData.positions.slice(a*3,a*3+3),uvData.positions.slice(b*3,b*3+3));assert.equal(uvData.uv[a*2],0);assert.equal(uvData.uv[b*2],1);}
 assert(ag.serpentHeadHeight({biteOpen:0})>2.5);assert(ag.serpentHeadHeight({biteOpen:1})<1.5);assert(ag.serpentHeadHeight({biteOpen:0},true)<ag.serpentHeadHeight({biteOpen:0}));assert(script.includes("im.src='serpent-skin.png'"));assert(script.includes('this.scene.environment=this.reflectionTarget.texture'));
 console.log('UV texture mapping and serpent neck pose checks passed.');
+
+// Signature attack regressions.
+const sig=Object.create(FPSGame.prototype);
+Object.assign(sig,{gameState:{isPlaying:true,wave:20,health:100},hero:{shield:0},camera:{position:new V(0,1.8,0)},difficulty:{damage:10},energyBurst(){},renderAfflictions(){},takeDamage(n){this.gameState.health-=n;},canEnemyMove(){return true;},chargeRage(){},enemies:[]});
+sig.applyVenom();assert.equal(sig.hero.venomTicks,10);
+for(let i=0;i<9;i++)sig.updateAfflictions(1);
+assert.equal(sig.gameState.health,91);assert.equal(sig.hero.venomTicks,1);
+sig.updateAfflictions(1);sig.updateAfflictions(1);assert.equal(sig.gameState.health,90);assert.equal(sig.hero.venomTicks,0);
+sig.applyVenom();sig.updateAfflictions(3);sig.applyVenom();assert.equal(sig.hero.venomTicks,10);
+sig.applyConcussion(4);assert.equal(sig.hero.concussion,1);sig.applyConcussion(30);assert.equal(sig.hero.concussion,3);
+sig.updateAfflictions(1);assert.equal(sig.hero.concussion,2);sig.applyConcussion(4);assert.equal(sig.hero.concussion,2);
+sig.clearAfflictions();assert.equal(sig.hero.venomTicks,0);assert.equal(sig.hero.concussion,0);
+const roll={position:new V(20,0,0),userData:{spec:sig.bossSpec(30),health:3000,maxHealth:3000,radius:1,rollCd:0,shieldUp:true,bossShield:{visible:true},rig:{visible:true},rollBall:{visible:false,rotation:{x:0,z:0}}}};
+assert(sig.updateAegisRoll(roll,.05,new V(-1,0,0)));assert(!roll.userData.shieldUp);
+assert(sig.updateAegisRoll(roll,1,new V(-1,0,0)));assert.equal(roll.userData.rollTime,3);assert(roll.userData.rollBall.visible&&!roll.userData.rig.visible);
+assert(sig.damageEnemy(roll,100));assert.equal(roll.userData.health,2900);
+sig.updateAegisRoll(roll,3,new V(1,0,0));assert(!roll.userData.rollBall.visible&&roll.userData.rig.visible);assert.equal(roll.userData.radius,1);
+const reaperBoss={position:new V(12,0,0),userData:{spec:sig.bossSpec(40),health:3000,maxHealth:3000,damage:10,speed:4.6}};
+sig.enemies=[reaperBoss];sig.hero.ultimateFreeze=0;sig.updateEnemyCount=()=>{};sig.disposeEnemy=()=>{};sig.spawnEnemy=()=>{const e={position:new V(12,0,0),userData:{spec:sig.bossSpec(40),health:3000},traverse(){}};sig.enemies.push(e);return e;};
+sig.updateEncounterClock(119);assert.equal(sig.enemies.length,1);sig.updateEncounterClock(1);assert.equal(sig.enemies.length,2);
+const shadow=sig.enemies[1];assert(shadow.userData.shadowClone&&!shadow.userData.spec.boss);assert.equal(shadow.userData.cloneLife,30);assert.equal(shadow.userData.health,840);
+sig.updateEncounterClock(29);assert.equal(sig.enemies.length,2);sig.updateEncounterClock(1);assert.equal(sig.enemies.length,1);sig.updateEncounterClock(120);assert.equal(sig.enemies.length,1);
+const omega={position:new V(0,0,0),userData:{spec:sig.bossSpec(50),orbitalCd:0}};
+sig.markOrbitalZone=()=>{};sig.createParticles=()=>{};sig.firstSolidHit=()=>null;
+sig.updateOrbitalStrike(omega,.05);assert.equal(omega.userData.orbitalWarning,1.6);
+const hp=sig.gameState.health;sig.camera.position.set(6,1.8,0);sig.updateOrbitalStrike(omega,1.6);assert.equal(sig.gameState.health,hp);
+omega.userData.orbitalCd=0;sig.updateOrbitalStrike(omega,.05);sig.updateOrbitalStrike(omega,1.6);assert.equal(sig.gameState.health,hp-17);
+const siegeBoss={position:new V(),userData:{spec:sig.bossSpec(51),fanCd:0,siegeTurrets:[0,1,2,3,4]}};
+const spreads=[];sig.siegeShot=(e,t,k,spread)=>spreads.push(spread);sig.updateSiegeFan(siegeBoss,.05);assert.equal(spreads.length,0);sig.updateSiegeFan(siegeBoss,1.2);assert.equal(spreads.length,9);assert.equal(spreads[4],0);
+assert(html.includes('id="bossRank"')&&html.includes('id="bossTrail"')&&html.includes('id="bossPhase"'));
+console.log('Signature attack timing, damage, vulnerability, clone and HUD checks passed.');
