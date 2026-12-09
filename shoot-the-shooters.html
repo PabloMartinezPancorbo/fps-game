@@ -187,7 +187,7 @@
         }
         #weaponPicker { border:0; margin-top:12px; width:min(440px,100%); }
         #weaponPicker legend { font-size:12px; letter-spacing:2px; color:#cbd5e1; margin:0 auto 8px; }
-        .weapon-options { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+        .weapon-options { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; }
         .weapon-options label { position:relative; cursor:pointer; }
         .weapon-options input { position:absolute; opacity:0; width:100%; height:100%; cursor:pointer; }
         .weapon-options span { display:block; padding:10px 5px; border:1px solid #64748b; border-radius:9px; background:#1e293b; font-size:14px; }
@@ -426,6 +426,15 @@
         @media (max-height: 420px) {
             #boostButton { bottom: max(218px, calc(env(safe-area-inset-bottom) + 208px)); }
         }
+        #heroHUD { position:absolute; top:calc(100% + 40px); left:0; padding:5px 8px; color:#c9f6ff; background:rgba(0,0,0,.65); border:1px solid #4f8495; border-radius:8px; font-size:10px; pointer-events:none; }
+        .hero-controls { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:260px; display:flex; flex-wrap:wrap; max-width:176px; gap:5px; z-index:4; pointer-events:none; }
+        .hero-controls button { pointer-events:auto; touch-action:none; background:rgba(22,42,62,.92); border:1px solid #8bd8ff; border-radius:9px; color:white; font-size:10px; font-weight:bold; padding:10px 7px; cursor:pointer; }
+        .hero-controls button:disabled { opacity:.5; }
+        #heroHUD.active { color:#fce29c; border-color:#fce29c; }
+        #gameContainer.time-active #crosshair { filter:drop-shadow(0 0 5px #b38aff); }
+        #gameContainer.shield-active::after { content:''; position:absolute; inset:0; border:5px solid rgba(88,221,255,.65); box-shadow:inset 0 0 35px rgba(88,221,255,.35); pointer-events:none; z-index:85; }
+        #gameContainer.guard-active #crosshair { filter:drop-shadow(0 0 5px #66e9ff); }
+        @media(max-height:420px) { .hero-controls { left:158px; bottom:20px; max-width:200px; } }
         /* Hide mobile controls on desktop */
         @media (hover: hover) and (pointer: fine) {
             .mobile-controls {
@@ -465,7 +474,8 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Rifle</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v0.7</span>
+                <span id="buildVersion">v0.8</span>
+                <div id="heroHUD" aria-live="off">GUARD 100% · DASH READY · TIME READY</div>
                 <div id="jetpackHUD" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>BOOST</span><div class="fuel-track"><div id="fuelFill"></div></div><span id="fuelText">100%</span></div>
             </div>
         </div>
@@ -490,14 +500,15 @@
                     <label><input type="radio" name="startingWeapon" value="pistol"><span>Pistol</span></label>
                     <label><input type="radio" name="startingWeapon" value="rifle" checked><span>Rifle</span></label>
                     <label><input type="radio" name="startingWeapon" value="blaster"><span>Heavy Blaster</span></label>
+                    <label><input type="radio" name="startingWeapon" value="saber"><span>Laser Saber</span></label>
                 </div>
                 <p id="weaponDescription"></p>
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v0.7 · Animated enemy squads</span>
+            <span class="build-label">v0.8 · Hero combat</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
-                Mobile: left stick moves · swipe right to aim · hold BOOST to fly<br>Desktop: WASD / arrows · mouse to aim · click / F fire · Space boost · R reload · 1–3 switch weapon
+                Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–4 weapon
             </p>
         </div>
         
@@ -530,6 +541,7 @@
             <div class="action-button reload-button" id="reloadButton">R</div>
             <div class="action-button" id="weaponButton">WEAPON</div>
             <div class="action-button" id="boostButton" aria-label="Hold to fly with jetpack">BOOST ↑</div>
+            <div class="hero-controls"><button id="dashButton" type="button">DASH</button><button id="abilityMode" type="button" aria-label="Cycle special ability">TIME ↻</button><button id="abilityButton" type="button">USE</button></div>
         </div>
         
         <div id="debugConsole"></div>
@@ -556,9 +568,12 @@
         const WEAPONS = Object.freeze({
             pistol: { name:'Pistol', magazine:12, damage:40, interval:320, speed:65, reload:1.2, color:0xffdb80, length:.38 },
             rifle: { name:'Rifle', magazine:30, damage:30, interval:125, speed:90, reload:1.8, color:0xfff18a, length:.68 },
-            blaster: { name:'Heavy Blaster', magazine:6, damage:100, interval:650, speed:55, reload:2.4, color:0x67ddff, length:.55 }
+            blaster: { name:'Heavy Blaster', magazine:6, damage:100, interval:650, speed:55, reload:2.4, color:0x67ddff, length:.55 },
+            saber: { name:'Laser Saber', magazine:1, damage:0, interval:450, speed:0, reload:0, color:0x55dfff, length:.95 }
         });
         const WEAPON_KEYS = Object.keys(WEAPONS);
+        const HERO = Object.freeze({guardDrain:.22, reflectionCost:.12, guardRecharge:.30, parryWindow:.22, slashRange:3.1, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:2.5, shieldCooldown:9, pulseRange:7, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
+        const ABILITIES=['TIME','SHIELD','PULSE','HOOK'];
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
         const ENEMY_TYPES = Object.freeze({
             grunt: {name:'Sentinel', armor:0x405e73, accent:0xff5b62, width:1, height:1, speed:1, health:1, damage:1, cooldown:1, range:20, reward:100},
@@ -629,6 +644,7 @@
                 this.playerHeight = 1.8;
                 this.headClearance = .15;
                 this.resetJetpack();
+                this.resetHero();
                 
                 this.reloadInterval = null;
                 
@@ -904,6 +920,7 @@
                 this.keys.clear();
                 this.fireHeld = false;
                 this.boostHeld = false;
+                this.guardHeld = false;
                 this.mobileControls.moveJoystick = { active: false, x: 0, y: 0 };
                 for (const reset of this.mobileControls.resetPointers) reset();
             }
@@ -916,18 +933,20 @@
                     if (movementKeys.has(e.code)) {
                         e.preventDefault();
                         this.keys.add(e.code);
-                    } else if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
+                    } else if (['Digit1', 'Digit2', 'Digit3', 'Digit4'].includes(e.code)) {
                         e.preventDefault();
                         if (!e.repeat) this.switchWeapon(WEAPON_KEYS[Number(e.code.slice(-1)) - 1]);
+                    } else if (e.code === 'ShiftLeft' || e.code === 'ShiftRight' || e.code === 'KeyQ' || e.code === 'KeyE') {
+                        e.preventDefault(); if (!e.repeat) { if (e.code.startsWith('Shift')) this.startDash(); else if(e.code==='KeyQ') this.useAbility(); else this.cycleAbility(); }
                     } else if (e.code === 'Space' || e.code === 'KeyJ') {
                         e.preventDefault(); this.keys.add(e.code);
                     } else if (e.code === 'KeyF' || e.code === 'KeyR') {
                         e.preventDefault();
                         if (e.code === 'KeyF') { this.fireHeld = true; this.shoot(); }
-                        else if (!e.repeat) this.reload();
+                        else if (!e.repeat) { if(this.weaponKey==='saber') this.beginGuard(); else this.reload(); }
                     }
                 });
-                document.addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'KeyF') this.fireHeld = false; });
+                document.addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'KeyF') this.fireHeld = false; if(e.code==='KeyR') this.guardHeld=false; });
                 window.addEventListener('blur', () => this.resetInput());
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden) this.resetInput();
@@ -1090,8 +1109,14 @@
                 });
                 for (const type of ['pointerup','pointercancel','lostpointercapture']) boost.addEventListener(type, stopBoost);
                 this.mobileControls.resetPointers.push(stopBoost);
+                const guard=document.getElementById('reloadButton');
+                let guardId=null;
+                const stopGuard=e=>{ if(e&&e.pointerId!==guardId)return; const id=guardId;guardId=null;this.guardHeld=false;if(id!==null&&guard.hasPointerCapture(id))guard.releasePointerCapture(id); };
+                guard.addEventListener('pointerdown',e=>{ if(!this.gameState.isPlaying||guardId!==null||e.button!==0)return; e.preventDefault();e.stopPropagation();guardId=e.pointerId;guard.setPointerCapture(guardId); if(this.weaponKey==='saber')this.beginGuard();else this.reload(); });
+                for(const type of ['pointerup','pointercancel','lostpointercapture'])guard.addEventListener(type,stopGuard);
+                this.mobileControls.resetPointers.push(stopGuard);
                 for (const [id, action] of [
-                    ['reloadButton', () => this.reload()],
+                    ['dashButton', () => this.startDash()], ['abilityMode', () => this.cycleAbility()], ['abilityButton', () => this.useAbility()],
                     ['weaponButton', () => this.switchWeapon(WEAPON_KEYS[(WEAPON_KEYS.indexOf(this.weaponKey) + 1) % WEAPON_KEYS.length])]
                 ]) {
                     document.getElementById(id).addEventListener('pointerdown', e => {
@@ -1125,7 +1150,7 @@
                 const w = WEAPONS[document.querySelector('input[name="startingWeapon"]:checked').value];
                 const d = DIFFICULTIES[key];
                 document.getElementById('difficultyDescription').textContent = d.enemies + ' starting enemies · speed ' + d.speed + ' · damage ' + d.damage;
-                document.getElementById('weaponDescription').textContent = w.magazine + ' rounds · ' + w.damage + ' damage · ' + w.reload + 's reload';
+                document.getElementById('weaponDescription').textContent = w===WEAPONS.saber?'Infinite blade · instant melee kills · aim and hold GUARD to reflect':w.magazine + ' rounds · ' + w.damage + ' damage · ' + w.reload + 's reload';
                 document.getElementById('bestScore').textContent = this.bestScores[key];
                 document.getElementById('bestDifficulty').textContent = d.name;
                 document.getElementById('allTimeBest').textContent = Math.max(...Object.values(this.bestScores));
@@ -1146,6 +1171,18 @@
                     const mesh = new THREE.Mesh(new THREE.BoxGeometry(a,b,c), new THREE.MeshBasicMaterial({color}));
                     mesh.position.set(x,y,z); model.add(mesh); return mesh;
                 };
+                if(this.weaponKey==='saber') {
+                    const hilt=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,.32,12),new THREE.MeshBasicMaterial({color:0x68798e}));
+                    model.add(hilt); hilt.position.y=.05;
+                    box(0,.22,0,.19,.06,.12,0x222d3a);
+                    const blade=new THREE.Mesh(new THREE.CylinderGeometry(.026,.035,.93,12),new THREE.MeshBasicMaterial({color:0xe6ffff}));
+                    blade.position.y=.72;model.add(blade);
+                    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.058,.068,.97,12),new THREE.MeshBasicMaterial({color:0x42d9ff,transparent:true,opacity:.32,depthWrite:false}));
+                    glow.position.y=.72;model.add(glow);
+                    this.muzzle=new THREE.Object3D();model.add(this.muzzle);
+                    this.weaponModel=model;model.traverse(obj=>{obj.layers.set(1);if(obj.material)obj.material.fog=false;});
+                    this.camera.add(model);this.layoutWeapon();model.visible=this.gameState.isPlaying;return;
+                }
                 const pistol = this.weaponKey === 'pistol', heavy = this.weaponKey === 'blaster';
                 const width = pistol ? .105 : heavy ? .23 : .15;
                 box(0,0,-.08,width,.125,pistol ? .25 : .40,metal);
@@ -1176,6 +1213,7 @@
                 this.weaponAmmo[this.weaponKey] = this.gameState.ammo;
                 this.cancelReload();
                 this.weaponKey = key;
+                this.guardHeld=false;this.hero.slash=0;
                 this.gameState.maxAmmo = WEAPONS[key].magazine;
                 this.gameState.ammo = this.weaponAmmo[key];
                 this.nextShotAt = Math.max(this.nextShotAt, performance.now()+180);
@@ -1222,7 +1260,9 @@
                 // Reset camera position to spawn point
                 this.camera.position.set(0, this.playerHeight, 8);
                 this.resetJetpack();
+                this.resetHero();
                 this.updateJetpackHUD();
+                this.updateHeroHUD();
                 
                 // Clear existing enemies
                 this.enemies.forEach(enemy => this.disposeEnemy(enemy));
@@ -1251,6 +1291,7 @@
                 this.gameState.isPlaying = false;
                 this.weaponModel.visible = false;
                 this.resetInput();
+                this.resetHero();this.updateHeroHUD();
                 if (document.pointerLockElement === this.canvas) document.exitPointerLock();
                 
                 // Stop all intervals
@@ -1318,6 +1359,7 @@
             }
 
             shoot() {
+                if(this.weaponKey==='saber'){this.saberSlash();return;}
                 const w = WEAPONS[this.weaponKey], now = performance.now();
                 if (!this.gameState.isPlaying || this.gameState.ammo <= 0 || this.gameState.isReloading || now < this.nextShotAt) return;
                 this.nextShotAt = now + w.interval;
@@ -1348,7 +1390,7 @@
             }
 
             reload() {
-                if (!this.gameState.isPlaying || this.gameState.isReloading || this.gameState.ammo === this.gameState.maxAmmo) return;
+                if (this.weaponKey==='saber' || !this.gameState.isPlaying || this.gameState.isReloading || this.gameState.ammo === this.gameState.maxAmmo) return;
                 const key = this.weaponKey, started = performance.now();
                 this.gameState.isReloading = true;
                 this.gameState.reloadProgress = 0;
@@ -1379,6 +1421,7 @@
                 const scale = Math.min(1, aspect * 1.1);
                 this.weaponModel.scale.setScalar(scale);
                 this.weaponModel.position.set(Math.min(.26, halfWidth*.25), -.37+bob, -depth+this.recoil);
+                if(this.weaponKey==='saber') { const swing=this.hero.slash>0?Math.sin(this.hero.slash*Math.PI)*1.6:0;this.weaponModel.rotation.set(-.24,0,this.guardHeld?.85:-.40+swing,'XYZ'); }
             }
 
             updateWeapon(delta) {
@@ -1410,6 +1453,115 @@
                 }
             }
             
+            resetHero() {
+                this.guardHeld=false;this.hero={energy:1,guardAge:0,slash:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0],grapple:null,grappleTime:0};
+                this.heroHUDCache='';
+            }
+            beginGuard(){if(this.gameState.isPlaying&&this.weaponKey==='saber'&&!this.guardHeld){this.guardHeld=true;this.hero.guardAge=0;}}
+            cycleAbility(){if(!this.gameState.isPlaying)return;this.hero.ability=(this.hero.ability+1)%ABILITIES.length;this.updateHeroHUD();}
+            startDash(){
+                if(!this.gameState.isPlaying||this.hero.dashCd>0)return;
+                const stick=this.mobileControls.moveJoystick, has=k=>this.keys.has(k);
+                let x=(stick.active?stick.x:0)+Number(has('KeyD')||has('ArrowRight'))-Number(has('KeyA')||has('ArrowLeft'));
+                let z=(stick.active?-stick.y:0)+Number(has('KeyW')||has('ArrowUp'))-Number(has('KeyS')||has('ArrowDown'));
+                if(Math.hypot(x,z)<.1){x=0;z=1;}
+                const n=Math.hypot(x,z),a=this.mouse.x;
+                this.hero.dashX=(x*Math.cos(a)-z*Math.sin(a))/n;this.hero.dashZ=(-x*Math.sin(a)-z*Math.cos(a))/n;
+                this.hero.dash=HERO.dashDuration;this.hero.dashCd=HERO.dashCooldown;this.hero.grapple=null;
+            }
+            useAbility(){
+                const h=this.hero,i=h.ability;
+                if(!this.gameState.isPlaying||h.cooldowns[i]>0)return;
+                if(i===0){h.slow=HERO.slowDuration;h.cooldowns[i]=HERO.slowCooldown;}
+                if(i===1){h.shield=HERO.shieldDuration;h.cooldowns[i]=HERO.shieldCooldown;}
+                if(i===2){this.forcePulse();h.cooldowns[i]=HERO.pulseCooldown;}
+                if(i===3){
+                    const ray=this.aimRay();ray.far=HERO.grappleRange;
+                    const hit=this.firstShotHit(ray,false);
+                    if(!hit||!hit.solid||hit.distance<2)return;
+                    // Stop on the near side of the surface rather than tunnelling into it.
+                    h.grapple=hit.point.clone().addScaledVector(ray.ray.direction,-1);
+                    h.grapple.y=Math.min(this.playerHeight+JETPACK.maxFeetHeight,Math.max(this.playerHeight,h.grapple.y));
+                    h.grappleTime=2.5;h.cooldowns[i]=HERO.grappleCooldown;
+                }
+                this.updateHeroHUD();
+            }
+            updateHero(dt){
+                const h=this.hero;
+                for(const k of ['dash','dashCd','slow','shield','grappleTime'])h[k]=Math.max(0,h[k]-dt);
+                h.cooldowns=h.cooldowns.map(t=>Math.max(0,t-dt));h.slash=Math.max(0,h.slash-dt/.3);
+                if(h.grappleTime===0)h.grapple=null;
+                if(this.guardHeld&&this.weaponKey==='saber'){h.guardAge+=dt;h.energy=Math.max(0,h.energy-dt*HERO.guardDrain);}else h.energy=Math.min(1,h.energy+dt*HERO.guardRecharge);
+                this.updateHeroHUD();
+            }
+            updateHeroHUD(){
+                const h=this.hero,i=h.ability,cd=t=>t>0?Math.ceil(t)+'s':'READY';
+                const str='GUARD '+Math.round(h.energy*100)+'% · DASH '+cd(h.dashCd)+' · '+ABILITIES[i]+' '+cd(h.cooldowns[i]);
+                const cache=str+'|'+(h.slow>0)+'|'+(h.shield>0)+'|'+this.guardHeld;
+                if(cache===this.heroHUDCache)return;this.heroHUDCache=cache;
+                const hud=document.getElementById('heroHUD');hud.textContent=str;hud.classList.toggle('active',h.slow>0||h.shield>0);
+                document.getElementById('abilityMode').textContent=ABILITIES[i]+' ↻';
+                document.getElementById('abilityButton').textContent=h.cooldowns[i]>0?cd(h.cooldowns[i]):'USE';
+                document.getElementById('dashButton').textContent=h.dashCd>0?cd(h.dashCd):'DASH';
+                const c=document.getElementById('gameContainer');c.classList.toggle('time-active',h.slow>0);c.classList.toggle('shield-active',h.shield>0);c.classList.toggle('guard-active',this.guardHeld&&h.energy>=HERO.reflectionCost);
+            }
+            saberSlash(){
+                if(!this.gameState.isPlaying||this.guardHeld||performance.now()<this.nextShotAt)return;
+                this.nextShotAt=performance.now()+WEAPONS.saber.interval;this.hero.slash=1;
+                const aim=this.aimRay(),origin=aim.ray.origin,forward=aim.ray.direction;
+                for(const e of this.enemies){
+                    if(e.userData.health<=0)continue;
+                    const center=e.position.clone().add(new THREE.Vector3(0,1.1*e.userData.spec.height,0));
+                    const to=center.clone().sub(origin),dist=to.length();
+                    if(dist>HERO.slashRange||dist<1e-6||to.normalize().dot(forward)<.48||this.firstSolidHit(origin,to,dist,.03))continue;
+                    e.userData.health=0;e.userData.hit=1;this.createParticles(center,0x6cecff,5);
+                }
+            }
+            redirectBullet(bullet,point,instant=true){
+                const aim=this.aimRay();aim.far=100;
+                const hit=this.firstShotHit(aim,true),target=hit?hit.point:aim.ray.at(100,new THREE.Vector3());
+                const dir=target.clone().sub(point);
+                if(dir.length()<.05)dir.copy(aim.ray.direction);
+                dir.normalize();
+                bullet.position.copy(point);bullet.userData.isPlayerBullet=true;bullet.userData.instantKill=instant;
+                bullet.userData.velocity.copy(dir.multiplyScalar(65));bullet.userData.damage=100;bullet.material.color.setHex(0x6cecff);
+                this.createParticles(point,0x6cecff,3);
+            }
+            defendBullet(bullet,ray,distance,cover){
+                const h=this.hero,guard=this.weaponKey==='saber'&&this.guardHeld&&h.energy>=HERO.reflectionCost;
+                if(!guard&&h.shield<=0)return null;
+                const origin=this.camera.position;
+                const p=ray.ray.intersectSphere(new THREE.Sphere(origin,guard?1.65:1.2),new THREE.Vector3());
+                if(!p)return null;
+                const d=p.distanceTo(bullet.position);
+                if(d>distance||(cover&&cover.distance<=d))return null;
+                if(guard){
+                    const forward=this.aimRay().ray.direction;
+                    const incoming=bullet.userData.velocity.clone().normalize();
+                    if(incoming.dot(forward)<-.32){
+                        h.energy=Math.max(0,h.energy-HERO.reflectionCost);
+                        // Every successful saber reflection kills on impact; perfect timing is cheaper.
+                        if(h.guardAge<=HERO.parryWindow)h.energy=Math.min(1,h.energy+HERO.reflectionCost*.5);
+                        this.redirectBullet(bullet,p,true);return 'reflected';
+                    }
+                }
+                if(h.shield>0){this.createParticles(p,0x6cecff,3);return 'absorbed';}
+                return null;
+            }
+            forcePulse(){
+                const origin=this.camera.position;
+                for(const e of this.enemies){
+                    if(e.userData.health<=0)continue;
+                    const center=e.position.clone().add(new THREE.Vector3(0,1,0)),to=center.clone().sub(origin),dist=to.length();
+                    if(dist>HERO.pulseRange||dist<1e-6||this.firstSolidHit(origin,to.clone().normalize(),dist))continue;
+                    e.userData.hit=1;e.userData.health-=35;
+                    const dx=e.position.x-origin.x,dz=e.position.z-origin.z,n=Math.hypot(dx,dz)||1;
+                    for(let i=0;i<12;i++){const x=e.position.x+dx/n*.2,z=e.position.z+dz/n*.2;if(!this.canEnemyMove(e,x,z))break;e.position.x=x;e.position.z=z;}
+                    this.createParticles(center,0x8ecaff,4);
+                }
+                for(const b of this.bullets){if(b.userData.isPlayerBullet)continue;const to=b.position.clone().sub(origin),d=to.length();if(d>HERO.pulseRange||d<1e-6||this.firstSolidHit(origin,to.normalize(),d))continue;this.redirectBullet(b,b.position.clone(),true);}
+            }
+
             resetJetpack() {
                 this.boostHeld = false;
                 this.jetpack = {fuel:1, velocity:0, grounded:true, boosting:false, depleted:false};
@@ -1499,8 +1651,10 @@
                 right/=magnitude; forward/=magnitude;
                 const requested=this.boostHeld || held('Space','KeyJ');
                 const sin=Math.sin(this.mouse.x), cos=Math.cos(this.mouse.x);
-                const vx=(right*cos-forward*sin)*this.movement.speed;
-                const vz=(-right*sin-forward*cos)*this.movement.speed;
+                let vx=(right*cos-forward*sin)*this.movement.speed;
+                let vz=(-right*sin-forward*cos)*this.movement.speed;
+                if(this.hero.dash>0){vx=this.hero.dashX*HERO.dashSpeed;vz=this.hero.dashZ*HERO.dashSpeed;}
+                if(this.hero.grapple){const d=this.hero.grapple.clone().sub(this.camera.position),len=d.length();if(len<.7)this.hero.grapple=null;else{d.normalize();vx=d.x*HERO.grappleSpeed;vz=d.z*HERO.grappleSpeed;this.jetpack.velocity=Math.max(-12,Math.min(12,d.y*HERO.grappleSpeed));}}
                 // Fixed-size substeps avoid tunnelling through cover during long frames.
                 let remaining=Math.min(Math.max(delta,0),.1);
                 const next=this.camera.position.clone();
@@ -1517,7 +1671,7 @@
             }
 
             updateEnemies(delta) {
-                const now=Date.now(), dt=Math.min(delta,.05);
+                const dt=Math.min(delta,.05);
                 for(let index=this.enemies.length-1;index>=0;index--) {
                     const enemy=this.enemies[index], d=enemy.userData;
                     if(d.health<=0) {
@@ -1558,8 +1712,9 @@
                         }
                     }
                     this.animateEnemy(enemy,dt,moving);
-                    if(distance<d.spec.range&&now-d.lastShot>d.shootCooldown) {
-                        this.enemyShoot(enemy); d.lastShot=now;
+                    d.shotClock=(d.shotClock||0)+dt*1000;
+                    if(distance<d.spec.range&&d.shotClock>d.shootCooldown) {
+                        this.enemyShoot(enemy); d.shotClock=0;
                     }
                 }
                 if(this.enemies.length===0&&this.gameState.isPlaying)this.nextWave();
@@ -1585,13 +1740,17 @@
                 this.scene.updateMatrixWorld(true);
                 for (let i = this.bullets.length - 1; i >= 0; i--) {
                     const bullet = this.bullets[i];
-                    const step = bullet.userData.velocity.clone().multiplyScalar(delta);
+                    const scale=!bullet.userData.isPlayerBullet&&this.hero.slow>0?HERO.slowFactor:1;
+                    const step = bullet.userData.velocity.clone().multiplyScalar(delta*scale);
                     const distance = step.length();
                     if (!distance) continue;
                     const ray = new THREE.Raycaster(bullet.position, step.clone().normalize(), 0, distance);
                     const hit = this.firstShotHit(ray, bullet.userData.isPlayerBullet, bullet.userData.radius || 0);
                     let playerHit = null;
                     if (!bullet.userData.isPlayerBullet) {
+                        const defense=this.defendBullet(bullet,ray,distance,hit);
+                        if(defense==='reflected')continue;
+                        if(defense==='absorbed'){this.scene.remove(bullet);this.bullets.splice(i,1);bullet.geometry.dispose();bullet.material.dispose();continue;}
                         playerHit = ray.ray.intersectSphere(new THREE.Sphere(this.camera.position, .65), new THREE.Vector3());
                         if (playerHit && (playerHit.distanceTo(bullet.position) > distance || (hit && hit.distance <= playerHit.distanceTo(bullet.position)))) playerHit = null;
                     }
@@ -1605,7 +1764,7 @@
                             this.takeDamage(bullet.userData.damage);
                             if (!this.gameState.isPlaying) return;
                         } else if (bullet.userData.isPlayerBullet && enemy && enemy.userData.health > 0) {
-                            enemy.userData.health -= bullet.userData.damage;
+                            if(bullet.userData.instantKill) enemy.userData.health=0;else enemy.userData.health -= bullet.userData.damage;
                             enemy.userData.hit = 1;
                             const crosshair = document.getElementById('crosshair');
                             crosshair.classList.add('hit');
@@ -1699,8 +1858,9 @@
             
             updateUI() {
                 document.getElementById('health').textContent = Math.max(0, this.gameState.health);
-                document.getElementById('ammo').textContent = this.gameState.ammo;
-                document.getElementById('maxAmmo').textContent = this.gameState.maxAmmo;
+                document.getElementById('ammo').textContent = this.weaponKey==='saber'?'∞':this.gameState.ammo;
+                document.getElementById('maxAmmo').textContent = this.weaponKey==='saber'?'∞':this.gameState.maxAmmo;
+                document.getElementById('shootButton').textContent=this.weaponKey==='saber'?'SLASH':'FIRE';
                 document.getElementById('weaponHUD').textContent = WEAPONS[this.weaponKey].name;
                 document.getElementById('difficultyHUD').textContent = this.difficulty.name;
                 document.getElementById('waveHUD').textContent = this.gameState.wave;
@@ -1712,7 +1872,7 @@
                 if (this.gameState.isReloading) {
                     reloadButton.textContent = Math.floor(this.gameState.reloadProgress * 100) + '%';
                 } else {
-                    reloadButton.textContent = 'R';
+                    reloadButton.textContent = this.weaponKey==='saber'?'GUARD':'R';
                 }
             }
             
@@ -1736,12 +1896,15 @@
                 const delta = this.clock.getDelta();
                 
                 if (this.gameState.isPlaying) {
-                    this.updatePlayer(delta);
-                    this.updateWeapon(delta);
+                    const dt=Math.min(delta,.1);
+                    this.updateHero(dt);
+                    this.updatePlayer(dt);
+                    this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
-                    this.updateEnemies(delta);
-                    this.updateBullets(delta);
-                    this.updateParticles(delta);
+                    const hostileScale=this.hero.slow>0?HERO.slowFactor:1;
+                    this.updateEnemies(dt*hostileScale);
+                    this.updateBullets(dt);
+                    this.updateParticles(dt);
                 }
                 
                 this.camera.layers.set(0);
