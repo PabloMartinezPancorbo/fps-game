@@ -116,3 +116,11 @@ Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses 
 - Practice wave 20 and inspect the skull from front, side and rear: elongated tapered snout, pronounced brow, red eyes, swept fins and narrowing neck. Confirm the jaw opens/closes naturally and tooth rows do not visibly intersect at rest; inspect body seams and tapered sections while turning/dashing.
 - Shoot skull and jaw from several angles; confirm damage, body immunity and no change to bite timing. Check the new head mesh and its non-raycast fin trim are visually distinguishable.
 - Inspect all six silhouettes and shading under their chapter lighting; compare against menu art, verify moving parts and death sequences. Profile on mobile; mock construction and topology checks do not measure GPU load.
+
+
+## Textured serpent and cinematic renderer (v2.8)
+
+- Before uploading the optional skin, open wave 20 practice. The procedural fallback must show armour panels, fine grain and red emissive seams. Verify the skull and body are not black under the new probe and there is no visible debug grid.
+- Upload `serpent-skin.png` at repository root; reload after GitHub Pages deployment. The generated artwork must wrap around the actual meshes, with no blank surface or hard UV seam. Inspect front, side and underside, as well as the animated jaw. Confirm the red portions glow and the bump map provides subtle surface detail.
+- Check the elevated head and curved neck during recovery, lower head during charge and bite, head-only damage and death animation. Verify the existing 1.2-second charge/10-second recovery and bite range remain unchanged.
+- Test all other bosses, player weapon overlay, fog, shadows, plasma, HUD and camera transitions under ACES/sRGB lighting. Monitor mobile FPS, visual clarity and pixel ratio adaptation. Mock tests do not execute WebGL.
