@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.8
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.9
 
 ## Game modes
 
@@ -95,7 +95,7 @@ Titan Mecha (wave 10) and Aegis Warden (wave 30) fire non-returnable mega plasma
 
 ## Environment and rendering
 
-Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable warehouses, four raised platforms, neon strips and solid collision volumes. Weapon models render in a foreground pass. Vertical movement uses gravity and collision-aware substeps; the jetpack supports rooftop landings. Particle and temporary effect counts are capped and their resources disposed after use.
+Procedural neon metropolis: a connected 240 × 240-unit playable area (5.76× the original area). The original arena remains at the centre, connected by open roads to Neon Market (north), Cargo Port (east), Lunar Ruins (south) and Reactor Gardens (west), with additional corner blocks. Explore enterable buildings, warehouses, containers, rooftop platforms, courtyards, ruined cover and a raised catwalk. Stars, ringed planet and distant decorative skyline remain. Solid geometry blocks movement and projectiles. Enemy navigation uses two clearance profiles and a grid-based flow field to route around obstacles; nearby collision-free spawn locations keep encounters local. The minimap shows buildings, roads, player heading, enemy positions and district name. Decorative district meshes are instanced to reduce draw calls. Weapon models render in a foreground pass. Vertical movement uses gravity and collision-aware substeps; the jetpack supports rooftop landings. Particle and temporary effect counts are capped and their resources disposed after use.
 
 ## Testing and development
 
@@ -125,6 +125,8 @@ Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable war
 
 - v1.8: evolving arsenal, unlockable laser cannon and grenades, non-returnable boss mega blasts.
 
+- v1.9: connected neon metropolis, larger map, five named areas, diverse cover, local enemy spawning, navigation and minimap.
+
 ## Current limitations
 
-Models are original procedural low-poly geometry. Browser rendering, 50-wave playthroughs, mobile performance and encounter balance need manual validation. The snake uses a lightweight following-chain algorithm rather than full rigid-body simulation; segments can bunch up near obstacles. Boss hook traversal requires an unobstructed anchor and may cancel when blocked. This is a beta, not a fully validated release.
+Models are original procedural low-poly geometry. The city is a finite open arena, not an infinite world; navigation is approximate and some narrow routes or rooftops may require manual testing. Browser rendering, 50-wave playthroughs, mobile performance and encounter balance need manual validation. The snake uses a lightweight following-chain algorithm rather than full rigid-body simulation; segments can bunch up near obstacles. Boss hook traversal requires an unobstructed anchor and may cancel when blocked. This is a beta, not a fully validated release.
