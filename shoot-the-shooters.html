@@ -1129,8 +1129,40 @@
                 return raycaster;
             }
 
-            shotTargets(includeEnemies) {
-                return includeEnemies ? [...this.solidObjects, this.ground, ...this.enemies.filter(e => e.userData.health > 0)] : [...this.solidObjects, this.ground];
+            // Swept sphere against solid, axis-aligned arena geometry.
+            // Unlike mesh face raycasts, this also catches shots starting inside cover.
+            firstSolidHit(origin, direction, maxDistance, radius = 0) {
+                let nearest = null;
+                for (const box of this.collisionBoxes) {
+                    let entry = 0, exit = maxDistance;
+                    for (const axis of ['x', 'y', 'z']) {
+                        const lo = box.min[axis] - radius;
+                        const hi = box.max[axis] + radius;
+                        const o = origin[axis], d = direction[axis];
+                        if (Math.abs(d) < 1e-10) {
+                            if (o < lo || o > hi) { entry = Infinity; break; }
+                            continue;
+                        }
+                        let a = (lo - o) / d, b = (hi - o) / d;
+                        if (a > b) [a,b] = [b,a];
+                        entry = Math.max(entry, a);
+                        exit = Math.min(exit, b);
+                        if (entry > exit) break;
+                    }
+                    if (entry <= exit && entry <= maxDistance && (!nearest || entry < nearest.distance)) {
+                        nearest = {distance:entry, point:origin.clone().addScaledVector(direction,entry), solid:true};
+                    }
+                }
+                return nearest;
+            }
+
+            // Always resolve the closest impact, with solid cover winning ties.
+            firstShotHit(raycaster, includeEnemies, radius = 0) {
+                const targets = [this.ground];
+                if (includeEnemies) targets.push(...this.enemies.filter(e => e.userData.health > 0));
+                const meshHit = raycaster.intersectObjects(targets, true)[0];
+                const coverHit = this.firstSolidHit(raycaster.ray.origin, raycaster.ray.direction, raycaster.far, radius);
+                return coverHit && (!meshHit || coverHit.distance <= meshHit.distance) ? coverHit : meshHit;
             }
 
             shoot() {
@@ -1143,22 +1175,21 @@
                 // Crosshair ray chooses the intended target; the projectile starts at the actual muzzle.
                 const aim = this.aimRay();
                 aim.far = 100;
-                const targetHit = aim.intersectObjects(this.shotTargets(true), true)[0];
+                const targetHit = this.firstShotHit(aim, true);
                 const target = targetHit ? targetHit.point : aim.ray.at(100, new THREE.Vector3());
                 const origin = this.muzzle.getWorldPosition(new THREE.Vector3());
                 // If the camera is pressed against cover, don't allow a barrel to clip through it.
                 const toMuzzle = origin.clone().sub(aim.ray.origin);
                 const muzzleDistance = toMuzzle.length();
-                const obstruction = new THREE.Raycaster(aim.ray.origin, toMuzzle.normalize(), 0, muzzleDistance)
-                    .intersectObjects(this.shotTargets(false), true)[0];
+                const obstruction = this.firstShotHit(new THREE.Raycaster(aim.ray.origin, toMuzzle.normalize(), 0, muzzleDistance), false, .045);
                 if (obstruction || target.clone().sub(origin).dot(aim.ray.direction) <= 0) {
-                    this.createParticles((obstruction || targetHit).point, 0xffd580, 3);
+                    this.createParticles((obstruction || targetHit)?.point || origin, 0xffd580, 3);
                     this.recoil = .08; return;
                 }
                 const direction = target.clone().sub(origin).normalize();
                 const bullet = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 8), new THREE.MeshBasicMaterial({color:w.color}));
                 bullet.position.copy(origin);
-                bullet.userData = {velocity:direction.multiplyScalar(w.speed), damage:w.damage, isPlayerBullet:true};
+                bullet.userData = {velocity:direction.multiplyScalar(w.speed), damage:w.damage, isPlayerBullet:true, radius:.045};
                 this.scene.add(bullet); this.bullets.push(bullet);
                 this.createMuzzleFlash(origin, w.color);
                 this.recoil = this.weaponKey === 'blaster' ? .12 : .07;
@@ -1282,6 +1313,7 @@
                         this.camera.position.z
                     );
                     enemy.lookAt(lookAtPos);
+                    enemy.rotateY(Math.PI);
                     
                     // Add slight animation to make enemies feel more alive
                     enemy.position.y = 0.8 + Math.sin(Date.now() * 0.002 + index) * 0.05;
@@ -1315,11 +1347,17 @@
                 bullet.position.copy(enemy.position);
                 bullet.position.y += 1.2;
                 
-                // Position bullet at gun tip
-                const gunWorldPos = new THREE.Vector3();
-                enemy.userData.gunGroup.getWorldPosition(gunWorldPos);
-                bullet.position.copy(gunWorldPos);
-                bullet.position.z -= 0.5;
+                // Use the barrel's local tip transformed into world coordinates.
+                this.scene.updateMatrixWorld(true);
+                const gun = enemy.userData.gunGroup;
+                const muzzle = gun.localToWorld(new THREE.Vector3(0,0,-.85));
+                const bodyToGun = muzzle.clone().sub(enemy.position);
+                const gunDistance = bodyToGun.length();
+                // An enemy inside a box, or with a clipped barrel, cannot shoot through it.
+                if (this.firstSolidHit(enemy.position, bodyToGun.normalize(), gunDistance, .1)) {
+                    bullet.geometry.dispose(); bullet.material.dispose(); return;
+                }
+                bullet.position.copy(muzzle);
                 
                 const direction = new THREE.Vector3();
                 direction.subVectors(this.camera.position, bullet.position);
@@ -1328,7 +1366,8 @@
                 bullet.userData = {
                     velocity: direction.multiplyScalar(20),
                     damage: enemy.userData.damage,
-                    isPlayerBullet: false
+                    isPlayerBullet: false,
+                    radius: .1
                 };
                 
                 this.scene.add(bullet);
@@ -1343,7 +1382,7 @@
                     const distance = step.length();
                     if (!distance) continue;
                     const ray = new THREE.Raycaster(bullet.position, step.clone().normalize(), 0, distance);
-                    const hit = ray.intersectObjects(this.shotTargets(bullet.userData.isPlayerBullet), true)[0];
+                    const hit = this.firstShotHit(ray, bullet.userData.isPlayerBullet, bullet.userData.radius || 0);
                     let playerHit = null;
                     if (!bullet.userData.isPlayerBullet) {
                         playerHit = ray.ray.intersectSphere(new THREE.Sphere(this.camera.position, .65), new THREE.Vector3());
@@ -1351,7 +1390,7 @@
                     }
                     if (hit || playerHit) {
                         const point = playerHit || hit.point;
-                        let enemy = hit && hit.object;
+                        let enemy = hit && !hit.solid && hit.object;
                         while (enemy && enemy.userData.type !== 'enemy') enemy = enemy.parent;
                         this.scene.remove(bullet); this.bullets.splice(i,1);
                         bullet.geometry.dispose(); bullet.material.dispose();
