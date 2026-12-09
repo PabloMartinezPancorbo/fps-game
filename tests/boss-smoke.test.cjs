@@ -257,3 +257,26 @@ const siegeBoss={position:new V(),userData:{spec:sig.bossSpec(51),fanCd:0,siegeT
 const spreads=[];sig.siegeShot=(e,t,k,spread)=>spreads.push(spread);sig.updateSiegeFan(siegeBoss,.05);assert.equal(spreads.length,0);sig.updateSiegeFan(siegeBoss,1.2);assert.equal(spreads.length,9);assert.equal(spreads[4],0);
 assert(html.includes('id="bossRank"')&&html.includes('id="bossTrail"')&&html.includes('id="bossPhase"'));
 console.log('Signature attack timing, damage, vulnerability, clone and HUD checks passed.');
+
+// Shared surface library: world-space UV density, deterministic texture noise, and material preservation.
+const art=Object.create(ArtGame.prototype);
+const coords=Array.from({length:24},(_,i)=>[[0,0],[1,0],[0,1],[1,1]][i%4].slice());
+const geo={attributes:{uv:{getX(i){return coords[i][0]},getY(i){return coords[i][1]},setXY(i,x,y){coords[i]=[x,y]}}}};
+assert.equal(art.surfaceBoxUV(geo,12,6,3,3),geo);assert.deepEqual(coords[3],[1,2]);assert.deepEqual(coords[11],[4,1]);assert.deepEqual(coords[19],[4,2]);assert(geo.attributes.uv.needsUpdate);
+const randomA=art.surfaceRandom(41),randomB=art.surfaceRandom(41);
+for(let i=0;i<10;i++){const v=randomA();assert(v>=0&&v<1);assert.equal(v,randomB());}
+assert(art.surfaceProfile('weapon').metalness>art.surfaceProfile('grip').metalness);
+assert(art.surfaceProfile('road').roughness>art.surfaceProfile('weapon').roughness);
+const fakeMap={},fakeBump={},fakeRough={},fakeEmission={};
+art.surfaceLibrary={facade:{map:fakeMap,bumpMap:fakeBump,roughnessMap:fakeRough,emissiveMap:fakeEmission}};
+const facadeMat=art.surfaceMaterial('facade',0x899bb6);
+assert.equal(facadeMat.map,fakeMap);assert.equal(facadeMat.bumpMap,fakeBump);assert.equal(facadeMat.roughnessMap,fakeRough);assert.equal(facadeMat.emissiveMap,fakeEmission);
+art.surfaceLibrary.elite={map:fakeMap,bumpMap:fakeBump,roughnessMap:fakeRough};
+const bot=new ArtNode();bot.userData={spec:{boss:true}};
+const ordinaryMat=new ArtMaterial({color:0x536070});ordinaryMat.isMeshStandardMaterial=true;
+const skinMat=new ArtMaterial({color:0xffffff});skinMat.isMeshStandardMaterial=true;skinMat.map={custom:true};
+const glowMat=new ArtMaterial({color:0xff0000});
+bot.add(new ArtMesh(new ArtGeo(),ordinaryMat),new ArtMesh(new ArtGeo(),skinMat),new ArtMesh(new ArtGeo(),glowMat));
+art.polishEnemySurfaces(bot);assert.equal(ordinaryMat.map,fakeMap);assert(skinMat.map.custom);assert.equal(glowMat.map,undefined);
+assert(script.includes('batch.raycast=()=>{};batch.renderOrder=1'));assert(script.includes('o.raycast=()=>{};o.renderOrder=1;enemy.add(o)'));
+console.log('Shared surface maps, metric UVs, texture determinism and non-interfering visual materials passed.');
