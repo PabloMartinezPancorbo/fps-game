@@ -108,4 +108,15 @@ g.enemies=[{position:new V(0,0,-1),userData:{spec:{height:1},health:1000}}];
 g.grenadeExplosion(new V(0,1.13,0),5,200);assert(g.enemies[0].userData.health<1000);
 g.enemies[0].userData.health=1000;g.collisionBoxes=[{min:new V(-2,0,-.7),max:new V(2,3,-.3)}];
 g.grenadeExplosion(new V(0,1.13,0),5,200);assert.equal(g.enemies[0].userData.health,1000);
-console.log('All boss and arsenal smoke assertions passed.');
+// Connected city boundaries and navigation.
+Object.assign(g,{collisionBoxes:[],playerRadius:.4,playerHeight:1.8,headClearance:.15,camera:{position:new V(85,1.8,0)},enemies:[]});
+assert(g.checkPlayerCollision(new V(80,1.8,0)));assert(!g.checkPlayerCollision(new V(120,1.8,0)));
+const walker={position:new V(-85,0,0),userData:{radius:.5,spec:{height:1}}};
+assert(g.canEnemyMove(walker,-85,0));
+g.collisionBoxes=[{min:new V(-5,0,-15),max:new V(5,6,15)}];g.buildNavigation();g.updateNavigation();
+assert(g.navigation[0].dist[g.navIndex(-85,0)]>0);
+walker.position.set(-10,0,0);assert(Math.abs(g.navigationDirection(walker,new V(1,0,0),95).z)>.1);
+assert.deepEqual([[0,0],[0,-85],[85,0],[0,85],[-85,0]].map(p=>g.cityDistrict(...p)),['CENTRAL ARENA','NEON MARKET','CARGO PORT','LUNAR RUINS','REACTOR GARDENS']);
+const spawn=g.chooseSpawn(walker,true);assert(g.canEnemyMove(walker,spawn.x,spawn.z,0));assert(Math.hypot(spawn.x-85,spawn.z)>=12);
+assert(script.includes('new THREE.InstancedMesh')&&script.includes('this.updateMinimap(dt)'));
+console.log('All boss, arsenal and open-city smoke assertions passed.');
