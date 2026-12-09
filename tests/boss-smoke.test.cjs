@@ -219,3 +219,10 @@ assert.equal(hull.positions.length/3,50);assert.equal(hull.colors.length,hull.po
 assert(hull.indices.every(i=>Number.isInteger(i)&&i>=0&&i<50));assert(hull.positions.every(Number.isFinite));assert(hull.colors.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
 const meshRoot=new ArtNode(),hullMaterial=new ArtMaterial({vertexColors:true});const hitHull=ag.makeBossHull(meshRoot,[[-1,.4,.2,0],[1,.3,.2,0]],12,hullMaterial,[.3,.4,.5],'head');assert.equal(hitHull.userData.bossPart,'head');assert.equal(hitHull.raycast(),'original hit');assert(hitHull.geometry.attributes.color.array.length>0);
 console.log('Sculpted hull topology and hit tags passed.');
+
+// UV seam and lifted-neck checks. Geometry counts refer to the raw hull before UV seam duplication.
+const uvRings=[[-1,.4,.2,0],[0,.7,.4,.1],[1,.3,.2,0]],uvData=ag.bossHullUVData(ag.bossHullData(uvRings,16),uvRings,16);
+assert.equal(uvData.positions.length/3,53);assert.equal(uvData.uv.length/2,53);assert(uvData.indices.every(i=>i>=0&&i<53));assert(uvData.uv.every(v=>v>=0&&v<=1));
+for(let j=0;j<3;j++){const a=j*16,b=uvData.seam[j];assert.deepEqual(uvData.positions.slice(a*3,a*3+3),uvData.positions.slice(b*3,b*3+3));assert.equal(uvData.uv[a*2],0);assert.equal(uvData.uv[b*2],1);}
+assert(ag.serpentHeadHeight({biteOpen:0})>2.5);assert(ag.serpentHeadHeight({biteOpen:1})<1.5);assert(ag.serpentHeadHeight({biteOpen:0},true)<ag.serpentHeadHeight({biteOpen:0}));assert(script.includes("im.src='serpent-skin.png'"));assert(script.includes('this.scene.environment=this.reflectionTarget.texture'));
+console.log('UV texture mapping and serpent neck pose checks passed.');
