@@ -102,3 +102,10 @@ Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses 
 - In wave 40, keep 5–35 units away: observe two sabers fly out, spin and return; dodge or guard both legs. Confirm no melee/parry until blades reappear. Verify 35% quota resumes when armed.
 - Observe Reaper lifting an escort and throwing it towards player; check shield, collision, cover, impact damage and cleanup after boss death. Confirm no held or thrown escort can remain stuck after boss defeat.
 - Verify wave-51 destruction cinematic (4.5 seconds), score once, no more reinforcements, and automatic escort retreat.
+
+
+## Boss art overhaul (v2.6)
+
+- Select each of the six practice encounters and compare the silhouette and palette against the menu art. Check animated walker legs, snake jaw and scales, Aegis shield, Reaper cape and blades, Omega's four weapons/halo and siege turret/core assembly.
+- Verify projectile origins, weapon throw visibility/return, cinematic collapse, vulnerable serpent head and Annihilator core. Cosmetic trim is excluded from hit testing; check that main combat surfaces remain visually identifiable.
+- Test frame rate, visibility under every chapter's lighting and resource cleanup after repeated restarts. The new mock object-construction suite does not validate visual output or GPU performance.
