@@ -1,0 +1,27 @@
+# Boss encounter acceptance tests
+
+Use the hosted game and select **Boss Mob → Wave N only (practice)**. Each encounter includes escorts. Practice scores must not modify either ranked record. Test all difficulties; Normal is the baseline. Tests below are manual acceptance criteria, not claims that browser tests have passed.
+
+| Encounter | Verify |
+|---|---|
+| Wave 10 — Titan Mecha | Large armoured body, visible cannon, aim at current player location within 45 units and line of sight, plasma impact, shockwave telegraph, multiple hits required. |
+| Wave 20 — Serpent Colossus | Distinct head plus 13 segments, movement chain follows head, lunge, body collision hurts player, gunfire and reflected projectile impacts on body do not lower HP; head impacts do. Test melee, force and splash only when head is in their effective range. |
+| Wave 30 — Aegis Warden | Vulnerable for 5 seconds, shielded for 3.2 seconds, visible sphere and HUD state, no damage from bullets, saber, reflected projectiles, splash, force or knockback impacts while shielded; damage resumes when vulnerable. |
+| Wave 40 — Sith Reaper | Two visible red sabers, melee windup and dual animation, high jumps and dashes, force charge then push, no push through cover or active player shield. |
+| Wave 50 — Omega Godframe | Four separate weapon arms, cannon projectiles, machine-gun bursts, saber attack, visible tether on wall and player, wall traversal/hang, player pull, shield and dash counterplay, collision-safe movement, faster attack cadence under 35% HP. |
+
+## Cross-cutting tests
+
+- Boss projectile aim: stand still, confirm projectile aims at current position. Move after firing, confirm it can miss. Test at maximum range and behind solid cover.
+- Campaign and Boss Mob: each boss wave has escorts (3–7); killing only the boss must not finish the encounter.
+- Boss Mob: clear all five encounters in order; verify recovery between fights and victory after wave 50. No sixth stage.
+- Practice: test all five from the start menu, verify score records unchanged.
+- Verify player can switch weapons, boost, guard, dash and use powers during all fights.
+- Check shots, plasma splash, grapples and knockbacks against cover.
+- Test mobile portrait and landscape on a physical device; confirm controls do not overlap and FPS remains acceptable.
+- Repeat deaths/restarts and confirm no stale shield, tether, particle effects or input state.
+- Test final campaign victory and local score persistence after refresh.
+
+## Automated logic smoke checks
+
+Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states and range guards. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
