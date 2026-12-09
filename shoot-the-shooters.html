@@ -483,7 +483,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.1</span>
+                <span id="buildVersion">v2.2</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -535,7 +535,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v2.1 · Force mastery</span>
+            <span class="build-label">v2.2 · Force mastery</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw saber · C saber style
             </p>
@@ -612,7 +612,7 @@
         const TECHNIQUES={pistol:'PRECISION STASIS',rifle:'HYPER VOLLEY',blaster:'PLASMA NOVA',cannon:'LASER OVERDRIVE',grenade:'GRAVITY BOMB',saber:'SABER STASIS'};
         const RAGE=Object.freeze({threshold:400,duration:7,damage:1.5,defense:.6,speed:1.35,hostile:.65});
         const SABER_UPGRADE=Object.freeze({dualGuard:3.7,staffGuard:3.4,throwSpeed:30,returnSpeed:37,throwRange:24,throwDamage:180,climbSpeed:5.2});
-        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.23,maxReturns:6,returnSpeed:42,clashDuration:.22});
+        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.23,sithReturnNumerator:7,sithReturnDenominator:20,maxReturns:6,returnSpeed:42,clashDuration:.22});
         const SABER_MOVES=['Forward cleave','Reverse slash','Spinning flourish','Lunging thrust'];
         const SABER=Object.freeze({swingTime:.39,guardRadius:2.8,slashRadius:2.35,assistCone:Math.cos(36*Math.PI/180),assistRange:65,reflectSpeed:80});
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
@@ -3216,19 +3216,30 @@
                 this.scene.add(bullet);this.bullets.push(bullet);
                 d.recoil=1;d.flash.visible=true;
             }
+            sithReturnShot(enemy){
+                // Fixed quota across eligible impacts: exactly seven of every twenty.
+                // Carry remainder across frames, so fast weapons do not lose their quota to a cooldown.
+                const d=enemy.userData;
+                d.sithReturnCredit=(d.sithReturnCredit??13)+DUEL.sithReturnNumerator;
+                if(d.sithReturnCredit<DUEL.sithReturnDenominator)return false;
+                d.sithReturnCredit-=DUEL.sithReturnDenominator;return true;
+            }
             enemyParry(enemy,bullet,point){
                 const d=enemy.userData,b=bullet.userData;
                 if(this.hero?.ultimateFreeze>0)return null;
-                if(!this.hasSaber(enemy)||d.health<=0||d.parryCd>0||d.saberRecovery>0||d.saberStagger>0)return null;
-                // Ordinary duelists can guard most shots; bosses recover much faster.
+                const sithReturn=d.spec.tier===4&&!b.plasma;
+                if(!this.hasSaber(enemy)||d.health<=0||d.forceHeld||d.saberStagger>0||(!sithReturn&&(d.parryCd>0||d.saberRecovery>0)))return null;
+                // Sith conventional fire uses a 35% quota instead of the general parry cooldown.
                 const to=this.camera.position.clone().sub(point);
                 if(to.length()<.01)return null;
                 const incoming=b.velocity.clone().normalize(),facing=this.camera.position.clone().sub(enemy.position).normalize();
                 if(incoming.dot(facing)>-.2)return null;
                 if(d.saberWindup>0&&d.saberGuard<=0)return null;
+                if(sithReturn&&!this.sithReturnShot(enemy))return null;
                 d.parryCd=d.spec.boss?DUEL.parryBoss:DUEL.parryNormal;
-                d.saberGuard=.30;d.saberParries=(d.saberParries||0)+1;
-                if(d.saberParries>=(d.spec.boss?8:5)){d.saberParries=0;d.saberRecovery=d.spec.boss?.75:.55;}
+                d.saberGuard=.30;
+                if(!sithReturn){d.saberParries=(d.saberParries||0)+1;
+                if(d.saberParries>=(d.spec.boss?8:5)){d.saberParries=0;d.saberRecovery=d.spec.boss?.75:.55;}}
                 this.energyBurst(point,.72,0xffe6a1,.18);this.createParticles(point,0xffbd62,5);
                 // Plasma is shattered, never returned or allowed to trigger splash damage.
                 if(b.plasma){this.energyBurst(point,1.5,0x83e8ff,.26);return 'destroyed';}
