@@ -468,6 +468,39 @@
             max-width: 90%;
             text-align: center;
         }
+        /* Cinematic main menu — responsive artwork and high-contrast mission settings. */
+        #startScreen {
+            box-sizing:border-box; background-color:#081525;
+            background-image:linear-gradient(90deg,rgba(4,12,26,.92),rgba(4,12,26,.55) 45%,rgba(4,12,26,.08) 85%),url('menu-portrait.avif');
+            background-size:cover;background-position:center,center 42%;background-repeat:no-repeat;
+            align-items:flex-start;justify-content:safe center;padding:clamp(14px,4vw,56px);
+            overflow-y:auto;overscroll-behavior:contain;text-align:left;
+        }
+        #startScreen .menu-content {box-sizing:border-box;flex:none;width:min(100%,460px);padding:20px 22px 16px;background:linear-gradient(140deg,rgba(8,19,36,.89),rgba(8,19,36,.64));border:1px solid rgba(126,200,255,.33);border-radius:16px;box-shadow:0 16px 48px rgba(0,0,0,.35)}
+        #startScreen .menu-kicker{font-size:10px;font-weight:800;letter-spacing:.22em;color:#90e9ff;margin-bottom:8px}
+        #startScreen h1 {font-size:clamp(30px,7vw,56px);line-height:.96;letter-spacing:.045em;margin:0 0 6px;text-shadow:0 0 24px rgba(61,186,255,.36);font-weight:900}
+        #startScreen .menu-subtitle{color:#f2bc83;font-size:11px;font-weight:800;letter-spacing:.2em;margin-bottom:8px}
+        #startScreen .menu-intro{font-size:12px;line-height:1.4;color:#d5e4f4}
+        #startScreen fieldset{width:100%!important;margin:12px 0 0!important;padding:0;min-width:0}
+        #startScreen legend{margin:0 0 6px!important;font-size:10px!important;letter-spacing:.15em!important;color:#b9d7f0!important;text-align:left}
+        #startScreen .difficulty-options span,#startScreen .weapon-options span{box-sizing:border-box;min-height:36px;display:flex;align-items:center;justify-content:center;padding:7px 4px;font-size:11px;line-height:1.15;text-align:center;background:rgba(13,30,49,.9);border:1px solid rgba(130,174,210,.5);border-radius:7px;color:#e1edf7}
+        #startScreen .difficulty-options input:checked+span,#startScreen .weapon-options input:checked+span{background:linear-gradient(145deg,#205a78,#123a56);border-color:#70ddff;box-shadow:inset 0 0 10px #249dcc33;color:#fff}
+        #startScreen #difficultyDescription,#startScreen #weaponDescription{font-size:11px;color:#c7d7e7;margin-top:6px}
+        #startScreen #recordPanel{margin-top:11px;padding:8px 10px;border:1px solid #bf965544;background:#151e30b3;border-radius:8px;color:#f4d89a;font-size:12px}
+        #startScreen #startButton{width:100%;margin:12px 0 0;border-radius:8px;background:linear-gradient(110deg,#85e9ff,#34a4df 58%,#3278ce);color:#061525;font-size:15px;font-weight:900;letter-spacing:.13em;padding:12px;box-shadow:0 4px 25px #29b7f345}
+        #startScreen .menu-footer{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px}
+        #startScreen .build-label{margin:0;color:#b3c5d8;font-size:10px}
+        #startScreen details{font-size:11px;color:#d0e1ef;line-height:1.45;max-width:100%;margin-top:10px}
+        #startScreen summary{cursor:pointer;color:#91daff;font-size:11px;font-weight:700}
+        #startScreen details p{margin-top:6px}
+        @media (orientation:portrait){
+            #startScreen{background-image:linear-gradient(180deg,rgba(5,12,27,.08) 0%,rgba(5,12,27,.12) 30%,rgba(5,12,27,.6) 100%),url('menu-portrait.avif');background-position:center,center;align-items:center;justify-content:flex-start;padding:max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+            #startScreen .menu-content{margin-top:clamp(90px,22vh,220px);padding:14px 15px 12px;background:linear-gradient(140deg,rgba(8,19,36,.83),rgba(8,19,36,.68));border-radius:12px}
+            #startScreen h1{font-size:clamp(32px,9vw,46px)}
+        }
+        @media(max-height:690px) and (orientation:portrait){#startScreen .menu-content{margin-top:clamp(40px,12vh,85px);padding:10px 12px}#startScreen fieldset{margin-top:8px!important}#startScreen .menu-kicker{margin-bottom:4px}#startScreen h1{font-size:32px}}
+        @media(max-height:450px) and (orientation:landscape){#startScreen{padding:10px 18px;justify-content:flex-start}#startScreen .menu-content{padding:10px 15px;width:min(100%,460px)}#startScreen h1{font-size:28px}#startScreen fieldset{margin-top:6px!important}#startScreen #startButton{margin-top:7px;padding:8px}}
+        @media(prefers-reduced-motion:reduce){#startScreen *{transition:none!important}}
     </style>
 </head>
 <body>
@@ -483,7 +516,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.2</span>
+                <span id="buildVersion">v2.3</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -492,9 +525,11 @@
         </div>
         
         <div id="startScreen">
+            <div class="menu-content">
+            <p class="menu-kicker">NEON WARFRONT / CAMPAIGN</p>
             <h1>FPS ARENA</h1>
-            <p>Explore the neon metropolis and survive 50 waves!</p>
-            <p style="font-size:12px;margin-top:7px;color:#cbd5e1">Sentinels · <span style="color:#fbc849">Stalkers</span> · <span style="color:#66dfff">Titans</span></p>
+            <p class="menu-subtitle">COLOSSUS RISING</p>
+            <p class="menu-intro">50 waves. Five colossal bosses. One last guardian.</p>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
                 <div class="difficulty-options" style="grid-template-columns:repeat(2,1fr)">
@@ -535,10 +570,9 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v2.2 · Force mastery</span>
-            <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
-                Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw saber · C saber style
-            </p>
+            <div class="menu-footer"><span class="build-label">v2.3 · Colossus Rising</span><span class="build-label">50 WAVES / 5 BOSSES</span></div>
+            <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
+            </div>
         </div>
         
         <div id="gameOverScreen">

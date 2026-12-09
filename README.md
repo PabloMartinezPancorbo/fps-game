@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.2
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.3
 
 ## Game modes
 
@@ -181,3 +181,8 @@ Wave 40 Sith Reaper returns seven of every twenty eligible conventional projecti
 ## Current limitations
 
 Models are original procedural low-poly geometry. The city is a finite open arena, not an infinite world; navigation is approximate and some narrow routes or rooftops may require manual testing. Browser rendering, 50-wave playthroughs, mobile performance and encounter balance need manual validation. The snake uses a lightweight following-chain algorithm rather than full rigid-body simulation; segments can bunch up near obstacles. Boss hook traversal requires an unobstructed anchor and may cancel when blocked. This is a beta, not a fully validated release.
+
+
+## v2.3 — Colossus Rising
+
+Cinematic portrait menu artwork from the supplied illustration, stored as `menu-portrait.avif` (360 × 640, 6,687 bytes). Responsive translucent configuration panel retains Campaign, Boss Mob, practice encounters, difficulty, weapon selection and records. Controls are expandable. Gameplay code is unchanged. Verify layout and artwork on real portrait and landscape devices.
