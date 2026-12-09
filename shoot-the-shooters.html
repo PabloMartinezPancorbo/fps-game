@@ -426,6 +426,7 @@
         @media (max-height: 420px) {
             #boostButton { bottom: max(218px, calc(env(safe-area-inset-bottom) + 208px)); }
         }
+        #mapPanel{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:104px;pointer-events:none;background:rgba(10,20,35,.78);border:1px solid #527b9a;border-radius:7px;overflow:hidden;text-align:center;color:#bde9ff;font-size:8px;font-weight:bold;} #cityMap{display:block;width:100%;height:auto;} #districtName{display:block;padding:4px 2px;} @media(max-width:380px){#mapPanel{width:82px;}} @media(max-height:420px){#mapPanel{width:80px;}} 
         #heroHUD { position:absolute; top:calc(100% + 40px); left:0; padding:5px 8px; color:#c9f6ff; background:rgba(0,0,0,.65); border:1px solid #4f8495; border-radius:8px; font-size:10px; pointer-events:none; }
         .hero-controls { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:260px; display:flex; flex-wrap:wrap; max-width:176px; gap:5px; z-index:4; pointer-events:none; }
         .hero-controls button { pointer-events:auto; touch-action:none; background:rgba(22,42,62,.92); border:1px solid #8bd8ff; border-radius:9px; color:white; font-size:10px; font-weight:bold; padding:10px 7px; cursor:pointer; }
@@ -472,7 +473,7 @@
         <canvas id="gameCanvas"></canvas>
         
         <div id="ui">
-            <div id="crosshair"></div>
+            <div id="crosshair"></div><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span></div>
             <div id="stats">
                 <div class="stat-item health">❤️ <span id="health">100</span></div>
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
@@ -480,7 +481,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v1.8</span>
+                <span id="buildVersion">v1.9</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span></div>
@@ -490,7 +491,7 @@
         
         <div id="startScreen">
             <h1>FPS ARENA</h1>
-            <p>Survive waves of animated enemy squads!</p>
+            <p>Explore the neon metropolis and survive 50 waves!</p>
             <p style="font-size:12px;margin-top:7px;color:#cbd5e1">Sentinels · <span style="color:#fbc849">Stalkers</span> · <span style="color:#66dfff">Titans</span></p>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
@@ -532,7 +533,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v1.8 · Arsenal evolution</span>
+            <span class="build-label">v1.9 · Neon metropolis</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw saber · C saber style
             </p>
@@ -616,6 +617,7 @@
             blaster:{name:'Plasma Cannon',range:30,damage:2.2,cooldown:1.65,speed:17,radius:.18,reward:100},
             saber:{name:'Laser Saber',range:2.45,damage:2,cooldown:.85,speed:0,radius:0,reward:125}
         });
+        const CITY=Object.freeze({half:120,bound:119,cell:4,grid:60});
         const CAMPAIGN_WAVES=50;
         const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe'];
         const BOSS_LOADOUTS=['blaster','pistol','blaster','saber','blaster'];
@@ -753,7 +755,7 @@
             
             createWorld() {
                 // Ground
-                const groundGeometry = new THREE.PlaneGeometry(100, 100);
+                const groundGeometry = new THREE.PlaneGeometry(CITY.half*2,CITY.half*2);
                 const groundMaterial = new THREE.MeshLambertMaterial({ 
                     color: 0x263447
                 });
@@ -766,12 +768,14 @@
                 // Walls
                 this.createWalls();
                 this.createNeonCity();
+                this.createDistricts();
                 // Subtle floor grid gives the player visible motion cues.
-                const grid = new THREE.GridHelper(100, 50, 0x426d98, 0x263c55);
+                const grid = new THREE.GridHelper(CITY.half*2,120,0x426d98,0x263c55);
                 grid.position.y = 0.015;
                 this.scene.add(grid);
                 this.solidObjects = this.scene.children.filter(obj => obj.userData.isCover || obj.userData.isWall);
                 this.collisionBoxes = this.solidObjects.map(obj => new THREE.Box3().setFromObject(obj));
+                this.buildNavigation();
                 
                 // Lighting
                 const ambientLight = new THREE.AmbientLight(0xa5baff, 0.85);
@@ -789,7 +793,7 @@
                 this.scene.add(directionalLight);
                 
                 // Fog for atmosphere
-                this.scene.fog = new THREE.Fog(0x080d22, 38, 155);
+                this.scene.fog = new THREE.Fog(0x080d22,70,250);
             }
             
             createWalls() {
@@ -797,10 +801,10 @@
                 
                 // Outer walls
                 const walls = [
-                    { pos: [0, 5, -50], size: [100, 10, 2] },
-                    { pos: [0, 5, 50], size: [100, 10, 2] },
-                    { pos: [-50, 5, 0], size: [2, 10, 100] },
-                    { pos: [50, 5, 0], size: [2, 10, 100] }
+                    { pos: [0,5,-CITY.half],size:[CITY.half*2,10,2] },
+                    { pos: [0,5,CITY.half],size:[CITY.half*2,10,2] },
+                    { pos: [-CITY.half,5,0],size:[2,10,CITY.half*2] },
+                    { pos: [CITY.half,5,0],size:[2,10,CITY.half*2] }
                 ];
                 
                 walls.forEach(wall => {
@@ -858,7 +862,7 @@
                 ring.position.copy(moon.position);ring.rotation.set(1.1,.3,.35);this.scene.add(ring);
                 for(let side=0;side<4;side++){
                     for(let i=0;i<9;i++){
-                        const along=-75+i*18+rnd()*5,outer=64+rnd()*12,h=13+rnd()*40,w=7+rnd()*8;
+                        const along=-110+i*27+rnd()*5,outer=137+rnd()*22,h=18+rnd()*48,w=9+rnd()*9;
                         const x=side<2?along:(side===2?-outer:outer),z=side<2?(side===0?-outer:outer):along;
                         box(x,h/2,z,w,h,w,dark);
                         box(x,h+.25,z,w*.82,.5,w*.82,i%3===0?pink:cyan);
@@ -892,6 +896,155 @@
                 for(const z of [8,16])box(0,.025,z,12,.05,.14,pink);
             }
 
+            createDistricts(){
+                // Static decorative meshes batched by material, while collidable pieces retain individual AABBs.
+                const mats={
+                    asphalt:new THREE.MeshLambertMaterial({color:0x182335}),
+                    steel:new THREE.MeshLambertMaterial({color:0x43526a}),
+                    dark:new THREE.MeshLambertMaterial({color:0x263040}),
+                    sand:new THREE.MeshLambertMaterial({color:0x645347}),
+                    green:new THREE.MeshLambertMaterial({color:0x233d37}),
+                    cyan:new THREE.MeshBasicMaterial({color:0x42d9ff}),
+                    pink:new THREE.MeshBasicMaterial({color:0xed66ca}),
+                    amber:new THREE.MeshBasicMaterial({color:0xffba66}),
+                    lime:new THREE.MeshBasicMaterial({color:0x9ef18a})
+                };
+                const decorations={};
+                const box=(x,y,z,w,h,l,key,solid=false)=>{
+                    if(!solid){(decorations[key]??=[]).push([x,y,z,w,h,l]);return;}
+                    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mats[key]);m.position.set(x,y,z);m.userData.isCover=true;m.receiveShadow=true;this.scene.add(m);
+                };
+                const road=(x,z,w,l)=>{box(x,.026,z,w,.035,l,'asphalt');if(w>l){for(let i=x-w/2+4;i<x+w/2-2;i+=8)box(i,.05,z,3,.025,.13,'amber');}else{for(let i=z-l/2+4;i<z+l/2-2;i+=8)box(x,.05,i,.13,.025,3,'amber');}};
+                road(0,0,12,236);road(0,0,236,12);
+                for(const q of [-56,56]){road(q,0,9,236);road(0,q,236,9);}
+                const shell=(x,z,w,l,h,key,accent)=>{
+                    // Doorways on opposing faces; huge robots can use the wide streets.
+                    const edge=(w-4.8)/2;
+                    box(x-w/2+.3,h/2,z,.6,h,l,key,true);box(x+w/2-.3,h/2,z,.6,h,l,key,true);
+                    for(const zz of [z-l/2+.3,z+l/2-.3])for(const sign of [-1,1])box(x+sign*(2.4+edge/2),h/2,zz,edge,h,.6,key,true);
+                    box(x,h+.24,z,w,.48,l,key,true);
+                    box(x,h+.51,z-l/2,w,.08,.14,accent);box(x,h+.51,z+l/2,w,.08,.14,accent);
+                    for(const sign of [-1,1]){box(x+sign*2.45,1.7,z+l/2,.14,3.4,.08,accent);box(x+sign*2.45,1.7,z-l/2,.14,3.4,.08,accent);}
+                };
+                const tower=(x,z,w,l,h,accent)=>{
+                    box(x,h/2,z,w,h,l,'dark',true);
+                    for(let y=2;y<h-.6;y+=2.2){box(x,y,z+l/2+.035,w*.72,.35,.07,accent);box(x,y,z-l/2-.035,w*.72,.35,.07,accent);}
+                    box(x,h+.04,z,w,.08,l,accent);
+                };
+                // North: neon commercial district, accessible shops and low roof platforms.
+                for(const x of [-34,34]){shell(x,-78,14,13,5.2,'steel','pink');tower(x,-102,12,12,13,'cyan');}
+                for(const x of [-17,17]){box(x,1.1,-91,4,2.2,3,'dark',true);box(x,2.25,-91,4,.08,3,'pink');}
+                // East: cargo port, alternating warehouses and containers; an elevated catwalk.
+                for(const z of [-34,34]){shell(79,z,15,14,5.6,'steel','amber');for(const x of [94,106])box(x,1.3,z+5,6,2.6,3.2,'sand',true);}
+                box(88,4.8,0,24,.5,4.5,'steel',true);for(const x of [77,99])box(x,2.3,0,2.2,4.6,3,'dark',true);
+                box(88,5.1,-2.2,24,.12,.12,'amber');box(88,5.1,2.2,24,.12,.12,'cyan');
+                // South: ruined lunar settlement with irregular low walls and jumpable platforms.
+                for(const x of [-34,34]){shell(x,79,14,12,4.1,'sand','amber');for(const z of [94,105]){box(x-6,1.25,z,7,2.5,1.1,'sand',true);box(x+6,1.8,z+2,3,3.6,4,'dark',true);}}
+                for(const x of [-17,17]){box(x,1.5,68,5,3,4,'sand',true);box(x,1.9,100,5,3.8,5,'steel',true);}
+                // West: botanical reactor district, terraces and protected courtyards.
+                for(const z of [-34,34]){shell(-80,z,15,13,5.2,'green','lime');for(const x of [-101,-94]){box(x,.75,z+4,4,1.5,4,'green',true);box(x,1.55,z+4,3,.12,3,'lime');}}
+                box(-94,2.1,0,13,4.2,8,'steel',true);box(-94,4.25,0,13,.08,8,'lime');
+                // Four corner districts with varied building silhouettes and wide road connections.
+                for(const [x,z,c] of [[-88,-88,'lime'],[88,-88,'pink'],[-88,88,'amber'],[88,88,'cyan']]){
+                    tower(x-12,z-12,10,10,10,c);shell(x+8,z+7,12,10,4.8,'steel',c);
+                    box(x,1.4,z-5,5,2.8,4,'dark',true);box(x,2.85,z-5,5,.08,4,c);
+                }
+                for(const [key,items] of Object.entries(decorations)){
+                    const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mats[key],items.length),o=new THREE.Object3D();
+                    items.forEach(([x,y,z,w,h,l],i)=>{o.position.set(x,y,z);o.scale.set(w,h,l);o.updateMatrix();batch.setMatrixAt(i,o.matrix);});
+                    batch.instanceMatrix.needsUpdate=true;this.scene.add(batch);
+                }
+            }
+            cityDistrict(x,z){
+                if(Math.max(Math.abs(x),Math.abs(z))<51)return 'CENTRAL ARENA';
+                if(Math.abs(x)>Math.abs(z))return x>0?'CARGO PORT':'REACTOR GARDENS';
+                return z<0?'NEON MARKET':'LUNAR RUINS';
+            }
+            navIndex(x,z){
+                const c=CITY.cell,n=CITY.grid;
+                const ix=Math.max(0,Math.min(n-1,Math.floor((x+CITY.half)/c))),iz=Math.max(0,Math.min(n-1,Math.floor((z+CITY.half)/c)));
+                return iz*n+ix;
+            }
+            navCenter(i){return {x:(i%CITY.grid+.5)*CITY.cell-CITY.half,z:(Math.floor(i/CITY.grid)+.5)*CITY.cell-CITY.half};}
+            buildNavigation(){
+                const n=CITY.grid;
+                this.navigation=[{r:.8,h:2.6},{r:1.65,h:6.2}].map(profile=>{
+                    const blocked=new Uint8Array(n*n);
+                    for(let i=0;i<blocked.length;i++){
+                        const p=this.navCenter(i),r=profile.r;
+                        blocked[i]=Number(Math.abs(p.x)>CITY.bound-r||Math.abs(p.z)>CITY.bound-r||this.collisionBoxes.some(b=>p.x+r>b.min.x&&p.x-r<b.max.x&&p.z+r>b.min.z&&p.z-r<b.max.z&&b.min.y<profile.h&&b.max.y>0));
+                    }
+                    return {...profile,blocked,dist:new Int32Array(n*n),target:-1};
+                });
+            }
+            updateNavigation(){
+                if(!this.navigation)return;
+                const n=CITY.grid,p=this.camera.position,target=this.navIndex(p.x,p.z);
+                for(const nav of this.navigation){
+                    if(nav.target===target)continue;nav.target=target;nav.dist.fill(-1);
+                    let goal=target;
+                    if(nav.blocked[goal]){
+                        let best=Infinity;
+                        for(let i=0;i<nav.blocked.length;i++)if(!nav.blocked[i]){const c=this.navCenter(i),d=(c.x-p.x)**2+(c.z-p.z)**2;if(d<best){best=d;goal=i;}}
+                    }
+                    if(nav.blocked[goal])continue;
+                    const q=new Int32Array(n*n);let head=0,tail=0;q[tail++]=goal;nav.dist[goal]=0;
+                    while(head<tail){
+                        const i=q[head++],x=i%n,z=Math.floor(i/n);
+                        for(const j of [x>0?i-1:-1,x<n-1?i+1:-1,z>0?i-n:-1,z<n-1?i+n:-1]){
+                            if(j<0||nav.blocked[j]||nav.dist[j]>=0)continue;
+                            nav.dist[j]=nav.dist[i]+1;q[tail++]=j;
+                        }
+                    }
+                }
+            }
+            navigationDirection(enemy,direct,distance){
+                if(!this.navigation||distance<2||enemy.position.y>.4)return direct;
+                const d=enemy.userData,p=enemy.position,nav=this.navigation[d.radius>.8?1:0];
+                const origin=p.clone();origin.y+=Math.max(.4,d.spec.height*.65);
+                if(!this.firstSolidHit(origin,direct,distance,d.radius))return direct;
+                const i=this.navIndex(p.x,p.z),n=CITY.grid,x=i%n,z=Math.floor(i/n);
+                let best=-1,cost=nav.dist[i]<0?Infinity:nav.dist[i];
+                for(const j of [x>0?i-1:-1,x<n-1?i+1:-1,z>0?i-n:-1,z<n-1?i+n:-1]){
+                    if(j<0||nav.dist[j]<0||nav.dist[j]>=cost)continue;
+                    const c=this.navCenter(j);if(!this.canEnemyMove(enemy,c.x,c.z))continue;
+                    const dir=new THREE.Vector3(c.x-p.x,0,c.z-p.z),len=dir.length();
+                    if(len>.01&&this.firstSolidHit(origin,dir.normalize(),len,d.radius))continue;
+                    best=j;cost=nav.dist[j];
+                }
+                if(best<0)return direct;
+                const c=this.navCenter(best);return new THREE.Vector3(c.x-p.x,0,c.z-p.z).normalize();
+            }
+            chooseSpawn(enemy,boss=false){
+                const p=this.camera.position;
+                // Local reinforcements avoid forcing the player to cross the entire city for the last enemy.
+                for(let i=0;i<100;i++){
+                    const a=Math.random()*Math.PI*2,dist=(boss?24:18)+Math.random()*20;
+                    const x=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.x+Math.cos(a)*dist)),z=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.z+Math.sin(a)*dist));
+                    if(Math.hypot(x-p.x,z-p.z)<15||!this.canEnemyMove(enemy,x,z,0))continue;
+                    if(this.enemies.some(e=>e.userData.health>0&&Math.hypot(x-e.position.x,z-e.position.z)<3))continue;
+                    return {x,z};
+                }
+                // Deterministic fallback to an open road cell, nearest to preferred spawn distance.
+                let best=null,score=Infinity;
+                for(let i=0;i<CITY.grid*CITY.grid;i++){
+                    const q=this.navCenter(i),dist=Math.hypot(q.x-p.x,q.z-p.z);
+                    if(dist<12||!this.canEnemyMove(enemy,q.x,q.z,0))continue;
+                    const s=Math.abs(dist-30);if(s<score){score=s;best=q;}
+                }
+                return best||{x:0,z:-42};
+            }
+            updateMinimap(dt){
+                this.mapClock=(this.mapClock||0)+dt;if(this.mapClock<.15)return;this.mapClock=0;
+                const canvas=document.getElementById('cityMap'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,k=w/(CITY.half*2);
+                const X=x=>(x+CITY.half)*k,Z=z=>(z+CITY.half)*k;
+                ctx.clearRect(0,0,w,h);ctx.fillStyle='#101b2c';ctx.fillRect(0,0,w,h);
+                ctx.fillStyle='#293b52';for(const a of [-56,0,56]){ctx.fillRect(X(a-4),0,8*k,h);ctx.fillRect(0,Z(a-4),w,8*k);}
+                ctx.fillStyle='#65788e';for(const b of this.collisionBoxes)ctx.fillRect(X(b.min.x),Z(b.min.z),(b.max.x-b.min.x)*k,(b.max.z-b.min.z)*k);
+                for(const e of this.enemies){if(e.userData.health<=0)continue;ctx.fillStyle=e.userData.spec.boss?'#ffb74c':'#ff596b';ctx.beginPath();ctx.arc(X(e.position.x),Z(e.position.z),e.userData.spec.boss?4:2,0,Math.PI*2);ctx.fill();}
+                const p=this.camera.position,a=this.mouse.x;ctx.save();ctx.translate(X(p.x),Z(p.z));ctx.rotate(-a);ctx.fillStyle='#79f3ff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,4);ctx.lineTo(-4,4);ctx.closePath();ctx.fill();ctx.restore();
+                document.getElementById('districtName').textContent=this.cityDistrict(p.x,p.z);
+            }
             chooseEnemyType(index,wave){
                 const order=wave<4?['grunt','scout','grunt','scout','heavy']:
                     wave<9?['grunt','scout','heavy','jumper','grunt','scout']:
@@ -1069,7 +1222,7 @@
                     radius:.46*spec.width,rig,torso,head,legs,knees,arms,gunGroup,muzzle,flash,
                     armor,glow,phase:Math.random()*Math.PI*2,stride:0,recoil:0,hit:0,death:0,dying:false,avoid:Math.random()<.5?-1:1
                 };
-                if(!this.canEnemyMove(enemy,x,z)){for(const p of [[0,-42],[-42,0],[42,0],[0,42]]){if(this.canEnemyMove(enemy,p[0],p[1])){enemy.position.set(p[0],0,p[1]);break;}}}
+                const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
                 if(spec.boss)this.buildBossDetails(enemy);
                 this.scene.add(enemy); this.enemies.push(enemy); this.updateEnemyCount();
                 return enemy;
@@ -1133,8 +1286,10 @@
                         seg.traverse(o=>{if(o.isMesh)o.userData.bossPart='body';});
                         d.segments.push({mesh:seg,pos:new THREE.Vector3()});
                     }
-                    enemy.position.set(0,0,-39);enemy.rotation.set(0,0,0);
-                    for(let i=0;i<d.segments.length;i++)d.segments[i].pos.set(-1.75*(i+1),.65,-39);
+                    enemy.rotation.set(0,0,0);
+                    // Lay the tail towards a free cardinal corridor, rather than a fixed arena coordinate.
+                    let angle=0,best=-1;for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){let clear=0;for(let i=1;i<=13;i++){const x=enemy.position.x+Math.cos(a)*1.65*i,z=enemy.position.z+Math.sin(a)*1.65*i;if(!this.canEnemyMove(enemy,x,z,0))break;clear++;}if(clear>best){best=clear;angle=a;}}
+                    for(let i=0;i<d.segments.length;i++){const offset=1.65*Math.min(i+1,Math.max(0,best));d.segments[i].pos.set(enemy.position.x+Math.cos(angle)*offset,.65,enemy.position.z+Math.sin(angle)*offset);}
                     d.radius=.95;
                 }
                 if(t===3){
@@ -1289,7 +1444,7 @@
             }
             canEnemyMove(enemy,x,z,y=enemy.position.y) {
                 const d=enemy.userData,r=d.radius,h=1.95*d.spec.height,eps=1e-4;
-                if(Math.abs(x)>49-r||Math.abs(z)>49-r)return false;
+                if(Math.abs(x)>CITY.bound-r||Math.abs(z)>CITY.bound-r)return false;
                 return !this.collisionBoxes.some(b=>x+r>b.min.x&&x-r<b.max.x&&z+r>b.min.z&&z-r<b.max.z&&b.min.y<y+h-eps&&b.max.y>y+eps);
             }
             enemyVertical(enemy,dt){
@@ -1345,7 +1500,7 @@
                     const seg=d.segments[i],to=seg.pos.clone().sub(leader),len=to.length();
                     if(len>1.65){
                         const target=leader.clone().addScaledVector(to.normalize(),1.65);
-                        const clear=(x,z)=>Math.abs(x)<48&&Math.abs(z)<48&&!this.collisionBoxes.some(b=>x+.65>b.min.x&&x-.65<b.max.x&&z+.65>b.min.z&&z-.65<b.max.z&&b.min.y<1.5&&b.max.y>0);
+                        const clear=(x,z)=>Math.abs(x)<CITY.bound-1&&Math.abs(z)<CITY.bound-1&&!this.collisionBoxes.some(b=>x+.65>b.min.x&&x-.65<b.max.x&&z+.65>b.min.z&&z-.65<b.max.z&&b.min.y<1.5&&b.max.y>0);
                         if(clear(target.x,target.z))seg.pos.copy(target);
                         else for(const a of [.5,-.5,1,-1,1.5,-1.5]){
                             const x=leader.x+(to.x*Math.cos(a)-to.z*Math.sin(a))*1.65,z=leader.z+(to.x*Math.sin(a)+to.z*Math.cos(a))*1.65;
@@ -1435,11 +1590,13 @@
                 if(move===2){if(dist>=6){d.dashCd=0;d.jumpCd=0;}}else if(move===3&&dist>5&&clear){
                     d.hookKind='player';d.hookTime=1.15;this.bossPlayerForce(enemy,'pull',1.15);this.bossLine(enemy,this.camera.position);
                 }else if(move===4){
-                    const side=p.x>0?1:-1,x=side*(48-d.radius),y=3.1,z=Math.max(-41,Math.min(41,p.z+(p.z>0?-8:8)));
-                    d.wallAnchor=new THREE.Vector3(side*49,y+2.5,z);d.wallTarget=new THREE.Vector3(x,y,z);
-                    const travel=d.wallTarget.clone().sub(p),len=travel.length();
-                    if(len>.5&&!this.firstSolidHit(p.clone().add(new THREE.Vector3(0,.4,0)),travel.normalize(),len,.2)&&this.canEnemyMove(enemy,x,z,y)){
-                        d.hookKind='wall';d.hookTime=Math.min(3,len/18+.65);this.bossLine(enemy,d.wallAnchor);
+                    const y=3.1,origin=p.clone();origin.y=y+1.2;
+                    for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
+                        const dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a)),hit=this.firstSolidHit(origin,dir,38);
+                        if(!hit||hit.distance<4)continue;
+                        const target=hit.point.clone().addScaledVector(dir,-d.radius-1);target.y=y;
+                        if(!this.canEnemyMove(enemy,target.x,target.z,y))continue;
+                        d.wallAnchor=hit.point;d.wallTarget=target;d.hookKind='wall';d.hookTime=Math.min(3,p.distanceTo(target)/18+.65);this.bossLine(enemy,d.wallAnchor);break;
                     }
                 }
             }
@@ -2400,7 +2557,7 @@
             visibleReflectionTarget(enemy,point){
                 if(!enemy||enemy.userData.health<=0||!this.enemies.includes(enemy))return null;
                 const target=this.enemyAimPoint(enemy),to=target.clone().sub(point),d=to.length();
-                if(d<.1||d>(enemy.userData.spec.boss?150:SABER.assistRange)||this.firstSolidHit(point,to.normalize(),d,.045))return null;
+                if(d<.1||d>(enemy.userData.spec.boss?CITY.half*3:SABER.assistRange)||this.firstSolidHit(point,to.normalize(),d,.045))return null;
                 return target;
             }
             selectReflectionTarget(bullet,point,aim){
@@ -2511,7 +2668,7 @@
 
             checkPlayerCollision(position) {
                 const r = this.playerRadius, eps = 1e-5;
-                if (Math.abs(position.x) > 49-r || Math.abs(position.z) > 49-r) return false;
+                if (Math.abs(position.x) > CITY.bound-r || Math.abs(position.z) > CITY.bound-r) return false;
                 const feet = position.y-this.playerHeight, head = position.y+this.headClearance;
                 for (const box of this.collisionBoxes) {
                     if (this.overlapsFootprint(position,box) && feet < box.max.y-eps && head > box.min.y+eps) return false;
@@ -2618,7 +2775,7 @@
             }
 
             updateEnemies(delta) {
-                const dt=Math.min(delta,.05);
+                const dt=Math.min(delta,.05);this.updateNavigation();
                 for(let index=this.enemies.length-1;index>=0;index--) {
                     const enemy=this.enemies[index], d=enemy.userData;
                     if(d.health<=0) {
@@ -2643,12 +2800,13 @@
                     }
                     const dir=new THREE.Vector3().subVectors(this.camera.position,enemy.position);
                     dir.y=0; const distance=dir.length(); dir.normalize();
-                    if(d.serpent){this.updateSerpent(enemy,dt,dir,distance);if(!this.gameState.isPlaying)return;continue;}
+                    const route=this.navigationDirection(enemy,dir,distance);
+                    if(d.serpent){this.updateSerpent(enemy,dt,route,distance);if(!this.gameState.isPlaying)return;continue;}
                     if(distance>.001) {
                         enemy.lookAt(this.camera.position.x,enemy.position.y,this.camera.position.z);
                         enemy.rotateY(Math.PI);
                     }
-                    if(d.hookKind!=='wall')this.enemyMobility(enemy,dt,dir,distance);
+                    if(d.hookKind!=='wall')this.enemyMobility(enemy,dt,route,distance);
                     let moving=false;
                     if(d.knockback&&d.knockback.time>0){
                         const k=d.knockback,x=enemy.position.x+k.x*dt,z=enemy.position.z+k.z*dt;
@@ -2665,8 +2823,8 @@
                         // Prefer the direct path; steer around solid cover rather than walking through it.
                         const headings=[0,d.avoid*Math.PI/3,-d.avoid*Math.PI/3,d.avoid*Math.PI/2,-d.avoid*Math.PI/2];
                         for(const angle of headings) {
-                            const dx=dir.x*Math.cos(angle)-dir.z*Math.sin(angle);
-                            const dz=dir.x*Math.sin(angle)+dir.z*Math.cos(angle);
+                            const dx=route.x*Math.cos(angle)-route.z*Math.sin(angle);
+                            const dz=route.x*Math.sin(angle)+route.z*Math.cos(angle);
                             const x=enemy.position.x+dx*step,z=enemy.position.z+dz*step;
                             if(this.canEnemyMove(enemy,x,z)) {
                                 enemy.position.x=x; enemy.position.z=z; moving=true; break;
@@ -2806,7 +2964,7 @@
                         continue;
                     }
                     bullet.position.add(step);
-                    if (Math.abs(bullet.position.x)>55 || Math.abs(bullet.position.z)>55 || bullet.position.y<0 || bullet.position.y>100) {
+                    if (Math.abs(bullet.position.x)>CITY.half+5 || Math.abs(bullet.position.z)>CITY.half+5 || bullet.position.y<0 || bullet.position.y>100) {
                         this.scene.remove(bullet); this.bullets.splice(i,1);
                         this.disposeEffectObject(bullet);
                     }
@@ -2944,7 +3102,7 @@
                     this.updateEnemies(dt*hostileScale);
                     if(this.gameState.isPlaying)this.updateBullets(dt);
                     this.updateParticles(dt);
-                    this.updateEffects(dt);
+                    this.updateEffects(dt);this.updateMinimap(dt);
                 }
                 
                 this.camera.layers.set(0);
