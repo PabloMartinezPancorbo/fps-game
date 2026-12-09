@@ -18,7 +18,7 @@ class V {
  dot(v){return this.x*v.x+this.y*v.y+this.z*v.z}
  distanceTo(v){return this.clone().sub(v).length()}
 }
-const {FPSGame,BOSS_NAMES}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES};')({addEventListener(){}},{},{Vector3:V});
+const {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT};')({addEventListener(){}},{},{Vector3:V});
 const g=Object.create(FPSGame.prototype);
 Object.assign(g,{gameMode:'bossMob',gameState:{wave:10},difficulty:{enemies:5,growth:2,damage:10},collisionBoxes:[],camera:{position:new V(0,1.8,0)},hero:{shield:0},energyBurst(){},enemies:[],spawnEnemy(a,b){this.spawns.push([a,b]);const e={position:new V(),userData:{spec:{boss:a==='boss'},health:100}};this.enemies.push(e);return e},takeDamage(d){this.damage=(this.damage||0)+d}});
 for(let i=1;i<=5;i++){
@@ -70,7 +70,7 @@ assert.equal(g.enemyParry(enemy,b,b.position.clone()),'destroyed');
 enemy=duelist();g.guardHeld=true;g.updateSaberMelee(enemy,.01,3);g.updateSaberMelee(enemy,.4,3);
 assert.equal(g.damage,0);assert.equal(g.hero.feedback,'SABER CLASH!');assert(g.hero.energy<1);
 enemy=duelist();g.guardHeld=false;g.updateSaberMelee(enemy,.01,3);g.updateSaberMelee(enemy,.4,3);assert.equal(g.damage,20);
-enemy=duelist(5);g.hero.slash=.7;g.updateSaberMelee(enemy,.01,6);g.updateSaberMelee(enemy,.3,6);assert.equal(g.damage,20);
+enemy=duelist(5);g.hero.slash=.7;g.updateSaberMelee(enemy,.01,6);g.updateSaberMelee(enemy,.45,6);assert.equal(g.damage,20);
 enemy=duelist();g.hero.slash=0;assert.equal(g.resolvePlayerSaber(enemy,g.camera.position,g.enemyAimPoint(enemy)),false);
 assert.equal(enemy.userData.health,1000);enemy.userData.saberRecovery=.5;
 assert(g.resolvePlayerSaber(enemy,g.camera.position,g.enemyAimPoint(enemy)));assert.equal(enemy.userData.health,0);
@@ -119,4 +119,20 @@ walker.position.set(-10,0,0);assert(Math.abs(g.navigationDirection(walker,new V(
 assert.deepEqual([[0,0],[0,-85],[85,0],[0,85],[-85,0]].map(p=>g.cityDistrict(...p)),['CENTRAL ARENA','NEON MARKET','CARGO PORT','LUNAR RUINS','REACTOR GARDENS']);
 const spawn=g.chooseSpawn(walker,true);assert(g.canEnemyMove(walker,spawn.x,spawn.z,0));assert(Math.hypot(spawn.x-85,spawn.z)>=12);
 assert(script.includes('new THREE.InstancedMesh')&&script.includes('this.updateMinimap(dt)'));
-console.log('All boss, arsenal and open-city smoke assertions passed.');
+// Campaign theme mapping, boss balancing, recovery phase and surrender.
+assert.deepEqual([1,9,10,19,20,29,30,39,40,49,50].map(w=>g.themeIndex(w)),[0,0,1,1,2,2,3,3,4,4,5]);
+assert.equal(new Set(CAMPAIGN_THEMES.map(t=>t.name)).size,6);
+assert.equal(g.bossSpec(40).health,30);assert.equal(g.bossSpec(50).health,35);
+assert(g.bossSpec(40).damage<1.58&&g.bossSpec(50).damage<1.7);
+assert.equal(BOSS_COMBAT.snakeSpeed,3.2);assert.equal(BOSS_COMBAT.snakeDashInterval,10);
+Object.assign(g,{camera:{position:new V(80,1.8,0)},gameState:{wave:20,isPlaying:true},collisionBoxes:[],hero:{shield:0},enemies:[],energyBurst(){},updateSerpentBite(){}});
+const snake={position:new V(0,0,0),userData:{spec:g.bossSpec(20),serpent:true,snakePhase:0,contactCd:0,snakeDashCd:0,snakeDashTime:0,head:{rotation:{}},segments:[],radius:.5}};
+g.updateSerpent(snake,.05,new V(1,0,0),80);assert.equal(snake.userData.snakeDashTime,1.2);assert.equal(snake.position.x,.75);
+for(let i=0;i<24;i++)g.updateSerpent(snake,.05,new V(1,0,0),80);
+assert(snake.userData.snakeDashTime<1e-8);assert(Math.abs(snake.userData.snakeDashCd-10)<1e-8);
+const prior=snake.position.x;g.updateSerpent(snake,.05,new V(1,0,0),80);assert(Math.abs(snake.position.x-prior-.16)<1e-8);
+const surrendered={userData:{health:100,spec:{}}};g.panicEscort(surrendered);
+assert(surrendered.userData.panicked);assert.equal(g.damageEnemy(surrendered,100),false);assert.equal(surrendered.userData.health,100);
+assert(script.includes('this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.camera)'));
+assert(script.includes('this.applyCampaignTheme(this.gameState.wave'));
+console.log('All boss, arsenal, open-city, balance and campaign checks passed.');
