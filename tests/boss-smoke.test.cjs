@@ -181,3 +181,34 @@ g.updateReaperSpecials(boss,.05);assert.deepEqual(launched,[true,true]);assert.e
 g.updateReaperSpecials(boss,.7);assert(!escortBot.userData.reaperHeld);assert(escortBot.userData.reaperThrown.velocity.length()>19);
 g.disposeEffectObject=()=>{};g.finishBossBlade({userData:{shooter:boss,returningBlade:true}});assert.equal(boss.userData.reaperBlades,1);g.finishBossBlade({userData:{shooter:boss,returningBlade:true}});assert(boss.userData.gunGroup.visible&&boss.userData.secondBlade.visible);
 console.log('Crimson Siege regression checks passed.');
+
+// Procedural art assembly smoke checks. This deliberately mocks Three.js object construction;
+// it is not a rendering or physical collision test.
+class ArtVec extends V {}
+class ArtColor {constructor(hex=0){this.hex=hex;}getHex(){return this.hex;}setHex(n){this.hex=n;return this;}}
+class ArtMaterial {constructor(o={}){Object.assign(this,o);this.color=new ArtColor(o.color);this.emissive=new ArtColor(o.emissive);}dispose(){this.disposed=true;}}
+class ArtGeo {constructor(...args){this.args=args;}translate(){return this;}dispose(){this.disposed=true;}}
+class ArtShape {moveTo(){}lineTo(){}closePath(){}}
+class ArtNode {constructor(){this.position=new ArtVec();this.rotation=new ArtVec();this.scale=new ArtVec(1,1,1);this.children=[];this.userData={};this.visible=true;}
+ add(...nodes){for(const n of nodes){this.children.push(n);n.parent=this;}return this;}
+ traverse(fn){fn(this);this.children.forEach(n=>n.traverse(fn));}}
+class ArtMesh extends ArtNode {constructor(geometry,material){super();this.geometry=geometry;this.material=material;this.isMesh=true;}raycast(){return 'original hit';}}
+const THREE_ART={Vector3:ArtVec,Group:ArtNode,Mesh:ArtMesh,MeshStandardMaterial:ArtMaterial,MeshBasicMaterial:ArtMaterial,BoxGeometry:ArtGeo,CylinderGeometry:ArtGeo,SphereGeometry:ArtGeo,TorusGeometry:ArtGeo,ExtrudeGeometry:ArtGeo,ShapeGeometry:ArtGeo,Shape:ArtShape,DoubleSide:2};
+const ArtGame=new Function('window','document','THREE',script+'\nreturn FPSGame;')({addEventListener(){}},{},THREE_ART);
+const ag=Object.create(ArtGame.prototype);
+for(const wave of [10,20,30,40,50,51]){
+ const spec=ag.bossSpec(wave),root=new ArtNode(),rig=new ArtNode();root.add(rig);
+ const part=()=>{const n=new ArtNode();rig.add(n);return n;};
+ const d={spec,rig,torso:part(),head:part(),arms:[part(),part()],legs:[part(),part()],knees:[part(),part()],gunGroup:part(),secondBlade:part(),machineArm:part(),hookArm:part(),snakeJaw:part(),segments:[],siegeTurrets:[],phase:1,stride:1};
+ root.userData=d;
+ const headMesh=new ArtMesh(new ArtGeo(),new ArtMaterial({color:spec.armor}));headMesh.userData.bossPart=wave===20?'head':undefined;d.head.add(headMesh);
+ const core=new ArtMesh(new ArtGeo(),new ArtMaterial({color:0xffe1ab}));core.userData.bossPart='core';rig.add(core);d.siegeCore=core;
+ for(let i=0;i<13;i++){const mesh=part();const body=new ArtMesh(new ArtGeo(),new ArtMaterial({color:spec.armor}));body.userData.bossPart='body';mesh.add(body);d.segments.push({mesh,body});}
+ for(let i=0;i<5;i++)d.siegeTurrets.push({turret:part(),muzzle:part()});
+ ag.refineBossVisuals(root);ag.animateBossArt(d,.05);
+ let artCount=0;root.traverse(n=>{if(n.userData.bossArt){artCount++;assert.equal(n.raycast(),undefined);assert(!n.material.disposed);}});
+ assert(artCount>=20);assert(typeof d.artDesign==='string');assert.equal(core.userData.bossPart,'core');assert.equal(core.raycast(),'original hit');assert.equal(headMesh.raycast(),'original hit');
+ if(wave===20){assert.equal(headMesh.userData.bossPart,'head');assert(d.segments.every(s=>s.body.userData.bossPart==='body'));}
+ console.log('Boss '+wave+': '+artCount+' cosmetic meshes assembled.');
+}
+console.log('Boss art construction checks passed (mock renderer).');
