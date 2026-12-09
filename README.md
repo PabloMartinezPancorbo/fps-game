@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.5
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.6
 
 ## Game modes
 
@@ -34,7 +34,7 @@ A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML 
 | Heavy Blaster | 6 | 160 | Plasma bolt, 3.8-unit blast radius, up to 95 splash damage |
 | Laser Saber | Unlimited | Special | Four forward slash/spin/thrust animations; blocks and reflects hostile projectiles |
 
-Saber guard intercepts projectiles within 2.8 units in all directions. Slashes also intercept shots during the active swing. Reflected shots aim towards the crosshair, use a 36-degree aim-assist cone, or return to their original shooter when unobstructed. Reflected shots track their selected target, but collide with solid cover. Ordinary enemies die from melee or reflected hits; Juggernauts and Colossi take 240 damage, bosses take 300. Aegis immunity and serpent head-only rules override these attacks.
+Saber guard intercepts projectiles within 2.8 units in all directions. Slashes also intercept shots during the active swing. Reflected shots aim towards the crosshair, use a 36-degree aim-assist cone, or return to their original shooter when unobstructed. Reflected shots track their selected target, but collide with solid cover. Ordinary enemies die from melee or reflected hits; Juggernauts and Colossi take 240 damage, bosses take 300. Aegis immunity and serpent head-only rules override these attacks. Saber-equipped enemies can parry both normal and previously reflected bullets, shatter plasma without splash damage, and block player saber strikes. Guard or an active player swing produces a blade clash instead of taking enemy melee damage, provided guard energy remains.
 
 Special abilities: jetpack (1.65 seconds continuous thrust, 2.5 seconds grounded recharge), dash (2-second cooldown), bullet time (3.5 seconds, hostile speed factor 0.28), spherical shield (4 seconds), Force Push (10-unit range, resistance by armour class), grappling hook (38-unit targeting range). Ability mode is selected separately from weapon choice.
 
@@ -53,7 +53,7 @@ Special abilities: jetpack (1.65 seconds continuous thrust, 2.5 seconds grounded
 
 Wave scaling and difficulty affect health, speed, attack cadence, damage and enemy counts. Ordinary waves cap at 24 enemies. Boss encounters have one boss plus 3/4/5/6/7 escorts respectively. Every encounter must be completely cleared to progress. Boss escorts respawn 2.5 seconds after their defeat while the boss lives. Killing the boss cancels pending reinforcements; surviving escorts must still be cleared. Replacement escorts award no score, preventing infinite score farming.
 
-## Boss encounters (v1.5)
+## Boss encounters (v1.6)
 
 Normal difficulty HP shown below; Easy, Hard and Expert scale base health.
 
@@ -66,6 +66,10 @@ Normal difficulty HP shown below; Easy, Hard and Expert scale base health.
 | 50 | Omega Godframe | 4,200 | Four arms: mega blaster, saber, machine gun and hook. Independent plasma and machine-gun attack clocks, saber and grapple cycle; grapples towards walls, briefly hangs, pulls the player, attacks more frequently below 35% HP. |
 
 Ranged boss attacks aim at the player's current position without random spread, not the player's future position. Ranged bosses fire from any distance within the arena with an unobstructed line of sight; no artificial weapon-range cap. Boss plasma travels at 32 units/s and machine-gun shots at 52 units/s. Normal boss plasma cooldown is approximately 0.64 seconds (minimum 0.44 seconds); Omega fires plasma every 0.85 seconds and machine-gun shots every 0.24 seconds, accelerating below 35% HP. Projectiles remain dodgeable and reflectable. Solid cover blocks muzzle paths, projectile travel and hook/push paths. The player shield protects against boss force and pull effects; dash cancels player displacement.
+
+## Saber duels (v1.6)
+
+Applies to ordinary saber holders, Sith Reaper and Omega Godframe. Enemy blades cycle through four slash, reverse sweep, spin and thrust animations, with visible guard poses. Incoming pistol and machine-gun shots can be redirected at the player's current position at 42 units/s; heavy plasma is destroyed, not returned. Returned shots can be parried again, with a six-return cap. Enemy parries have 0.18 s (ordinary) / 0.11 s (boss) minimum cooldowns and short recovery openings after repeated blocks. Guarding or actively slashing with the player saber can block a close-range enemy swing; blade clashes produce bright sparks, energy rings, a brief stagger and consume 3.5% guard energy. A player strike during an enemy recovery window can damage the enemy. The player energy shield also blocks melee. The duel logic uses distance, line of sight and combat timing, not exact mesh-on-mesh blade physics.
 
 ## Environment and rendering
 
@@ -92,6 +96,8 @@ Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable war
 - v1.3: Boss Mob and individual practice.
 - v1.4: five bespoke boss mechanics, escorts in both modes, capped accurate ranged targeting.
 - v1.5: aggressive bosses, arena-wide ranged targeting, serpent dash and animated bite, independent Omega firing, faster Sith/Omega pursuit, and continuously respawning escorts until boss death.
+
+- v1.6: shared saber duels, enemy return shots, plasma shattering, four attack animations and clash effects.
 
 ## Current limitations
 
