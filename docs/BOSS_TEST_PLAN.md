@@ -91,3 +91,14 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
+
+
+## Crimson Siege acceptance tests (v2.4)
+
+- Complete wave 50 in Campaign and Boss Mob: wave 51 must begin, not victory. Check individual wave-51 practice. Verify victory after the sixth boss death and escort retreat.
+- Verify all-red atmosphere, massive stationary model, five tracking turret assemblies, 24 initial escorts and continuous 1.8-second reinforcements. Confirm collision and navigable cover, including spawn clearance.
+- Hit the fortress armour with all weapons: no health loss. Aim directly at the glowing core: damage only while shield is down. Verify core-only saber, thrown saber and ultimate targeting; no splash/Force bypass. Shield cycles 7s open, 3.5s closed (hostile simulation time).
+- Observe rapid bolts, heavy plasma, homing missiles and paired long-range non-returning swords. Check cover, guarding, shield, Force Push, stasis and phase acceleration. Confirm no projectiles remain after cinematic starts. Check frame rate on mobile.
+- In wave 40, keep 5–35 units away: observe two sabers fly out, spin and return; dodge or guard both legs. Confirm no melee/parry until blades reappear. Verify 35% quota resumes when armed.
+- Observe Reaper lifting an escort and throwing it towards player; check shield, collision, cover, impact damage and cleanup after boss death. Confirm no held or thrown escort can remain stuck after boss defeat.
+- Verify wave-51 destruction cinematic (4.5 seconds), score once, no more reinforcements, and automatic escort retreat.
