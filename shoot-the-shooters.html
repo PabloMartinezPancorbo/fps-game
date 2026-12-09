@@ -526,7 +526,7 @@
         #gameContainer.concussed #gameCanvas{filter:brightness(.64) saturate(.78) blur(1.5px)}
         #gameContainer.concussed #afflictionOverlay{opacity:1;background:radial-gradient(ellipse at center,transparent 37%,#350409aa 76%,#ae1128bb 100%)}
         #gameContainer.poisoned #afflictionOverlay{opacity:1;box-shadow:inset 0 0 36px #67d92899}
-        @media(max-height:450px) and (orientation:landscape){#bossHUD{width:min(48%,500px);padding:3px 8px}#bossSubtitle{display:none}#bossTrack{height:7px}#ui.boss-active #stats{top:8px;right:8px;left:8px}#ui.boss-active #stats .stat-item{font-size:10px;padding:4px 6px}#ui.boss-active #stats .stat-item:nth-child(2){margin-right:50%}#ui.boss-active #mapPanel{top:76px;width:65px}#afflictionHUD{top:72%}}
+        @media(max-height:450px) and (orientation:landscape){#bossHUD{width:min(64%,500px);padding:3px 8px}#bossSubtitle{display:none}#bossTrack{height:7px}#ui.boss-active #stats{top:59px;right:8px;left:8px}#ui.boss-active #stats .stat-item{font-size:10px;padding:4px 6px}#ui.boss-active #mapPanel{top:112px;width:65px}#afflictionHUD{top:72%}}
     </style>
 </head>
 <body>
@@ -2230,12 +2230,12 @@
                         d.rollHitCd=.8;this.energyBurst(p,2.5,0x70eaff,.3);
                         if(this.hero.shield>0)this.hero.shieldFlash=1;else this.takeDamage(Math.round(this.difficulty.damage*1.15));
                     }
-                    if(d.rollTime<=0){d.rollBall.visible=false;d.rig.visible=true;d.rollCd=SIGNATURE.rollInterval;d.shieldTimer=5;}
+                    if(d.rollTime<=0){d.rollBall.visible=false;d.rig.visible=true;d.radius=d.rollOriginalRadius??d.radius;d.rollCd=SIGNATURE.rollInterval;d.shieldTimer=5;}
                     return true;
                 }
                 if(d.rollWarning>0){
                     d.rollWarning-=dt;
-                    if(d.rollWarning<=0){d.rollTime=SIGNATURE.rollDuration;d.rollHitCd=0;d.shieldUp=false;d.bossShield.visible=false;d.rig.visible=false;(d.rollBall||this.createAegisBall(enemy)).visible=true;}
+                    if(d.rollWarning<=0){d.rollOriginalRadius=d.radius;d.radius=Math.max(d.radius||0,1.65);if(!this.canEnemyMove(enemy,enemy.position.x,enemy.position.z)){d.radius=d.rollOriginalRadius;d.rollCd=3;d.shieldTimer=5;return false;}d.rollTime=SIGNATURE.rollDuration;d.rollHitCd=0;d.shieldUp=false;d.bossShield.visible=false;d.rig.visible=false;(d.rollBall||this.createAegisBall(enemy)).visible=true;}
                     return true;
                 }
                 if(d.rollCd<=0){d.rollWarning=SIGNATURE.rollWarning;d.shieldUp=false;d.bossShield.visible=false;this.energyBurst(enemy.position,3,0x61eaff,1);return true;}
@@ -2248,7 +2248,7 @@
                 if(!d.cloneSummoned&&d.encounterAge>=SIGNATURE.cloneAt&&this.hero.ultimateFreeze<=0){
                     d.cloneSummoned=true;
                     const clone=this.spawnEnemy('boss','saber'),c=clone.userData;
-                    c.shadowClone=true;c.cloneLife=SIGNATURE.cloneLife;c.reinforcement=true;c.spec={...c.spec,boss:false,name:'Shadow Reaper',reward:0};
+                    c.shadowClone=true;c.cloneLife=SIGNATURE.cloneLife+dt;c.reinforcement=true;c.spec={...c.spec,boss:false,name:'Shadow Reaper',reward:0};
                     c.health=c.maxHealth=Math.round(d.maxHealth*.28);c.damage=Math.max(1,Math.round(d.damage*.55));c.speed=d.speed*.85;
                     clone.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=.55;if(o.material.emissive)o.material.emissive.setHex(0x28104d);}});
                     this.energyBurst(this.enemyAimPoint(clone),3,0xb186ff,.8);this.hero.feedback='SHADOW CLONE · 30s';this.hero.feedbackTime=2;
@@ -2257,6 +2257,13 @@
                     const e=this.enemies[i],c=e.userData;if(!c.shadowClone)continue;
                     c.cloneLife-=dt;if(c.cloneLife<=0||c.health<=0){this.energyBurst(this.enemyAimPoint(e),2,0xb186ff,.5);this.disposeEnemy(e);this.enemies.splice(i,1);this.updateEnemyCount();}
                 }
+            }
+            markOrbitalZone(enemy,point){
+                const g=new THREE.Group(),r=SIGNATURE.orbitalRadius;
+                const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.065,8,64),new THREE.MeshBasicMaterial({color:0xffc15b,transparent:true,opacity:.95,depthWrite:false}));
+                ring.rotation.x=Math.PI/2;g.add(ring);
+                const disk=new THREE.Mesh(new THREE.CircleGeometry(r,64),new THREE.MeshBasicMaterial({color:0xff802a,transparent:true,opacity:.13,side:THREE.DoubleSide,depthWrite:false}));disk.rotation.x=-Math.PI/2;g.add(disk);
+                g.position.copy(point);g.userData={orbitalMarker:true,owner:enemy,age:0};this.scene.add(g);this.effects.push(g);
             }
             updateOrbitalStrike(enemy,dt){
                 const d=enemy.userData;d.orbitalCd=(d.orbitalCd??9)-dt;
@@ -2271,7 +2278,7 @@
                     }
                 }else if(d.orbitalCd<=0){
                     d.orbitalTarget=this.camera.position.clone();d.orbitalTarget.y=.14;d.orbitalWarning=SIGNATURE.orbitalWarning;
-                    this.energyBurst(d.orbitalTarget,SIGNATURE.orbitalRadius,0xffb534,SIGNATURE.orbitalWarning);
+                    this.markOrbitalZone(enemy,d.orbitalTarget);
                     this.hero.feedback='ORBITAL LOCK · LEAVE THE RING';this.hero.feedbackTime=1.5;
                 }
             }
@@ -2988,7 +2995,9 @@
             }
             updateEffects(dt){
                 for(let i=this.effects.length-1;i>=0;i--){
-                    const e=this.effects[i],d=e.userData;d.age+=dt;const t=Math.min(1,d.age/d.duration);
+                    const e=this.effects[i],d=e.userData;d.age+=dt;
+                    if(d.orbitalMarker){if(d.owner.userData.health<=0||!(d.owner.userData.orbitalWarning>0)){this.disposeEffectObject(e);this.effects.splice(i,1);}else e.children[1].material.opacity=.10+.06*Math.sin(d.age*8);continue;}
+                    const t=Math.min(1,d.age/d.duration);
                     e.scale.setScalar(.1+d.radius*t);
                     e.children.forEach((o,j)=>o.material.opacity=(1-t)*(j===0?.32:.9));
                     if(t>=1){this.disposeEffectObject(e);this.effects.splice(i,1);}
@@ -3663,9 +3672,8 @@
                 d.dying=true;d.flash.visible=false;
                 this.gameState.score+=d.spec.reward+d.weapon.reward;
                 this.escortRespawns=[];
-                this.clearAfflictions();
                 for(let i=this.enemies.length-1;i>=0;i--){const e=this.enemies[i];if(e.userData.shadowClone){this.disposeEnemy(e);this.enemies.splice(i,1);}}
-                if(d.rollBall){d.rollBall.visible=false;d.rig.visible=true;d.rollTime=0;}
+                if(d.rollBall){d.rollBall.visible=false;d.rig.visible=true;d.rollTime=0;d.radius=d.rollOriginalRadius??d.radius;}
                 this.hero.bossForce=null;if(this.hero.forceGrab){this.hero.forceGrab.enemy.userData.forceHeld=false;this.hero.forceGrab=null;}this.hero.ultimateFreeze=0;this.resetInput();
                 if(this.hero.thrown)this.finishSaberThrow();
                 // Freeze the encounter and remove incoming fire so the cinematic is safe.
