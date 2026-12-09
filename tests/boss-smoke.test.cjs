@@ -151,4 +151,15 @@ g.hero.ultimateFreeze=0;g.hero.berserk=0;g.hero.cooldowns=[0,0,0,0,0];g.hero.for
 g.aimRay=()=>({ray:{direction:new V(1,0,0)}});g.releaseForceGrab();assert(!small.userData.forceHeld);assert.equal(g.hero.forceGrab,null);assert.equal(g.hero.cooldowns[4],6);assert(small.userData.knockback.x>20);
 assert(script.includes('if(this.hero.ultimateFreeze>0&&!bullet.userData.isPlayerBullet)continue;'));
 assert(script.includes('if(this.hero.ultimateFreeze<=0)this.updateEnemies'));
-console.log('All boss, arsenal, campaign, ultimate and force smoke checks passed.');
+// Sith Reaper reflects 35% of eligible conventional shots, including rapid volleys.
+g.hero.ultimateFreeze=0;g.camera.position.set(0,1.13,0);
+const reaper=duelist(4);let reflected=0;
+for(let i=0;i<200;i++){const b=shot();if(g.enemyParry(reaper,b,b.position.clone())==='reflected')reflected++;}
+assert.equal(reflected,70);
+const plasmaReaper=duelist(4),plasma=shot(true);
+assert.equal(g.enemyParry(plasmaReaper,plasma,plasma.position.clone()),'destroyed');
+g.hero.ultimateFreeze=4;const frozen=duelist(4),frozenShot=shot();
+assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
+g.hero.ultimateFreeze=0;frozen.userData.forceHeld=true;
+assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
+console.log('All boss, arsenal, campaign, ultimate, force and Sith reflection checks passed.');
