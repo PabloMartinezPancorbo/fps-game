@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.6
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.7
 
 ## Game modes
 
@@ -226,3 +226,12 @@ The six in-game procedural 3D boss models now have layered hard-surface armour, 
 | Crimson Annihilator | 46 meshes: fortress spires, armoured turret housings, glowing core frame and crimson halos |
 
 The existing movement rigs, weapon origins, health, attack timings, vulnerable head/core tags and collision rules are unchanged. Additional detail meshes are cosmetic and excluded from raycasts; they can extend slightly beyond the existing combat geometry. Art meshes are disposed with the boss. The existing 179 combat regression assertions pass, and mock Three.js construction checks cover all six art assemblies. Actual WebGL appearance and mobile performance still require device testing; these are procedural models, not photorealistic reproductions of the illustration.
+
+
+## v2.7 — Sculpted Bosses
+
+The serpent's rectangular skull and lower jaw are replaced with closed, indexed elliptical lofts. The elongated tapered muzzle, wider angular brow, narrowed neck junction, swept-back fins, side-mounted red eye slits and opposing serrated tooth rows follow the menu illustration more closely. The skull uses eight cross-sections with 16 vertices around each; the jaw uses six with 14. Their actual meshes retain the vulnerable head hit tag and existing jaw hinge, attack timing and collision radius. The 13 body sections use nine cross-sections of 12 vertices each, with tapered cross-sections, overlapping ends and vertex-coloured dark joint seams, purple dorsal highlights and shaded underbellies. Thin red side strips provide emissive accents. The serpent's visual accent is now crimson rather than green. Cosmetic add-ons fall from 99 to nine; this is a reduction in separate decorative meshes, not a claim of lower total polygon count.
+
+All other bosses use fewer overlapping armour plates, less reflective materials suited to the existing scene lights, and stronger defining shapes: larger Titan shoulder housings, longer Reaper cape, larger Omega halos with blue-grey armour, and simplified siege-core framing. Cosmetic trim remains excluded from raycasts. No combat balance changes were made.
+
+The 179 existing combat assertions and updated mock model assembly/loft topology checks pass (594 assertions total). Actual WebGL appearance, silhouette fidelity and mobile performance require device testing. The geometry is original procedural art, not an exact reconstruction of the 2D illustration.
