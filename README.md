@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.8
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.9
 
 ## Game modes
 
@@ -248,3 +248,19 @@ Serpent Colossus has a raised, curved neck, articulated neck-section pitch, a lo
 Upload `serpent-skin.png` at the repository root, beside `shoot-the-shooters.html`. The game automatically loads it into a shared 1024×1024 texture, uses cylindrical UV coordinates on skull, jaw, fins and body, and derives a red emission mask and approximate grayscale bump map from the artwork. The supplied repeatable tile is an extracted and mirrored patch of the generated armour art, not a bespoke anatomical UV atlas or physically measured PBR map. A procedurally generated panel-and-scratch skin is available immediately and remains the fallback if the PNG is missing. No additional dependency or gameplay code edits are required after upload.
 
 The suite passes 662 mock/logic assertions, including UV seam duplication, index range, retained combat tags and neck-height transitions. Actual WebGL appearance, quality scaling, generated texture loading and GPU performance must be checked on real devices. The illustrated target is a concept, not a screenshot of the running game.
+
+
+## v2.9 — Signature Boss Encounters
+
+The boss tracker is now a dedicated top-centred encounter HUD, with rank, title, numerical HP, a segmented colour-coded health bar, delayed damage trail, three health-band phase labels and current special-attack warning. Shielded bosses display a blue bar. Player stats move below the encounter HUD; the minimap is compact during bosses. The phase labels are informational HP bands, not additional attack rules.
+
+| Boss | New signature mechanic |
+|---|---|
+| Titan Mecha | Concussive damage: actual unblocked hits from Titan (including plasma splash and shockwave) darken and blur the game view, add a red vignette and reduce horizontal movement to 55% for 1–3 seconds. New hits refresh the longer remaining duration, not stack it. |
+| Serpent Colossus | Venom spit: green projectile after a 0.85-second warning, seven-second cooldown after each attempt. An unblocked hit deals one HP per second for ten seconds, with no upfront damage. Re-exposure refreshes rather than stacks the ten ticks. Cover, shield and saber intercepts can stop the projectile; active poison is not blocked by a later shield. |
+| Aegis Warden | Rolling weapon: one-second warning, three seconds in a rotating armoured sphere, shield down and vulnerable to normal damage; 11-unit/s pursuit, contact damage 1.15 times difficulty damage at most once per 0.8 seconds. Twelve-second recovery after rolling. The sphere respects cover and restores normal collision radius afterward. |
+| Sith Reaper | One shadow clone per encounter at 120 seconds of active gameplay, 30-second lifespan, 28% of boss max HP, 55% damage and 85% movement speed. Its translucent purple body uses the Reaper rig and melee; no additional clone summons, boss cinematic, escort reinforcements or kill reward. It disappears when killed, timed out or when the real boss dies. |
+| Omega Godframe | Orbital strike: fixed five-unit ground warning zone for 1.6 hostile simulation seconds, then 1.7 times difficulty damage if the player remains exposed within the radius. Overhead solid cover and shield protect the player. Fifteen-second recovery. |
+| Crimson Annihilator | A nine-projectile fan from the central turret following a 1.2-second warning, then twelve-second recovery. Existing cover, projectile cap and damage rules apply. |
+
+Affliction countdowns run during ordinary active gameplay, pause during cinematics/weak-point challenges, and reset on a new run or the Boss Mob transition. Clone time is independent of hostile slow-motion and excludes cinematics and weak-point challenges; summoning waits until ultimate stasis finishes. Boss attack cooldowns and warnings otherwise use hostile simulation time. The new values are initial tuning choices. The previous 662 logic/model assertions plus 36 signature mechanic assertions pass (698 total). Device rendering, HUD layout and actual gameplay balance still need visual validation.
