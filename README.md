@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.9
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.0
 
 ## Game modes
 
@@ -264,3 +264,16 @@ The boss tracker is now a dedicated top-centred encounter HUD, with rank, title,
 | Crimson Annihilator | A nine-projectile fan from the central turret following a 1.2-second warning, then twelve-second recovery. Existing cover, projectile cap and damage rules apply. |
 
 Affliction countdowns run during ordinary active gameplay, pause during cinematics/weak-point challenges, and reset on a new run or the Boss Mob transition. Clone time is independent of hostile slow-motion and excludes cinematics and weak-point challenges; summoning waits until ultimate stasis finishes. Boss attack cooldowns and warnings otherwise use hostile simulation time. The new values are initial tuning choices. The previous 662 logic/model assertions plus 36 signature mechanic assertions pass (698 total). Device rendering, HUD layout and actual gameplay balance still need visual validation.
+
+
+## v3.0 — World Art Overhaul
+
+The game now builds a shared procedural UV surface library at startup. Ten 256×256 material families cover floor plating, asphalt, walls, cargo cover, window façades, ruins, ordinary armour, elite armour, gunmetal and textured grips. The colour maps include baked-style crevice shadows, edge highlights, bolts, scratches and grime; each family also has an approximate bump and roughness map. Window façades use a separate emissive map. World boxes repeat UVs according to physical face dimensions rather than stretching one tile over an entire tower. The maps are reused across materials and require no external asset upload. These are artistic approximations, not scanned PBR surfaces or true baked scene ambient occlusion.
+
+- Floors and roads: textured metal pavement, recessed seams, surface grain and preserved road markings.
+- Environment: textured walls, cargo crates, themed props and illuminated skyline façades with additional roof tiers. A chapter-coloured gradient sky and cratered moon add atmospheric depth.
+- Shadows: batched soft contact shadows beneath ground-level structures, individual non-raycast contact shadows beneath robots, and existing directional shadow coverage recentered as the player moves. Shadow textures do not add collision geometry.
+- Enemies: Standard materials for ordinary and elite armour, dark grips, metal panels and additional surface maps for boss armour. The existing serpent skin, UVs and emission mask are preserved. Hit-flash material references remain unchanged.
+- Weapons: all six weapon categories use lit materials, detailed receiver rails and vents where appropriate, textured grips, smoother barrels and saber hilts, and dedicated camera-space lighting. Sabers have layered additive glow and plasma geometry is smoother. This is local geometric glow, not a full-screen bloom pass.
+
+The Three.js r128 runtime, adaptive pixel ratio, existing physics, boss attacks, damage rules, hitboxes and campaign progression are retained. No engine upgrade or external glTF model integration is included. The logic and mock-art suite passes 734 assertions (698 existing plus 36 surface-system checks). Real-device rendering, lighting quality, texture appearance and frame rate are not verified by these tests. Visual improvements should be checked in all districts, on all six bosses and with each weapon.
