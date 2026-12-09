@@ -54,6 +54,16 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Test all weapon changes and unlocks in campaign, Boss Mob and practice. Confirm locked weapons cannot be selected or cycled to.
 - Verify existing boss immunity, saber parries, throw restrictions, reinforcements and Berserk still work.
 
+## Open city acceptance checks (v1.9)
+
+- Walk beyond each of the original four boundaries into the connected districts. The new outer boundaries remain solid at approximately ±119 units.
+- Explore all five named areas and verify minimap location, heading, enemy markers and district label.
+- Enter buildings through doors, use boost to reach low roofs and the cargo catwalk, and test movement and projectile collision.
+- Lure enemies around buildings and between districts; test ordinary and large enemy navigation, jumping and dashing. Verify nearby reinforcement spawning and that no enemies spawn inside buildings' solid walls.
+- Test every boss outside the central arena, including the serpent's body movement and Omega's grapple onto nearby solid structures.
+- Verify projectile travel beyond the old map boundaries and boss targeting across the enlarged area.
+- Profile mobile frame rate and visual readability; confirm minimap does not overlap controls or vital HUD elements.
+
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
