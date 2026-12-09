@@ -529,7 +529,7 @@
             <div class="menu-content">
             <p class="menu-kicker">NEON WARFRONT / CAMPAIGN</p>
             <h1>FPS ARENA</h1>
-            <p class="menu-subtitle">COLOSSUS RISING</p>
+            <p class="menu-subtitle">CRIMSON SIEGE</p>
             <p class="menu-intro">51 waves. Six colossal bosses. One last guardian.</p>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
@@ -1163,14 +1163,14 @@
                     const a=Math.random()*Math.PI*2,dist=(boss?24:18)+Math.random()*20;
                     const x=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.x+Math.cos(a)*dist)),z=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.z+Math.sin(a)*dist));
                     if(Math.hypot(x-p.x,z-p.z)<15||!this.canEnemyMove(enemy,x,z,0))continue;
-                    if(this.enemies.some(e=>e.userData.health>0&&Math.hypot(x-e.position.x,z-e.position.z)<3))continue;
+                    if(this.enemies.some(e=>e.userData.health>0&&Math.hypot(x-e.position.x,z-e.position.z)<Math.max(3,(e.userData.radius||0)+(enemy.userData.radius||0)+.5)))continue;
                     return {x,z};
                 }
                 // Deterministic fallback to an open road cell, nearest to preferred spawn distance.
                 let best=null,score=Infinity;
                 for(let i=0;i<CITY.grid*CITY.grid;i++){
                     const q=this.navCenter(i),dist=Math.hypot(q.x-p.x,q.z-p.z);
-                    if(dist<12||!this.canEnemyMove(enemy,q.x,q.z,0))continue;
+                    if(dist<12||!this.canEnemyMove(enemy,q.x,q.z,0)||this.enemies.some(e=>e.userData.health>0&&Math.hypot(q.x-e.position.x,q.z-e.position.z)<Math.max(3,(e.userData.radius||0)+(enemy.userData.radius||0)+.5)))continue;
                     const s=Math.abs(dist-30);if(s<score){score=s;best=q;}
                 }
                 return best||{x:0,z:-42};
@@ -1771,7 +1771,7 @@
                 const heavy=kind==='plasma'||kind==='missile';
                 const b=heavy?this.makePlasmaBolt():new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:0xff6a52}));
                 if(heavy){b.material.color.setHex(0xffe3b0);b.children[0].material.color.setHex(kind==='missile'?0xff073c:0xff4a32);b.children[1].material.color.setHex(0xff493c);b.lookAt(p.clone().add(to));b.scale.setScalar(kind==='missile'?1.6:1.25);}
-                b.position.copy(p);b.userData={velocity:to.multiplyScalar(kind==='missile'?19:heavy?30:55),damage:Math.max(1,Math.round(this.difficulty.damage*(kind==='missile'?1.7:heavy?1.2:.55))),isPlayerBullet:false,shooter:enemy,plasma:heavy,radius:heavy?.22:.095,unreturnable:heavy};
+                b.position.copy(p);b.userData={velocity:to.multiplyScalar(kind==='missile'?19:heavy?30:55),damage:Math.max(1,Math.round(this.difficulty.damage*(kind==='missile'?1.7:heavy?1.2:.55))),isPlayerBullet:false,shooter:enemy,plasma:heavy,radius:heavy?.22:.095,unreturnable:heavy,siegeMissile:kind==='missile'};
                 this.scene.add(b);this.bullets.push(b);
             }
             launchBossBlade(enemy,origin,dir,returning,side=0){
@@ -1815,7 +1815,7 @@
                 if(d.siegeBurst<=0){this.siegeShot(enemy,t[d.siegeIndex++%t.length],'rapid');d.siegeBurst=SIEGE.burstInterval*boost;}
                 if(d.siegePlasma<=0){this.siegeShot(enemy,t[d.siegeIndex++%t.length],'plasma');d.siegePlasma=SIEGE.plasmaInterval*boost;}
                 if(d.siegeMissile<=0){this.siegeShot(enemy,t[4],'missile');d.siegeMissile=SIEGE.missileInterval*boost;}
-                if(d.siegeBlade<=0){for(const side of [-1,1]){const origin=t[side<0?0:1].muzzle.getWorldPosition(new THREE.Vector3()),dir=this.camera.position.clone().sub(origin);if(dir.length()>.1&&!this.firstSolidHit(origin,dir.clone().normalize(),dir.length(),.15))this.launchBossBlade(enemy,origin,dir,false,side);}d.siegeBlade=SIEGE.bladeInterval*boost;}
+                if(d.siegeBlade<=0){this.hero.feedback='SWORDS OF DESTRUCTION';this.hero.feedbackTime=.8;for(const side of [-1,1]){const origin=t[side<0?0:1].muzzle.getWorldPosition(new THREE.Vector3()),dir=this.camera.position.clone().sub(origin);if(dir.length()>.1&&!this.firstSolidHit(origin,dir.clone().normalize(),dir.length(),.15))this.launchBossBlade(enemy,origin,dir,false,side);}d.siegeBlade=SIEGE.bladeInterval*boost;}
             }
             updateReaperSpecials(enemy,dt){
                 const d=enemy.userData,center=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(center),dist=to.length();
@@ -1847,8 +1847,8 @@
                 const d=enemy.userData,t=d.reaperThrown,p=enemy.position;
                 t.time-=dt;const step=t.velocity.clone().multiplyScalar(dt),next=p.clone().add(step),start=this.enemyAimPoint(enemy),dir=step.clone().normalize(),len=step.length();
                 const to=this.camera.position.clone().sub(start),near=start.clone().addScaledVector(dir,Math.max(0,Math.min(len,to.dot(dir))));
-                if(this.camera.position.distanceTo(near)<d.radius+.8){if(this.hero.shield>0)this.hero.shieldFlash=1;else this.takeDamage(Math.round(this.difficulty.damage*1.6));d.reaperThrown=null;this.damageEnemy(enemy,55);return;}
-                if(!this.canEnemyMove(enemy,next.x,next.z,Math.max(0,next.y))||this.firstSolidHit(start,dir,len,.15)){d.reaperThrown=null;this.damageEnemy(enemy,85);this.energyBurst(start,1.1,0xb46aff,.3);return;}
+                if(this.camera.position.distanceTo(near)<d.radius+.8){if(this.hero.shield>0)this.hero.shieldFlash=1;else this.takeDamage(Math.round(this.difficulty.damage*1.6));if(!this.gameState.isPlaying)return;d.reaperThrown=null;d.rig.rotation.z=0;this.damageEnemy(enemy,55);return;}
+                if(!this.canEnemyMove(enemy,next.x,next.z,Math.max(0,next.y))||this.firstSolidHit(start,dir,len,.15)){d.reaperThrown=null;d.rig.rotation.z=0;this.damageEnemy(enemy,85);this.energyBurst(start,1.1,0xb46aff,.3);return;}
                 p.copy(next);p.y=Math.max(0,p.y);d.rig.rotation.z+=dt*8;if(t.time<=0){d.reaperThrown=null;d.rig.rotation.z=0;}
             }
             updateBoss(enemy,dt){
@@ -2727,6 +2727,7 @@
                     const center=this.enemyAimPoint(boss),to=center.clone().sub(this.camera.position),dist=to.length();
                     if(dist<=ULTIMATE.range&&dist>.01&&!this.firstSolidHit(this.camera.position,to.normalize(),dist,.02)){
                         if(boss.userData.shieldUp){h.feedback='WAIT FOR SHIELD TO DROP';h.feedbackTime=1.2;return false;}
+                        if(boss.userData.spec.tier===6){const hit=this.firstShotHit(this.aimRay(),true);if(this.enemyFromHit(hit)!==boss||hit.object.userData.bossPart!=='core'){h.feedback='AIM DIRECTLY AT THE CORE';h.feedbackTime=1.2;return false;}}
                         h.berserkCount-=ULTIMATE.charges;this.beginWeakPointChallenge(boss);return true;
                     }
                 }
@@ -2874,7 +2875,7 @@
                     const center=this.enemyAimPoint(e),v=center.clone().sub(p),along=Math.max(0,Math.min(travel,v.dot(dir)));
                     const near=p.clone().addScaledVector(dir,along);
                     if(center.distanceTo(near)>(t.mode==='single'?1.1:1.65)||this.firstSolidHit(near,center.clone().sub(near).normalize(),center.distanceTo(near),.02))continue;
-                    if(e.userData.spec.tier===6&&center.distanceTo(near)>SIEGE.coreRadius)continue;
+                    if(e.userData.spec.tier===6){if(center.distanceTo(near)>SIEGE.coreRadius)continue;const aim=center.clone().sub(p),len=aim.length();if(len>.01){const hit=this.firstShotHit(new THREE.Raycaster(p,aim.normalize(),0,len),true);if(this.enemyFromHit(hit)!==e||hit.object.userData.bossPart!=='core')continue;}}
                     t.hit.add(e);this.damageEnemy(e,SABER_UPGRADE.throwDamage*(t.mode==='single'?1:1.35)*(1+ARSENAL.damageStep*this.arsenalTier()),false,e.userData.spec.tier===6?'core':null);this.energyBurst(center,.65,0x6cecff,.18);
                 }
                 p.addScaledVector(dir,travel);t.model.rotation.z+=dt*19;t.model.rotation.y+=dt*12;t.distance+=travel;
@@ -3051,6 +3052,7 @@
                     if(b.userData.isPlayerBullet)continue;
                     const to=b.position.clone().sub(origin),d=to.length();
                     if(d>HERO.pulseRange||d<1e-6||this.firstSolidHit(origin,to.normalize(),d))continue;
+                    if(b.userData.bossBlade){this.energyBurst(b.position,1.4,0xffd48a,.25);this.finishBossBlade(b);this.bullets.splice(this.bullets.indexOf(b),1);continue;}
                     if(b.userData.unreturnable){this.energyBurst(b.position,1.4,0xffd48a,.25);this.disposeEffectObject(b);this.bullets.splice(this.bullets.indexOf(b),1);}else this.redirectBullet(b,b.position.clone(),true);
                 }
             }
@@ -3071,6 +3073,7 @@
                 const r = this.playerRadius, eps = 1e-5;
                 if (Math.abs(position.x) > CITY.bound-r || Math.abs(position.z) > CITY.bound-r) return false;
                 const feet = position.y-this.playerHeight, head = position.y+this.headClearance;
+                if(this.enemies?.some(e=>e.userData.spec.static&&e.userData.health>0&&feet<7&&Math.hypot(position.x-e.position.x,position.z-e.position.z)<5.6+r))return false;
                 for (const box of this.collisionBoxes) {
                     if (this.overlapsFootprint(position,box) && feet < box.max.y-eps && head > box.min.y+eps) return false;
                 }
@@ -3428,6 +3431,7 @@
                     if(this.hero.ultimateFreeze>0&&!bullet.userData.isPlayerBullet)continue;
                     if(bullet.userData.bossBlade){const finished=this.updateBossBlade(bullet,delta*(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1));if(!this.gameState.isPlaying)return;if(finished){this.bullets.splice(i,1);this.finishBossBlade(bullet);}continue;}
                     if(bullet.userData.grenade){if(this.updateGrenade(bullet,delta)){this.bullets.splice(i,1);this.disposeEffectObject(bullet);}continue;}
+                    if(bullet.userData.siegeMissile&&!bullet.userData.isPlayerBullet){const v=bullet.userData.velocity,speed=v.length(),aim=this.camera.position.clone().sub(bullet.position).normalize();v.normalize().lerp(aim,Math.min(.12,delta*.65)).normalize().multiplyScalar(speed);}
                     if(bullet.userData.reflectionTarget)this.steerReflectedBullet(bullet);
                     if(bullet.userData.plasma)bullet.lookAt(bullet.position.clone().add(bullet.userData.velocity));
                     const scale=bullet.userData.isPlayerBullet?1:(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
