@@ -478,7 +478,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v1.5</span>
+                <span id="buildVersion">v1.6</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off">GUARD 100% · DASH READY · TIME READY</div>
@@ -529,7 +529,7 @@
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v1.5 · Relentless bosses</span>
+            <span class="build-label">v1.6 · Saber duels</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–4 weapon
             </p>
@@ -598,6 +598,7 @@
         const PLASMA=Object.freeze({radius:.18,blastRadius:3.8,splashDamage:95,recoil:.23});
         const HERO = Object.freeze({guardDrain:.075, reflectionCost:.055, guardRecharge:.40, parryWindow:.35, slashRange:3.6, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:4, shieldCooldown:9, pulseRange:10, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
         const ABILITIES=['TIME','SHIELD','PULSE','HOOK'];
+        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.11,maxReturns:6,returnSpeed:42,clashDuration:.22});
         const SABER_MOVES=['Forward cleave','Reverse slash','Spinning flourish','Lunging thrust'];
         const SABER=Object.freeze({swingTime:.39,guardRadius:2.8,slashRadius:2.35,assistCone:Math.cos(36*Math.PI/180),assistRange:65,reflectSpeed:80});
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
@@ -1053,7 +1054,7 @@
                 enemy.position.set(x,0,z);
                 const health=Math.round(this.difficulty.health*spec.health*(spec.boss?1:1+Math.max(0,this.gameState.wave-10)*.012));
                 enemy.userData={
-                    type:'enemy',archetype,spec,loadout,weapon,health,maxHealth:health,burstRemaining:0,burstClock:0,saberWindup:0,saberSwing:0,parryCd:0,jumpCd:1+Math.random()*2,jumpV:0,dashCd:2+Math.random()*2,dashTime:0,dashX:0,dashZ:0,bossClock:2,bossCharge:0,
+                    type:'enemy',archetype,spec,loadout,weapon,health,maxHealth:health,burstRemaining:0,burstClock:0,saberWindup:0,saberSwing:0,parryCd:0,saberCombo:-1,saberGuard:0,saberGuardClock:0,saberStagger:0,saberParries:0,saberRecovery:0,jumpCd:1+Math.random()*2,jumpV:0,dashCd:2+Math.random()*2,dashTime:0,dashX:0,dashZ:0,bossClock:2,bossCharge:0,
                     speed:spec.tier===4?6.4:spec.tier===5?7.5:Math.min(this.difficulty.maxSpeed,this.difficulty.speed+(this.gameState.wave-1)*.1 )*spec.speed*(loadout==='saber'?1.35:1),
                     damage:Math.max(1,Math.round(this.difficulty.damage*spec.damage*weapon.damage)),
                     shootCooldown:spec.boss?(spec.tier===4?650:Math.max(440,this.difficulty.cooldown*.32)):this.difficulty.cooldown*spec.cooldown*weapon.cooldown,lastShot:Date.now(),
@@ -1193,18 +1194,91 @@
                 d.gunGroup.position.z=-.28+d.recoil*.12;
                 d.gunGroup.rotation.x=d.recoil*.16;
                 d.flash.visible=d.loadout!=='saber'&&d.recoil>.72;
-                if(d.loadout==='saber'){
-                    d.gunGroup.rotation.set(d.saberWindup>0?-.8:d.saberSwing>0?Math.sin(d.saberSwing*Math.PI)*1.1:-.48,0,d.saberSwing>0?Math.sin(d.saberSwing*Math.PI*2)*1.4:.25);
-                    d.gunGroup.position.z=-.28-(d.saberSwing>0?.30:0);
-                }
+                if(d.loadout==='saber')this.animateDuelBlade(d,d.gunGroup,1);
                 if(enemy.position.y>.08){d.legs[0].rotation.x=-.35;d.legs[1].rotation.x=.30;d.knees[0].rotation.x=.5;d.knees[1].rotation.x=.6;}
                 d.torso.rotation.x=-d.hit*.19+(d.dashTime>0?-.24:0);
-                if(d.secondBlade){const a=d.saberSwing||0;d.secondBlade.rotation.set(-.40+Math.sin(a*Math.PI)*1.3,0,-.3-Math.sin(a*Math.PI*2)*1.5);}
+                if(d.secondBlade)this.animateDuelBlade(d,d.secondBlade,-1);
                 if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 d.armor.emissive.setHex(d.hit>0?0x8e2020:0x000000);
                 d.armor.emissiveIntensity=d.hit;
             }
 
+            hasSaber(enemy){const d=enemy.userData;return d.loadout==='saber'||d.spec.tier===5;}
+            animateDuelBlade(d,blade,side){
+                const swing=d.saberSwing||0,p=1-swing,arc=Math.sin(Math.PI*p),sweep=Math.sin(2*Math.PI*p);
+                let x=-.42,y=0,z=.25*side,forward=0;
+                if(d.saberGuard>0){const t=d.phase*2.8;x=-.65-.45*Math.cos(t);y=.55*Math.sin(t)*side;z=1.15*Math.sin(t)*side;forward=.16;}
+                else if(d.saberWindup>0){x=-1.1;z=.9*side;forward=-.08;}
+                else if(swing>0){
+                    switch(d.saberCombo){
+                        case 0:x=-.4+1.8*arc;z=.35*sweep*side;forward=.28*arc;break;
+                        case 1:x=-.4+1.05*arc;y=-.85*sweep*side;z=-1.25*sweep*side;forward=.24*arc;break;
+                        case 2:x=-.4+1.1*arc;z=side*2*Math.PI*p;forward=.2*arc;break;
+                        default:x=-.4+.45*arc;z=.1*side;forward=.48*arc;
+                    }
+                }
+                blade.rotation.set(x,y,z,'XYZ');blade.position.z=-.28-forward;
+            }
+            tickDuel(enemy,dt){
+                const d=enemy.userData;
+                d.parryCd=Math.max(0,d.parryCd-dt);
+                d.saberSwing=Math.max(0,d.saberSwing-dt/.39);
+                d.saberGuard=Math.max(0,d.saberGuard-dt);
+                d.saberStagger=Math.max(0,d.saberStagger-dt);
+                d.saberRecovery=Math.max(0,d.saberRecovery-dt);
+                if(!this.hasSaber(enemy))return;
+                d.saberGuardClock+=dt;
+                // Visible recurring guard windows, with brief openings after repeated parries.
+                if(d.saberGuardClock>(d.spec.boss?1.35:1.8)&&d.saberWindup<=0&&d.saberSwing<=0&&d.saberRecovery<=0){
+                    d.saberGuardClock=0;d.saberGuard=d.spec.boss?.85:.65;
+                }
+            }
+            duelClash(enemy,point){
+                const d=enemy.userData,h=this.hero;
+                d.saberGuard=Math.max(d.saberGuard,.24);d.saberStagger=DUEL.clashDuration;
+                d.saberWindup=0;d.saberSwing=0;
+                h.feedback='SABER CLASH!';h.feedbackTime=.65;h.reflectFlash=.22;
+                h.energy=Math.max(0,h.energy-DUEL.guardCost);
+                this.energyBurst(point,1.15,0xffe7a0,.22);
+                this.energyBurst(point,.55,0xffffff,.13);
+                this.createParticles(point,0xffda70,12);
+                if(this.weaponKey==='saber')this.recoil=Math.max(this.recoil,.055);
+            }
+            resolvePlayerSaber(enemy,origin,center){
+                const d=enemy.userData;
+                if(this.hasSaber(enemy)&&d.saberRecovery<=0&&(d.saberGuard>0||d.saberWindup>0||d.saberSwing>.1||d.parryCd<=0)){
+                    d.parryCd=d.spec.boss?.32:.48;d.saberParries++;
+                    if(d.saberParries>=(d.spec.boss?4:2)){d.saberParries=0;d.saberRecovery=d.spec.boss?.50:.65;}
+                    this.duelClash(enemy,origin.clone().addScaledVector(center.clone().sub(origin),.55));
+                    return false;
+                }
+                return this.damageEnemy(enemy,0,true);
+            }
+            updateSaberMelee(enemy,dt,range){
+                const d=enemy.userData,h=this.hero,center=this.enemyAimPoint(enemy);
+                const to=this.camera.position.clone().sub(center),distance=to.length();
+                const clear=distance>.001&&!this.firstSolidHit(center,to.clone().normalize(),distance,.03);
+                d.meleeClock=(d.meleeClock??0)+dt;
+                if(d.saberStagger>0)return;
+                if(d.saberWindup>0){
+                    d.saberWindup-=dt;
+                    if(d.saberWindup<=0){
+                        d.saberWindup=0;d.saberSwing=1;
+                        if(distance<=range&&clear){
+                            const armed=this.weaponKey==='saber';
+                            if(armed&&h.energy>=DUEL.guardCost&&(this.guardHeld||h.slash>.12)){
+                                this.duelClash(enemy,center.clone().addScaledVector(to,.48));
+                            }else if(h.shield>0){h.shieldFlash=1;this.energyBurst(this.camera.position,.8,0x6cecff,.2);}
+                            else this.takeDamage(Math.max(1,Math.round(d.damage*(d.saberCombo===3?1.25:1))));
+                        }
+                    }
+                    return;
+                }
+                if(distance<=range&&clear&&d.meleeClock>=(d.spec.boss?.58:.88)&&d.saberRecovery<=0){
+                    d.meleeClock=0;d.saberCombo=(d.saberCombo+1)%SABER_MOVES.length;
+                    d.saberGuard=0;d.saberWindup=d.spec.boss?.23:.34;
+                }
+            }
             canEnemyMove(enemy,x,z,y=enemy.position.y) {
                 const d=enemy.userData,r=d.radius,h=1.95*d.spec.height,eps=1e-4;
                 if(Math.abs(x)>49-r||Math.abs(z)>49-r)return false;
@@ -1317,7 +1391,8 @@
             }
             updateOmega(enemy,dt){
                 const d=enemy.userData,p=enemy.position,origin=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(origin),dist=to.length();
-                d.saberSwing=Math.max(0,d.saberSwing-dt/.40);
+                this.updateSaberMelee(enemy,dt,6);
+                if(!this.gameState.isPlaying)return;
                 d.attackTimer-=dt;
                 // Independent weapons fire even while the hook or saber is active.
                 d.megaClock=(d.megaClock??.2)-dt;d.machineClock=(d.machineClock??.6)-dt;
@@ -1349,11 +1424,7 @@
                 const move=2+(d.attackIndex++%3);
                 d.attackTimer=d.health<d.maxHealth*.35?.55:.9;
                 const clear=dist>.01&&!this.firstSolidHit(origin,to.clone().normalize(),dist,.04);
-                if(move===2){
-                    d.saberSwing=1;
-                    if(dist<6&&clear){if(this.hero.shield<=0&&!(this.weaponKey==='saber'&&this.guardHeld&&this.hero.energy>=HERO.reflectionCost))this.takeDamage(d.damage);else this.hero.shieldFlash=1;}
-                    else{d.dashCd=0;d.jumpCd=0;}
-                }else if(move===3&&dist>5&&clear){
+                if(move===2){if(dist>=6){d.dashCd=0;d.jumpCd=0;}}else if(move===3&&dist>5&&clear){
                     d.hookKind='player';d.hookTime=1.15;this.bossPlayerForce(enemy,'pull',1.15);this.bossLine(enemy,this.camera.position);
                 }else if(move===4){
                     const side=p.x>0?1:-1,x=side*(48-d.radius),y=3.1,z=Math.max(-41,Math.min(41,p.z+(p.z>0?-8:8)));
@@ -1918,7 +1989,7 @@
                 const bullet=heavy?this.makePlasmaBolt():new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:w.color}));
                 bullet.position.copy(origin);
                 if(heavy)bullet.lookAt(origin.clone().add(direction));
-                bullet.userData={velocity:direction.multiplyScalar(w.speed),damage:w.damage,isPlayerBullet:true,radius,plasma:heavy};
+                bullet.userData={velocity:direction.multiplyScalar(w.speed),damage:w.damage,originalDamage:w.damage,isPlayerBullet:true,radius,plasma:heavy,returns:0};
                 this.scene.add(bullet);this.bullets.push(bullet);
                 if(heavy){this.energyBurst(origin,.65,0x6cecff,.22);this.createParticles(origin,0xa7f7ff,7);this.recoil=PLASMA.recoil;}
                 else{this.createMuzzleFlash(origin,w.color);this.recoil=.07;}
@@ -2151,7 +2222,7 @@
                     const center=this.enemyAimPoint(e);
                     const to=center.clone().sub(origin),dist=to.length();
                     if(dist>range||dist<1e-6||to.normalize().dot(forward)<cone||this.firstSolidHit(origin,to,dist,.03))continue;
-                    this.damageEnemy(e,0,true);this.createParticles(center,0x6cecff,5);
+                    if(this.resolvePlayerSaber(e,origin,center))this.createParticles(center,0x6cecff,5);
                 }
             }
             enemyAimPoint(enemy){return enemy.position.clone().add(new THREE.Vector3(0,enemy.userData.serpent?1.25:1.13*enemy.userData.spec.height,0));}
@@ -2163,7 +2234,7 @@
             visibleReflectionTarget(enemy,point){
                 if(!enemy||enemy.userData.health<=0||!this.enemies.includes(enemy))return null;
                 const target=this.enemyAimPoint(enemy),to=target.clone().sub(point),d=to.length();
-                if(d<.1||d>SABER.assistRange||this.firstSolidHit(point,to.normalize(),d,.045))return null;
+                if(d<.1||d>(enemy.userData.spec.boss?150:SABER.assistRange)||this.firstSolidHit(point,to.normalize(),d,.045))return null;
                 return target;
             }
             selectReflectionTarget(bullet,point,aim){
@@ -2431,6 +2502,7 @@
                             }
                         }
                     }
+                    this.tickDuel(enemy,dt);
                     this.animateEnemy(enemy,dt,moving);
                     if(d.spec.tier!==5)this.updateEnemyAttack(enemy,dt);
                     if(!this.gameState.isPlaying)return;
@@ -2446,27 +2518,10 @@
             updateEnemyAttack(enemy,dt){
                 const d=enemy.userData;
                 d.shotClock=(d.shotClock||0)+dt*1000;
-                d.parryCd=Math.max(0,d.parryCd-dt);
-                d.saberSwing=Math.max(0,d.saberSwing-dt/.35);
+
                 const center=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(center),distance=to.length();
                 if(d.knockback&&d.knockback.time>0){d.saberWindup=0;d.burstRemaining=0;return;}
-                if(d.loadout==='saber'){
-                    if(d.saberWindup>0){
-                        d.saberWindup-=dt;
-                        if(d.saberWindup<=0){
-                            d.saberWindup=0;d.saberSwing=1;
-                            if(distance<=d.weapon.range&&!this.firstSolidHit(center,to.normalize(),distance,.03)){
-                                if(this.hero.shield>0||(this.weaponKey==='saber'&&this.guardHeld&&this.hero.energy>=HERO.reflectionCost)){
-                                    this.energyBurst(this.camera.position,.9,0x6cecff,.22);this.hero.shieldFlash=1;
-                                    if(this.hero.shield<=0)this.hero.energy=Math.max(0,this.hero.energy-HERO.reflectionCost);
-                                }else this.takeDamage(d.damage);
-                            }
-                        }
-                    }else if(distance<=d.weapon.range&&d.shotClock>=d.shootCooldown){
-                        d.saberWindup=d.spec.boss?.23:.42;d.shotClock=0;
-                    }
-                    return;
-                }
+                if(d.loadout==='saber'){this.updateSaberMelee(enemy,dt,d.weapon.range);return;}
                 if(d.burstRemaining>0){
                     d.burstClock-=dt;
                     if(d.burstClock<=0){this.enemyShoot(enemy);d.burstRemaining--;d.burstClock=.15;}
@@ -2501,20 +2556,27 @@
                 d.recoil=1;d.flash.visible=true;
             }
             enemyParry(enemy,bullet,point){
-                const d=enemy.userData;
-                // Telegraphable, occasional block; no reflection loops and player reflections stay lethal.
-                if(d.loadout!=='saber'||d.parryCd>0||d.saberWindup>0||bullet.userData.instantKill||bullet.userData.plasma)return false;
+                const d=enemy.userData,b=bullet.userData;
+                if(!this.hasSaber(enemy)||d.health<=0||d.parryCd>0||d.saberRecovery>0||d.saberStagger>0)return null;
+                // Ordinary duelists can guard most shots; bosses recover much faster.
                 const to=this.camera.position.clone().sub(point);
-                if(to.length()<.01)return false;
-                const incoming=bullet.userData.velocity.clone().normalize();
-                const facing=this.camera.position.clone().sub(enemy.position).normalize();
-                if(incoming.dot(facing)>-.4)return false;
-                d.parryCd=3;d.saberSwing=1;
+                if(to.length()<.01)return null;
+                const incoming=b.velocity.clone().normalize(),facing=this.camera.position.clone().sub(enemy.position).normalize();
+                if(incoming.dot(facing)>-.2)return null;
+                if(d.saberWindup>0&&d.saberGuard<=0)return null;
+                d.parryCd=d.spec.boss?DUEL.parryBoss:DUEL.parryNormal;
+                d.saberGuard=.30;d.saberParries=(d.saberParries||0)+1;
+                if(d.saberParries>=(d.spec.boss?8:5)){d.saberParries=0;d.saberRecovery=d.spec.boss?.40:.55;}
+                this.energyBurst(point,.72,0xffe6a1,.18);this.createParticles(point,0xffbd62,5);
+                // Plasma is shattered, never returned or allowed to trigger splash damage.
+                if(b.plasma){this.energyBurst(point,1.5,0x83e8ff,.26);return 'destroyed';}
+                b.returns=(b.returns||0)+1;
+                if(b.returns>DUEL.maxReturns)return 'destroyed';
                 bullet.position.copy(point).addScaledVector(to.normalize(),.22);
-                bullet.userData.isPlayerBullet=false;bullet.userData.shooter=enemy;
-                bullet.userData.reflectionTarget=null;bullet.userData.damage=Math.max(1,Math.round(d.damage*.5));
-                bullet.userData.velocity.copy(to.multiplyScalar(20));bullet.material.color.setHex(0xff5544);
-                this.energyBurst(point,.6,0xff5544,.2);return true;
+                b.isPlayerBullet=false;b.shooter=enemy;b.instantKill=false;b.reflectionTarget=null;
+                b.damage=Math.max(8,Math.round((b.originalDamage||b.damage)*.5));b.velocity.copy(to.multiplyScalar(DUEL.returnSpeed));
+                bullet.material.color.setHex(0xff7050);
+                return 'reflected';
             }
             hostilePlasmaImpact(point,playerHit,damage){
                 this.energyBurst(point,2.5,0xff8c42,.45);this.createParticles(point,0xffb65d,12);
@@ -2549,7 +2611,11 @@
                         const point = playerHit || hit.point;
                         let enemy = hit && !hit.solid && hit.object;
                         while (enemy && enemy.userData.type !== 'enemy') enemy = enemy.parent;
-                        if(enemy&&bullet.userData.isPlayerBullet&&this.enemyParry(enemy,bullet,point))continue;
+                        if(enemy&&bullet.userData.isPlayerBullet){
+                            const parry=this.enemyParry(enemy,bullet,point);
+                            if(parry==='reflected')continue;
+                            if(parry==='destroyed'){this.bullets.splice(i,1);this.disposeEffectObject(bullet);continue;}
+                        }
                         this.scene.remove(bullet); this.bullets.splice(i,1);
                         this.disposeEffectObject(bullet);
                         if (playerHit) {
