@@ -187,13 +187,13 @@ console.log('Crimson Siege regression checks passed.');
 class ArtVec extends V {}
 class ArtColor {constructor(hex=0){this.hex=hex;}getHex(){return this.hex;}setHex(n){this.hex=n;return this;}}
 class ArtMaterial {constructor(o={}){Object.assign(this,o);this.color=new ArtColor(o.color);this.emissive=new ArtColor(o.emissive);}dispose(){this.disposed=true;}}
-class ArtGeo {constructor(...args){this.args=args;}translate(){return this;}dispose(){this.disposed=true;}}
+class ArtGeo {constructor(...args){this.args=args;this.attributes={};}translate(){return this;}setAttribute(k,v){this.attributes[k]=v;}setIndex(v){this.index=v;}computeVertexNormals(){}computeBoundingSphere(){}dispose(){this.disposed=true;}}
 class ArtShape {moveTo(){}lineTo(){}closePath(){}}
 class ArtNode {constructor(){this.position=new ArtVec();this.rotation=new ArtVec();this.scale=new ArtVec(1,1,1);this.children=[];this.userData={};this.visible=true;}
  add(...nodes){for(const n of nodes){this.children.push(n);n.parent=this;}return this;}
  traverse(fn){fn(this);this.children.forEach(n=>n.traverse(fn));}}
 class ArtMesh extends ArtNode {constructor(geometry,material){super();this.geometry=geometry;this.material=material;this.isMesh=true;}raycast(){return 'original hit';}}
-const THREE_ART={Vector3:ArtVec,Group:ArtNode,Mesh:ArtMesh,MeshStandardMaterial:ArtMaterial,MeshBasicMaterial:ArtMaterial,BoxGeometry:ArtGeo,CylinderGeometry:ArtGeo,SphereGeometry:ArtGeo,TorusGeometry:ArtGeo,ExtrudeGeometry:ArtGeo,ShapeGeometry:ArtGeo,Shape:ArtShape,DoubleSide:2};
+const THREE_ART={BufferGeometry:ArtGeo,Float32BufferAttribute:class {constructor(a,n){this.array=a;this.itemSize=n;}},Vector3:ArtVec,Group:ArtNode,Mesh:ArtMesh,MeshStandardMaterial:ArtMaterial,MeshBasicMaterial:ArtMaterial,BoxGeometry:ArtGeo,CylinderGeometry:ArtGeo,SphereGeometry:ArtGeo,TorusGeometry:ArtGeo,ExtrudeGeometry:ArtGeo,ShapeGeometry:ArtGeo,Shape:ArtShape,DoubleSide:2};
 const ArtGame=new Function('window','document','THREE',script+'\nreturn FPSGame;')({addEventListener(){}},{},THREE_ART);
 const ag=Object.create(ArtGame.prototype);
 for(const wave of [10,20,30,40,50,51]){
@@ -207,8 +207,15 @@ for(const wave of [10,20,30,40,50,51]){
  for(let i=0;i<5;i++)d.siegeTurrets.push({turret:part(),muzzle:part()});
  ag.refineBossVisuals(root);ag.animateBossArt(d,.05);
  let artCount=0;root.traverse(n=>{if(n.userData.bossArt){artCount++;assert.equal(n.raycast(),undefined);assert(!n.material.disposed);}});
- assert(artCount>=20);assert(typeof d.artDesign==='string');assert.equal(core.userData.bossPart,'core');assert.equal(core.raycast(),'original hit');assert.equal(headMesh.raycast(),'original hit');
+ assert(artCount>=(wave===20?9:20));assert(typeof d.artDesign==='string');assert.equal(core.userData.bossPart,'core');assert.equal(core.raycast(),'original hit');assert.equal(headMesh.raycast(),'original hit');
  if(wave===20){assert.equal(headMesh.userData.bossPart,'head');assert(d.segments.every(s=>s.body.userData.bossPart==='body'));}
  console.log('Boss '+wave+': '+artCount+' cosmetic meshes assembled.');
 }
 console.log('Boss art construction checks passed (mock renderer).');
+
+// Check the actual loft data used by the new serpent skull, jaw, fins and body shells.
+const hull=ag.bossHullData([[-1,.4,.2,0,.8],[0,.7,.4,.1,1],[1,.3,.2,0,.7]],16);
+assert.equal(hull.positions.length/3,50);assert.equal(hull.colors.length,hull.positions.length);assert.equal(hull.indices.length/3,96);
+assert(hull.indices.every(i=>Number.isInteger(i)&&i>=0&&i<50));assert(hull.positions.every(Number.isFinite));assert(hull.colors.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+const meshRoot=new ArtNode(),hullMaterial=new ArtMaterial({vertexColors:true});const hitHull=ag.makeBossHull(meshRoot,[[-1,.4,.2,0],[1,.3,.2,0]],12,hullMaterial,[.3,.4,.5],'head');assert.equal(hitHull.userData.bossPart,'head');assert.equal(hitHull.raycast(),'original hit');assert(hitHull.geometry.attributes.color.array.length>0);
+console.log('Sculpted hull topology and hit tags passed.');
