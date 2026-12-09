@@ -465,14 +465,15 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Rifle</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v0.6</span>
+                <span id="buildVersion">v0.7</span>
                 <div id="jetpackHUD" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>BOOST</span><div class="fuel-track"><div id="fuelFill"></div></div><span id="fuelText">100%</span></div>
             </div>
         </div>
         
         <div id="startScreen">
             <h1>FPS ARENA</h1>
-            <p>Survive waves of enemies in the arena!</p>
+            <p>Survive waves of animated enemy squads!</p>
+            <p style="font-size:12px;margin-top:7px;color:#cbd5e1">Sentinels · <span style="color:#fbc849">Stalkers</span> · <span style="color:#66dfff">Titans</span></p>
             <fieldset id="difficultyPicker">
                 <legend>DIFFICULTY</legend>
                 <div class="difficulty-options">
@@ -494,7 +495,7 @@
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v0.6 · Jetpack &amp; aerial movement</span>
+            <span class="build-label">v0.7 · Animated enemy squads</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: left stick moves · swipe right to aim · hold BOOST to fly<br>Desktop: WASD / arrows · mouse to aim · click / F fire · Space boost · R reload · 1–3 switch weapon
             </p>
@@ -559,6 +560,11 @@
         });
         const WEAPON_KEYS = Object.keys(WEAPONS);
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
+        const ENEMY_TYPES = Object.freeze({
+            grunt: {name:'Sentinel', armor:0x405e73, accent:0xff5b62, width:1, height:1, speed:1, health:1, damage:1, cooldown:1, range:20, reward:100},
+            scout: {name:'Stalker', armor:0x526e42, accent:0xfbc849, width:.75, height:.92, speed:1.35, health:.7, damage:.75, cooldown:.9, range:17, reward:125},
+            heavy: {name:'Titan', armor:0x544966, accent:0x66dfff, width:1.45, height:1.22, speed:.65, health:1.8, damage:1.4, cooldown:1.4, range:22, reward:200}
+        });
         class FPSGame {
             constructor() {
                 this.canvas = document.getElementById('gameCanvas');
@@ -756,112 +762,136 @@
                 });
             }
             
-            spawnEnemy() {
-                const enemy = new THREE.Group();
-                
-                // Body
-                const bodyGeometry = new THREE.CylinderGeometry(0.3, 0.4, 1.2, 8);
-                const bodyMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
-                const body = new THREE.Mesh(bodyGeometry, bodyMaterial);
-                body.position.y = 0.6;
-                enemy.add(body);
-                
-                // Head
-                const headGeometry = new THREE.SphereGeometry(0.3, 8, 8);
-                const headMaterial = new THREE.MeshLambertMaterial({ color: 0xffdbac });
-                const head = new THREE.Mesh(headGeometry, headMaterial);
-                head.position.y = 1.5;
-                enemy.add(head);
-                
-                // Helmet
-                const helmetGeometry = new THREE.SphereGeometry(0.35, 8, 8);
-                const helmetMaterial = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
-                const helmet = new THREE.Mesh(helmetGeometry, helmetMaterial);
-                helmet.position.y = 1.6;
-                helmet.scale.y = 0.7;
-                enemy.add(helmet);
-                
-                // Arms
-                const armGeometry = new THREE.CylinderGeometry(0.1, 0.1, 0.8, 8);
-                const armMaterial = new THREE.MeshLambertMaterial({ color: 0x2a2a2a });
-                
-                const leftArm = new THREE.Mesh(armGeometry, armMaterial);
-                leftArm.position.set(-0.4, 0.8, 0);
-                leftArm.rotation.z = Math.PI / 6;
-                enemy.add(leftArm);
-                
-                const rightArm = new THREE.Mesh(armGeometry, armMaterial);
-                rightArm.position.set(0.4, 0.8, 0);
-                rightArm.rotation.z = -Math.PI / 6;
-                enemy.add(rightArm);
-
-                
-                // Gun
-                const gunGroup = new THREE.Group();
-                
-                const gunBodyGeometry = new THREE.BoxGeometry(0.1, 0.1, 0.6);
-                const gunMaterial = new THREE.MeshLambertMaterial({ color: 0x0a0a0a });
-                const gunBody = new THREE.Mesh(gunBodyGeometry, gunMaterial);
-                gunBody.position.z = -0.3;
-                gunGroup.add(gunBody);
-                
-                const gunBarrelGeometry = new THREE.CylinderGeometry(0.05, 0.05, 0.3, 8);
-                const gunBarrel = new THREE.Mesh(gunBarrelGeometry, gunMaterial);
-                gunBarrel.rotation.x = Math.PI / 2;
-                gunBarrel.position.z = -0.7;
-                gunGroup.add(gunBarrel);
-                
-                gunGroup.position.set(0.3, 0.7, -0.2);
-                enemy.add(gunGroup);
-                
-                // Legs
-                const legGeometry = new THREE.CylinderGeometry(0.15, 0.15, 0.8, 8);
-                const legMaterial = new THREE.MeshLambertMaterial({ color: 0x1a1a1a });
-                
-                const leftLeg = new THREE.Mesh(legGeometry, legMaterial);
-                leftLeg.position.set(-0.2, -0.4, 0);
-                enemy.add(leftLeg);
-                
-                const rightLeg = new THREE.Mesh(legGeometry, legMaterial);
-                rightLeg.position.set(0.2, -0.4, 0);
-                enemy.add(rightLeg);
-                
-                // Position enemy at spawn point
-                const side = Math.floor(Math.random() * 4);
-                let x, z;
-                switch(side) {
-                    case 0: x = (Math.random() - 0.5) * 80; z = -45; break;
-                    case 1: x = (Math.random() - 0.5) * 80; z = 45; break;
-                    case 2: x = -45; z = (Math.random() - 0.5) * 80; break;
-                    case 3: x = 45; z = (Math.random() - 0.5) * 80; break;
-                }
-                
-                enemy.position.set(x, 0.8, z);
-                
-                enemy.userData = {
-                    health: this.difficulty.health,
-                    maxHealth: this.difficulty.health,
-                    speed: Math.min(this.difficulty.maxSpeed, this.difficulty.speed + (this.gameState.wave - 1) * 0.1),
-                    damage: this.difficulty.damage,
-                    lastShot: Date.now(),
-                    shootCooldown: this.difficulty.cooldown,
-                    type: 'enemy',
-                    gunGroup: gunGroup
-                };
-                
-                // Enable shadows for all parts
-                enemy.traverse((child) => {
-                    if (child instanceof THREE.Mesh) {
-                        child.castShadow = true;
-                        child.receiveShadow = true;
-                    }
-                });
-                
-                this.scene.add(enemy);
-                this.enemies.push(enemy);
-                this.updateEnemyCount();
+            chooseEnemyType(index, wave) {
+                // Introduce all three types predictably, then vary the mix as waves advance.
+                const order = wave === 1 ? ['grunt','scout','grunt','scout','heavy'] :
+                    ['grunt','scout','heavy','grunt','scout','heavy'];
+                return order[index % order.length];
             }
-            
+
+            spawnEnemy(archetype = 'grunt') {
+                const spec = ENEMY_TYPES[archetype] || ENEMY_TYPES.grunt;
+                const enemy = new THREE.Group(), rig = new THREE.Group();
+                enemy.add(rig);
+                const armor = new THREE.MeshLambertMaterial({color:spec.armor});
+                const dark = new THREE.MeshLambertMaterial({color:0x242c36});
+                const light = new THREE.MeshLambertMaterial({color:0x8999a8});
+                const glow = new THREE.MeshBasicMaterial({color:spec.accent});
+                const box = (parent,x,y,z,w,h,d,mat) => {
+                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+                    mesh.position.set(x,y,z); parent.add(mesh); mesh.castShadow=true; return mesh;
+                };
+                const pivot = (parent,x,y,z) => {
+                    const group = new THREE.Group(); group.position.set(x,y,z); parent.add(group); return group;
+                };
+                const heavy=archetype==='heavy', scout=archetype==='scout';
+                const torso=pivot(rig,0,.83,0);
+                box(torso,0,.32,0,.65,.66,.38,armor);
+                box(torso,0,.35,-.22,.49,.34,.09,dark);
+                box(torso,0,.35,-.278,.32,.055,.035,glow);
+                box(torso,0,.24,.24,.48,.49,.20,dark);
+                box(torso,0,.02,0,.46,.14,.29,dark);
+                const head=pivot(torso,0,.78,0);
+                box(head,0,.05,0,.42,.35,.37,armor);
+                box(head,0,.05,-.198,.34,.14,.07,dark);
+                box(head,0,.06,-.242,.29,.065,.03,glow);
+                box(head,0,.25,0,.45,.065,.39,light);
+                if(scout) {
+                    box(head,.16,.36,.08,.035,.24,.035,light);
+                    box(head,.16,.49,.08,.07,.06,.07,glow);
+                    box(torso,-.18,.3,.36,.12,.39,.09,glow);
+                    box(torso,.18,.3,.36,.12,.39,.09,glow);
+                }
+                if(heavy) {
+                    box(torso,-.39,.48,0,.24,.27,.48,armor);
+                    box(torso,.39,.48,0,.24,.27,.48,armor);
+                    box(torso,0,.35,-.33,.56,.24,.11,light);
+                    box(torso,0,.35,-.40,.33,.065,.035,glow);
+                }
+                const legs=[], knees=[], arms=[];
+                for(const side of [-1,1]) {
+                    const hip=pivot(rig,side*.19,.83,0);
+                    box(hip,0,-.19,0,.19,.38,.22,armor);
+                    const knee=pivot(hip,0,-.38,0);
+                    box(knee,0,-.18,0,.17,.35,.19,dark);
+                    box(knee,0,-.37,-.045,.24,.14,.34,armor);
+                    box(knee,0,-.13,-.108,.13,.16,.035,light);
+                    legs.push(hip); knees.push(knee);
+                    const arm=pivot(torso,side*.43,.56,0);
+                    box(arm,0,-.15,0,.18,.31,.22,armor);
+                    box(arm,0,-.31,-.11,.17,.18,.38,dark);
+                    box(arm,0,-.32,-.31,.15,.13,.12,light);
+                    arms.push(arm);
+                }
+                const gunGroup=pivot(torso,.37,.19,-.28);
+                const gunLength=heavy?.78:scout?.44:.62;
+                const gunWidth=heavy?.22:.13;
+                box(gunGroup,0,0,-.17,gunWidth,.17,.34,dark);
+                box(gunGroup,0,0,-(gunLength+.32)/2,gunWidth*.65,.09,gunLength-.32,light);
+                box(gunGroup,0,.09,-.21,gunWidth*.7,.06,.20,glow);
+                const muzzle=pivot(gunGroup,0,0,-gunLength);
+                const flash=box(muzzle,0,0,-.08,.17,.17,.18,new THREE.MeshBasicMaterial({color:0xffd27c}));
+                flash.visible=false;
+                flash.raycast=()=>{};
+                const scale=spec.height;
+                rig.scale.set(spec.width,scale,spec.width);
+                // Keep feet on the ground; the root is the stable collision origin.
+                let x,z;
+                const side=Math.floor(Math.random()*4);
+                switch(side) {
+                    case 0: x=(Math.random()-.5)*80; z=-45; break;
+                    case 1: x=(Math.random()-.5)*80; z=45; break;
+                    case 2: x=-45; z=(Math.random()-.5)*80; break;
+                    default: x=45; z=(Math.random()-.5)*80;
+                }
+                enemy.position.set(x,0,z);
+                const health=Math.round(this.difficulty.health*spec.health);
+                enemy.userData={
+                    type:'enemy',archetype,spec,health,maxHealth:health,
+                    speed:Math.min(this.difficulty.maxSpeed,this.difficulty.speed+(this.gameState.wave-1)*.1)*spec.speed,
+                    damage:Math.max(1,Math.round(this.difficulty.damage*spec.damage)),
+                    shootCooldown:this.difficulty.cooldown*spec.cooldown,lastShot:Date.now(),
+                    radius:.46*spec.width,rig,torso,head,legs,knees,arms,gunGroup,muzzle,flash,
+                    armor,glow,phase:Math.random()*Math.PI*2,stride:0,recoil:0,hit:0,death:0,dying:false,avoid:Math.random()<.5?-1:1
+                };
+                this.scene.add(enemy); this.enemies.push(enemy); this.updateEnemyCount();
+                return enemy;
+            }
+
+            disposeEnemy(enemy) {
+                const materials=new Set(),geometries=new Set();
+                enemy.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)materials.add(obj.material);});
+                geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose());
+                this.scene.remove(enemy);
+            }
+
+            animateEnemy(enemy,delta,moving) {
+                const d=enemy.userData;
+                d.phase+=delta*(moving?Math.max(3,d.speed*4):2);
+                d.stride+=(Number(moving)-d.stride)*Math.min(1,delta*12);
+                const swing=Math.sin(d.phase)*.52*d.stride;
+                d.legs[0].rotation.x=swing; d.legs[1].rotation.x=-swing;
+                d.knees[0].rotation.x=Math.max(0,-swing)*.55;
+                d.knees[1].rotation.x=Math.max(0,swing)*.55;
+                d.arms[0].rotation.x=-swing*.35; d.arms[1].rotation.x=swing*.12;
+                d.torso.position.y=.83+Math.abs(Math.sin(d.phase))*.035*d.stride+Math.sin(d.phase)*.009;
+                d.head.rotation.z=Math.sin(d.phase*.5)*.025;
+                d.recoil=Math.max(0,d.recoil-delta*4);
+                d.hit=Math.max(0,d.hit-delta*5);
+                d.gunGroup.position.z=-.28+d.recoil*.12;
+                d.gunGroup.rotation.x=d.recoil*.16;
+                d.flash.visible=d.recoil>.72;
+                d.torso.rotation.x=-d.hit*.19;
+                d.armor.emissive.setHex(d.hit>0?0x8e2020:0x000000);
+                d.armor.emissiveIntensity=d.hit;
+            }
+
+            canEnemyMove(enemy,x,z) {
+                const r=enemy.userData.radius;
+                if(Math.abs(x)>49-r||Math.abs(z)>49-r)return false;
+                return !this.collisionBoxes.some(b=>x+r>b.min.x&&x-r<b.max.x&&z+r>b.min.z&&z-r<b.max.z&&b.min.y<2&&b.max.y>0);
+            }
+
             applyLook(dx, dy, sensitivity) {
                 if (!this.gameState.isPlaying) return;
                 this.mouse.x = (this.mouse.x - dx * sensitivity) % (Math.PI * 2);
@@ -1195,7 +1225,7 @@
                 this.updateJetpackHUD();
                 
                 // Clear existing enemies
-                this.enemies.forEach(enemy => this.scene.remove(enemy));
+                this.enemies.forEach(enemy => this.disposeEnemy(enemy));
                 this.enemies = [];
                 
                 // Clear existing bullets
@@ -1203,7 +1233,7 @@
                 this.bullets = [];
                 
                 // Spawn initial enemies
-                for (let i = 0; i < this.difficulty.enemies; i++) this.spawnEnemy();
+                for (let i = 0; i < this.difficulty.enemies; i++) this.spawnEnemy(this.chooseEnemyType(i,1));
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
@@ -1230,7 +1260,7 @@
                 }
                 
                 // Clear all enemies and bullets
-                this.enemies.forEach(enemy => this.scene.remove(enemy));
+                this.enemies.forEach(enemy => this.disposeEnemy(enemy));
                 this.enemies = [];
                 this.bullets.forEach(bullet => this.scene.remove(bullet));
                 this.bullets = [];
@@ -1487,95 +1517,70 @@
             }
 
             updateEnemies(delta) {
-                const currentTime = Date.now();
-                
-                for (let index = this.enemies.length - 1; index >= 0; index--) {
-                    const enemy = this.enemies[index];
-                    if (enemy.userData.health <= 0) {
-                        this.scene.remove(enemy);
-                        this.enemies.splice(index, 1);
-                        this.gameState.score += 100;
-                        this.createParticles(enemy.position, 0x2a2a2a, 20);
-                        this.updateUI();
-                        this.updateEnemyCount();
+                const now=Date.now(), dt=Math.min(delta,.05);
+                for(let index=this.enemies.length-1;index>=0;index--) {
+                    const enemy=this.enemies[index], d=enemy.userData;
+                    if(d.health<=0) {
+                        if(!d.dying) {
+                            d.dying=true; d.flash.visible=false;
+                            this.gameState.score+=d.spec.reward;
+                            this.updateUI(); this.updateEnemyCount();
+                        }
+                        d.death+=dt;
+                        const t=Math.min(1,d.death/.6);
+                        d.rig.rotation.z=t*t*(Math.PI/2)*d.avoid;
+                        d.rig.position.y=-t*.12;
+                        d.glow.color.setHex(t>.5?0x222222:d.spec.accent);
+                        if(t>=1) {
+                            this.createParticles(enemy.position.clone().add(new THREE.Vector3(0,.5,0)),d.spec.accent,8);
+                            this.disposeEnemy(enemy); this.enemies.splice(index,1);
+                        }
                         continue;
                     }
-                    
-                    // Move towards player
-                    const direction = new THREE.Vector3();
-                    direction.subVectors(this.camera.position, enemy.position);
-                    direction.y = 0;
-                    const distance = direction.length();
-                    direction.normalize();
-                    
-                    // Face player (rotate entire group)
-                    const lookAtPos = new THREE.Vector3(
-                        this.camera.position.x,
-                        enemy.position.y,
-                        this.camera.position.z
-                    );
-                    enemy.lookAt(lookAtPos);
-                    enemy.rotateY(Math.PI);
-                    
-                    // Add slight animation to make enemies feel more alive
-                    enemy.position.y = 0.8 + Math.sin(Date.now() * 0.002 + index) * 0.05;
-                    
-                    // Move if not too close
-                    if (distance > 3) {
-                        enemy.position.add(direction.multiplyScalar(enemy.userData.speed * delta));
+                    const dir=new THREE.Vector3().subVectors(this.camera.position,enemy.position);
+                    dir.y=0; const distance=dir.length(); dir.normalize();
+                    if(distance>.001) {
+                        enemy.lookAt(this.camera.position.x,enemy.position.y,this.camera.position.z);
+                        enemy.rotateY(Math.PI);
                     }
-                    
-                    // Shoot at player
-                    if (distance < 20 && currentTime - enemy.userData.lastShot > enemy.userData.shootCooldown) {
-                        this.enemyShoot(enemy);
-                        enemy.userData.lastShot = currentTime;
+                    let moving=false;
+                    if(distance>3) {
+                        const step=d.speed*dt;
+                        // Prefer the direct path; steer around solid cover rather than walking through it.
+                        const headings=[0,d.avoid*Math.PI/3,-d.avoid*Math.PI/3,d.avoid*Math.PI/2,-d.avoid*Math.PI/2];
+                        for(const angle of headings) {
+                            const dx=dir.x*Math.cos(angle)-dir.z*Math.sin(angle);
+                            const dz=dir.x*Math.sin(angle)+dir.z*Math.cos(angle);
+                            const x=enemy.position.x+dx*step,z=enemy.position.z+dz*step;
+                            if(this.canEnemyMove(enemy,x,z)) {
+                                enemy.position.x=x; enemy.position.z=z; moving=true; break;
+                            }
+                        }
+                    }
+                    this.animateEnemy(enemy,dt,moving);
+                    if(distance<d.spec.range&&now-d.lastShot>d.shootCooldown) {
+                        this.enemyShoot(enemy); d.lastShot=now;
                     }
                 }
-                
-                // Check if wave complete
-                if (this.enemies.length === 0 && this.gameState.isPlaying) {
-                    this.nextWave();
-                }
+                if(this.enemies.length===0&&this.gameState.isPlaying)this.nextWave();
             }
-            
+
             enemyShoot(enemy) {
-                const bulletGeometry = new THREE.SphereGeometry(0.1, 8, 8);
-                const bulletMaterial = new THREE.MeshBasicMaterial({ 
-                    color: 0xff0000,
-                    emissive: 0xff0000
-                });
-                const bullet = new THREE.Mesh(bulletGeometry, bulletMaterial);
-                
-                bullet.position.copy(enemy.position);
-                bullet.position.y += 1.2;
-                
-                // Use the barrel's local tip transformed into world coordinates.
+                const d=enemy.userData;
+                if(d.health<=0)return;
                 this.scene.updateMatrixWorld(true);
-                const gun = enemy.userData.gunGroup;
-                const muzzle = gun.localToWorld(new THREE.Vector3(0,0,-.85));
-                const bodyToGun = muzzle.clone().sub(enemy.position);
-                const gunDistance = bodyToGun.length();
-                // An enemy inside a box, or with a clipped barrel, cannot shoot through it.
-                if (this.firstSolidHit(enemy.position, bodyToGun.normalize(), gunDistance, .1)) {
-                    bullet.geometry.dispose(); bullet.material.dispose(); return;
-                }
+                const muzzle=d.muzzle.getWorldPosition(new THREE.Vector3());
+                const body=enemy.position.clone().add(new THREE.Vector3(0,1.1*d.spec.height,0));
+                const toGun=muzzle.clone().sub(body), gunDistance=toGun.length();
+                if(this.firstSolidHit(body,toGun.normalize(),gunDistance,.1))return;
+                const direction=this.camera.position.clone().sub(muzzle).normalize();
+                const bullet=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:d.spec.accent}));
                 bullet.position.copy(muzzle);
-                
-                const direction = new THREE.Vector3();
-                direction.subVectors(this.camera.position, bullet.position);
-                direction.normalize();
-                
-                bullet.userData = {
-                    velocity: direction.multiplyScalar(20),
-                    damage: enemy.userData.damage,
-                    isPlayerBullet: false,
-                    radius: .1
-                };
-                
-                this.scene.add(bullet);
-                this.bullets.push(bullet);
+                bullet.userData={velocity:direction.multiplyScalar(20),damage:d.damage,isPlayerBullet:false,radius:.1};
+                this.scene.add(bullet);this.bullets.push(bullet);
+                d.recoil=1;d.flash.visible=true;
             }
-            
+
             updateBullets(delta) {
                 this.scene.updateMatrixWorld(true);
                 for (let i = this.bullets.length - 1; i >= 0; i--) {
@@ -1601,6 +1606,7 @@
                             if (!this.gameState.isPlaying) return;
                         } else if (bullet.userData.isPlayerBullet && enemy && enemy.userData.health > 0) {
                             enemy.userData.health -= bullet.userData.damage;
+                            enemy.userData.hit = 1;
                             const crosshair = document.getElementById('crosshair');
                             crosshair.classList.add('hit');
                             clearTimeout(this.hitTimer);
@@ -1684,7 +1690,7 @@
                 
                 // Spawn new enemies
                 const enemyCount = Math.min(36, this.difficulty.enemies + (this.gameState.wave - 1) * this.difficulty.growth);
-                for (let i = 0; i < enemyCount; i++) this.spawnEnemy();
+                for (let i = 0; i < enemyCount; i++) this.spawnEnemy(this.chooseEnemyType(i,this.gameState.wave));
                 
                 // Health bonus
                 this.gameState.health = Math.min(100, this.gameState.health + this.difficulty.heal);
@@ -1711,7 +1717,7 @@
             }
             
             updateEnemyCount() {
-                document.getElementById('enemies').textContent = this.enemies.length;
+                document.getElementById('enemies').textContent = this.enemies.filter(e=>e.userData.health>0).length;
             }
             
             onWindowResize() {
