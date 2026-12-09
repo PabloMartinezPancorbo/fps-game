@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.4
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.5
 
 ## Game modes
 
@@ -51,21 +51,21 @@ Special abilities: jetpack (1.65 seconds continuous thrust, 2.5 seconds grounded
 | 16 | Armoured Juggernauts |
 | 26 | Armoured Colossi |
 
-Wave scaling and difficulty affect health, speed, attack cadence, damage and enemy counts. Ordinary waves cap at 24 enemies. Boss encounters have one boss plus 3/4/5/6/7 escorts respectively. Every encounter must be completely cleared to progress.
+Wave scaling and difficulty affect health, speed, attack cadence, damage and enemy counts. Ordinary waves cap at 24 enemies. Boss encounters have one boss plus 3/4/5/6/7 escorts respectively. Every encounter must be completely cleared to progress. Boss escorts respawn 2.5 seconds after their defeat while the boss lives. Killing the boss cancels pending reinforcements; surviving escorts must still be cleared. Replacement escorts award no score, preventing infinite score farming.
 
-## Boss encounters (v1.4)
+## Boss encounters (v1.5)
 
 Normal difficulty HP shown below; Easy, Hard and Expert scale base health.
 
 | Wave | Boss | HP | Mechanics |
 |---:|---|---:|---|
-| 10 | Titan Mecha | 1,800 | Bulky mecha, plasma cannon, charged shockwave |
-| 20 | Serpent Colossus | 2,400 | Articulated head and 13 following body segments, periodic lunge, damage on body contact. Only the head accepts direct projectile damage. Melee, splash and force damage target the head. |
+| 10 | Titan Mecha | 1,800 | Bulky mecha, rapid plasma cannon, charged shockwave |
+| 20 | Serpent Colossus | 2,400 | Articulated head and 13 following body segments, 7.2-unit/s pursuit, 22-unit/s dash every 1.55 seconds when sufficiently far away, articulated jaw with metallic teeth, 32 HP bite on Normal, damage on body contact. Only the head accepts direct projectile damage. Melee, splash and force damage target the head. |
 | 30 | Aegis Warden | 3,000 | Visible spherical shield, 5 seconds vulnerable / 3.2 seconds invulnerable. All damage routes respect immunity. |
 | 40 | Sith Reaper | 3,600 | Dual red sabers, high jumps, dashes, melee windup, occasional parry, charged Force Push that displaces the player |
-| 50 | Omega Godframe | 4,200 | Four arms: mega blaster, saber, machine gun and hook. Cycles attacks, grapples towards walls, briefly hangs, pulls the player, attacks more frequently below 35% HP. |
+| 50 | Omega Godframe | 4,200 | Four arms: mega blaster, saber, machine gun and hook. Independent plasma and machine-gun attack clocks, saber and grapple cycle; grapples towards walls, briefly hangs, pulls the player, attacks more frequently below 35% HP. |
 
-Ranged boss attacks aim at the player's current position without random spread, not the player's future position. Plasma range is capped at 45 units, machine gun at 36. Projectiles remain dodgeable and reflectable. Solid cover blocks muzzle paths, projectile travel and hook/push paths. The player shield protects against boss force and pull effects; dash cancels player displacement.
+Ranged boss attacks aim at the player's current position without random spread, not the player's future position. Ranged bosses fire from any distance within the arena with an unobstructed line of sight; no artificial weapon-range cap. Boss plasma travels at 32 units/s and machine-gun shots at 52 units/s. Normal boss plasma cooldown is approximately 0.64 seconds (minimum 0.44 seconds); Omega fires plasma every 0.85 seconds and machine-gun shots every 0.24 seconds, accelerating below 35% HP. Projectiles remain dodgeable and reflectable. Solid cover blocks muzzle paths, projectile travel and hook/push paths. The player shield protects against boss force and pull effects; dash cancels player displacement.
 
 ## Environment and rendering
 
@@ -91,6 +91,7 @@ Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable war
 - v1.2: 50-wave campaign, mobile specialists and five boss slots.
 - v1.3: Boss Mob and individual practice.
 - v1.4: five bespoke boss mechanics, escorts in both modes, capped accurate ranged targeting.
+- v1.5: aggressive bosses, arena-wide ranged targeting, serpent dash and animated bite, independent Omega firing, faster Sith/Omega pursuit, and continuously respawning escorts until boss death.
 
 ## Current limitations
 
