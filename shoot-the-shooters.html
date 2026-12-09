@@ -476,9 +476,9 @@
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
                 <div class="stat-item score">⭐ <span id="score">0</span></div>
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
-                <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1</span>/50</div>
+                <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v1.2</span>
+                <span id="buildVersion">v1.3</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off">GUARD 100% · DASH READY · TIME READY</div>
@@ -490,6 +490,23 @@
             <h1>FPS ARENA</h1>
             <p>Survive waves of animated enemy squads!</p>
             <p style="font-size:12px;margin-top:7px;color:#cbd5e1">Sentinels · <span style="color:#fbc849">Stalkers</span> · <span style="color:#66dfff">Titans</span></p>
+            <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
+                <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
+                <div class="difficulty-options" style="grid-template-columns:repeat(2,1fr)">
+                    <label><input type="radio" name="gameMode" value="campaign" checked><span>Campaign · 50 waves</span></label>
+                    <label><input type="radio" name="gameMode" value="bossMob"><span>Boss Mob · 5 bosses</span></label>
+                </div>
+                <p id="bossTestOptions" hidden style="font-size:12px;margin:6px 0 0">Encounter:
+                    <select id="bossTest" style="background:#17243b;color:white;border:1px solid #7186a2;border-radius:6px;padding:4px;max-width:100%">
+                        <option value="all">All five (ranked)</option>
+                        <option value="10">Wave 10 only (practice)</option>
+                        <option value="20">Wave 20 only (practice)</option>
+                        <option value="30">Wave 30 only (practice)</option>
+                        <option value="40">Wave 40 only (practice)</option>
+                        <option value="50">Wave 50 only (practice)</option>
+                    </select>
+                </p>
+            </fieldset>
             <fieldset id="difficultyPicker">
                 <legend>DIFFICULTY</legend>
                 <div class="difficulty-options">
@@ -512,7 +529,7 @@
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v1.2 · 50-wave campaign</span>
+            <span class="build-label">v1.3 · Boss Mob</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–4 weapon
             </p>
@@ -644,6 +661,8 @@
                 this.difficulty = DIFFICULTIES.normal;
                 this.difficultyKey = 'normal';
                 this.bestScores = this.loadScores();
+                this.bossScores=this.loadScores('fps-arena-boss-best-v1');
+                this.gameMode='campaign';this.bossTest='all';this.bossIndex=0;
                 this.runStartBest = 0;
                 this.weaponKey = "rifle";
                 this.weaponAmmo = {};
@@ -709,7 +728,7 @@
                     document.getElementById('startScreen').style.display = 'flex';
                     this.updateMenu();
                 });
-                document.querySelectorAll('input[name="difficulty"], input[name="startingWeapon"]').forEach(el => el.addEventListener('change', () => this.updateMenu()));
+                document.querySelectorAll('input[name="difficulty"], input[name="startingWeapon"], input[name="gameMode"], #bossTest').forEach(el => el.addEventListener('change', () => this.updateMenu()));
                 this.updateMenu();
                 
                 // Prevent context menu on right click
@@ -882,6 +901,10 @@
                 // Standard units retain lethal melee and reflection. Siege armour must be worn down.
                 const amount=lethal?(d.spec.armored?(d.spec.boss?300:240):d.health):damage;
                 d.health=Math.max(0,d.health-amount);d.hit=1;
+            }
+            spawnModeWave(){
+                if(this.gameMode==='bossMob')this.spawnEnemy('boss','blaster');
+                else this.spawnCampaignWave(this.gameState.wave);
             }
             spawnCampaignWave(wave){
                 const n=Math.min(24,this.difficulty.enemies+(wave-1)*this.difficulty.growth);
@@ -1325,10 +1348,10 @@
                 }
             }
 
-            loadScores() {
+            loadScores(storageKey='fps-arena-best-v1') {
                 const scores = {easy:0,normal:0,hard:0,expert:0};
                 try {
-                    const saved = JSON.parse(localStorage.getItem('fps-arena-best-v1') || '{}');
+                    const saved = JSON.parse(localStorage.getItem(storageKey) || '{}');
                     for (const key of Object.keys(scores)) {
                         if (Number.isFinite(saved[key]) && saved[key] >= 0) scores[key] = Math.floor(saved[key]);
                     }
@@ -1337,22 +1360,28 @@
             }
 
             saveBestScore() {
-                const key = this.difficultyKey;
-                const score = this.gameState.score;
-                if (score <= this.bestScores[key]) return;
-                this.bestScores[key] = score;
-                try { localStorage.setItem('fps-arena-best-v1', JSON.stringify(this.bestScores)); } catch (_) {}
+                if(this.gameMode==='bossMob'&&this.bossTest!=='all')return;
+                const key=this.difficultyKey, score=this.gameState.score, scores=this.activeScores();
+                if(score<=scores[key])return;
+                scores[key]=score;
+                try{localStorage.setItem(this.gameMode==='bossMob'?'fps-arena-boss-best-v1':'fps-arena-best-v1',JSON.stringify(scores));}catch(_){}
             }
 
+            activeScores(){return this.gameMode==='bossMob'?this.bossScores:this.bestScores;}
+            modeWaveLabel(){return this.gameMode==='bossMob'?(this.bossTest==='all'?`${this.bossIndex+1}/5 · B${this.gameState.wave}`:`Practice B${this.gameState.wave}`):`${this.gameState.wave}/50`;}
             updateMenu() {
                 const key = document.querySelector('input[name="difficulty"]:checked').value;
                 const w = WEAPONS[document.querySelector('input[name="startingWeapon"]:checked').value];
                 const d = DIFFICULTIES[key];
                 document.getElementById('difficultyDescription').textContent = d.enemies + ' starting enemies · speed ' + d.speed + ' · damage ' + d.damage;
                 document.getElementById('weaponDescription').textContent = w===WEAPONS.saber?'Four-move combo · SLASH or hold GUARD to reflect · return-shot aim assist':w.magazine + ' rounds · ' + w.damage + ' damage · ' + w.reload + 's reload';
-                document.getElementById('bestScore').textContent = this.bestScores[key];
-                document.getElementById('bestDifficulty').textContent = d.name;
-                document.getElementById('allTimeBest').textContent = Math.max(...Object.values(this.bestScores));
+                const mob=document.querySelector('input[name="gameMode"]:checked').value==='bossMob';
+                document.getElementById('bossTestOptions').hidden=!mob;
+                const practice=mob&&document.getElementById('bossTest').value!=='all',scores=mob?this.bossScores:this.bestScores;
+                document.getElementById('bestScore').textContent=practice?'—':scores[key];
+                document.getElementById('bestDifficulty').textContent=d.name+(practice?' · Practice (unranked)':mob?' · Boss Mob':' · Campaign');
+                document.getElementById('allTimeBest').textContent=Math.max(...Object.values(scores));
+                document.getElementById('startButton').textContent=mob?(practice?'TEST BOSS':'START BOSS MOB'):'START GAME';
             }
 
             makeWeapon() {
@@ -1456,7 +1485,9 @@
                 // Reset game state
                 this.difficultyKey = document.querySelector('input[name="difficulty"]:checked').value;
                 this.difficulty = DIFFICULTIES[this.difficultyKey] || DIFFICULTIES.normal;
-                this.runStartBest = this.bestScores[this.difficultyKey];
+                this.gameMode=document.querySelector('input[name="gameMode"]:checked').value;
+                this.bossTest=document.getElementById('bossTest').value;this.bossIndex=0;
+                this.runStartBest=this.activeScores()[this.difficultyKey];
                 this.cancelReload();
                 this.weaponKey = document.querySelector('input[name="startingWeapon"]:checked').value;
                 this.weaponAmmo = Object.fromEntries(WEAPON_KEYS.map(key => [key, WEAPONS[key].magazine]));
@@ -1467,7 +1498,7 @@
                 this.recoil = 0;
                 this.makeWeapon();
                 this.gameState.score = 0;
-                this.gameState.wave = 1;
+                this.gameState.wave=this.gameMode==='bossMob'?(this.bossTest==='all'?10:Number(this.bossTest)):1;
                 this.gameState.isReloading = false;
                 
                 // Reset all inputs and camera orientation on every new game.
@@ -1492,7 +1523,7 @@
                 this.bullets = [];
                 
                 // Spawn initial enemies
-                this.spawnCampaignWave(1);
+                this.spawnModeWave();
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
@@ -1532,10 +1563,10 @@
                 
                 // Show game over screen
                 this.saveBestScore();
-                document.querySelector('#gameOverScreen h2').textContent=victory?'CAMPAIGN COMPLETE!':'GAME OVER';
+                document.querySelector('#gameOverScreen h2').textContent=victory?(this.gameMode==='bossMob'?(this.bossTest==='all'?'BOSS MOB COMPLETE!':'BOSS TEST COMPLETE!'):'CAMPAIGN COMPLETE!'):'GAME OVER';
                 document.getElementById('bossHUD').hidden=true;
-                document.getElementById('finalScore').textContent = 'Final Score: ' + this.gameState.score+' · Wave '+this.gameState.wave+'/50';
-                document.getElementById('finalRecord').textContent = (this.gameState.score > this.runStartBest ? 'New personal best! · ' : 'Personal best: ') + this.bestScores[this.difficultyKey] + ' (' + this.difficulty.name + ')';
+                document.getElementById('finalScore').textContent = 'Final Score: ' + this.gameState.score+' · '+this.modeWaveLabel();
+                document.getElementById('finalRecord').textContent=this.gameMode==='bossMob'&&this.bossTest!=='all'?'Practice · score not recorded':(this.gameState.score>this.runStartBest?'New personal best! · ':'Personal best: ')+this.activeScores()[this.difficultyKey]+' ('+this.difficulty.name+')';
                 document.getElementById('gameOverScreen').style.display = 'flex';
             }
             
@@ -2288,8 +2319,16 @@
             }
 
             nextWave() {
-                if(this.gameState.wave>=CAMPAIGN_WAVES){this.gameState.score+=25000;this.gameOver(true);return;}
-                this.gameState.wave++;
+                if(this.gameMode==='bossMob'){
+                    if(this.bossTest!=='all'||this.bossIndex>=4){if(this.bossTest==='all')this.gameState.score+=25000;this.gameOver(true);return;}
+                    this.bossIndex++;this.gameState.wave=(this.bossIndex+1)*10;
+                    this.bullets.forEach(b=>this.disposeEffectObject(b));this.bullets=[];
+                    this.cancelReload();this.gameState.health=100;this.weaponAmmo=Object.fromEntries(WEAPON_KEYS.map(k=>[k,WEAPONS[k].magazine]));this.gameState.ammo=this.weaponAmmo[this.weaponKey];
+                    this.resetHero();this.resetJetpack();this.updateJetpackHUD();
+                }else{
+                    if(this.gameState.wave>=CAMPAIGN_WAVES){this.gameState.score+=25000;this.gameOver(true);return;}
+                    this.gameState.wave++;
+                }
                 this.gameState.score += 500 * this.gameState.wave;
                 
                 // Show wave message
@@ -2306,14 +2345,14 @@
                 waveMsg.style.zIndex = '110';
                 const wave=this.gameState.wave;
                 const unlock=wave%10===0?'BOSS: '+BOSS_NAMES[wave/10-1].toUpperCase():({3:'MACHINE GUNNERS',4:'SKY RAIDERS',5:'PLASMA CANNONS',7:'SABER DUELISTS',9:'PHANTOMS',16:'JUGGERNAUTS',26:'COLOSSI'}[wave]);
-                waveMsg.textContent = `WAVE ${this.gameState.wave}`+(unlock?' · '+unlock:'');
+                waveMsg.textContent=(this.gameMode==='bossMob'?`BOSS ${this.bossIndex+1}/5`:`WAVE ${this.gameState.wave}`)+(unlock?' · '+unlock:'');
                 waveMsg.style.fontSize='clamp(20px,5vw,40px)';waveMsg.style.textAlign='center';waveMsg.style.width='90%';
                 document.getElementById('gameContainer').appendChild(waveMsg);
                 
                 setTimeout(() => waveMsg.remove(), 2000);
                 
                 // Spawn new enemies
-                this.spawnCampaignWave(this.gameState.wave);
+                this.spawnModeWave();
                 
                 // Health bonus
                 this.gameState.health = Math.min(100, this.gameState.health + this.difficulty.heal);
@@ -2327,7 +2366,7 @@
                 document.getElementById('shootButton').textContent=this.weaponKey==='saber'?'SLASH':'FIRE';
                 document.getElementById('weaponHUD').textContent = WEAPONS[this.weaponKey].name;
                 document.getElementById('difficultyHUD').textContent = this.difficulty.name;
-                document.getElementById('waveHUD').textContent = this.gameState.wave;
+                document.getElementById('waveHUD').textContent=this.modeWaveLabel();
                 document.getElementById('score').textContent = this.gameState.score;
                 if (this.gameState.isPlaying) this.saveBestScore();
                 
