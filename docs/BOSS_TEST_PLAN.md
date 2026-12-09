@@ -45,6 +45,15 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Deal 399 actual damage then one more: Berserk activates for seven seconds. Confirm red tint, 1.5x outgoing damage, 0.6x incoming damage, 1.35x movement and 0.65x enemy/projectile speed. Test refresh after another 400 HP, carryover, and blocked/overkill damage exclusion.
 - Check all new buttons and the Berserk HUD on physical mobile devices.
 
+## Arsenal evolution acceptance checks (v1.8)
+
+- On waves 10 and 30, guard and slash against boss plasma; check destruction flash and no returned projectile. Verify Force Push destroys rather than reflects these blasts. Other reflectable shots must still return.
+- Wave 5: grenades unavailable. Wave 6: unlock and select with weapon cycle/key 6; verify arcing flight, collision/fuse, orange blast, splash damage and cover occlusion.
+- Wave 20: cannon unavailable. Wave 21: unlock and select with weapon cycle/key 5; verify distinct violet weapon model, fast bolt, heavy impact and reload.
+- Compare damage, fire interval, projectile speed, reload and visual effects across MK I–V. Verify saber cadence, throw damage, guard range and damage against armoured enemies scale.
+- Test all weapon changes and unlocks in campaign, Boss Mob and practice. Confirm locked weapons cannot be selected or cycled to.
+- Verify existing boss immunity, saber parries, throw restrictions, reinforcements and Berserk still work.
+
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
