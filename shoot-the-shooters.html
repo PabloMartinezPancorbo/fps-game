@@ -1053,8 +1053,8 @@
                 enemy.position.set(x,0,z);
                 const health=Math.round(this.difficulty.health*spec.health*(spec.boss?1:1+Math.max(0,this.gameState.wave-10)*.012));
                 enemy.userData={
-                    type:'enemy',archetype,spec,loadout,weapon,health,maxHealth:health,burstRemaining:0,burstClock:0,saberWindup:0,saberSwing:0,parryCd:0,jumpCd:1+Math.random()*2,jumpV:0,dashCd:2+Math.random()*2,dashTime:0,dashX:0,dashZ:0,bossClock:5,bossCharge:0,
-                    speed:Math.min(this.difficulty.maxSpeed,this.difficulty.speed+(this.gameState.wave-1)*.1 )*spec.speed*(loadout==='saber'?1.35:1),
+                    type:'enemy',archetype,spec,loadout,weapon,health,maxHealth:health,burstRemaining:0,burstClock:0,saberWindup:0,saberSwing:0,parryCd:0,jumpCd:1+Math.random()*2,jumpV:0,dashCd:2+Math.random()*2,dashTime:0,dashX:0,dashZ:0,bossClock:2,bossCharge:0,
+                    speed:spec.tier===4?6.4:spec.tier===5?7.5:Math.min(this.difficulty.maxSpeed,this.difficulty.speed+(this.gameState.wave-1)*.1 )*spec.speed*(loadout==='saber'?1.35:1),
                     damage:Math.max(1,Math.round(this.difficulty.damage*spec.damage*weapon.damage)),
                     shootCooldown:spec.boss?(spec.tier===4?650:Math.max(440,this.difficulty.cooldown*.32)):this.difficulty.cooldown*spec.cooldown*weapon.cooldown,lastShot:Date.now(),
                     radius:.46*spec.width,rig,torso,head,legs,knees,arms,gunGroup,muzzle,flash,
@@ -1144,7 +1144,7 @@
                     d.secondBlade=group(d.torso,-.43,.24,-.30);blade(d.secondBlade);
                     mesh(d.torso,0,.31,.34,.69,.80,.13,dark);
                     mesh(d.head,0,.31,.03,.48,.19,.41,dark);
-                    d.weapon={...d.weapon,range:5.2};d.bossClock=4.5;
+                    d.weapon={...d.weapon,range:5.2};d.bossClock=1.8;
                 }
                 if(t===5){
                     // Two existing humanoid arms plus two additional articulated weapon arms.
@@ -1231,7 +1231,7 @@
                     d.jumpV=d.spec.tier===4?14:d.spec.boss?10:9;d.jumpCd=d.spec.boss?1.7:4.5;
                     this.energyBurst(enemy.position,.65,d.spec.accent,.2);
                 }
-                if(d.spec.dash&&d.dashCd===0&&distance>4&&distance<22){
+                if(d.spec.dash&&d.dashCd===0&&distance>4&&(d.spec.boss||distance<22)){
                     d.dashTime=.30;d.dashCd=d.spec.boss?1.35:4;
                     d.dashX=dir.x;d.dashZ=dir.z;
                     this.energyBurst(enemy.position,.9,d.spec.accent,.25);
@@ -2416,7 +2416,7 @@
                     }else if(d.hookKind==='wall'){
                         // Wall hook movement is controlled by the boss state machine.
                     }else if(d.dashTime>0){
-                        const step=(d.spec.boss?12:18)*dt,x=enemy.position.x+d.dashX*step,z=enemy.position.z+d.dashZ*step;
+                        const step=(d.spec.boss?24:18)*dt,x=enemy.position.x+d.dashX*step,z=enemy.position.z+d.dashZ*step;
                         if(this.canEnemyMove(enemy,x,z)){enemy.position.x=x;enemy.position.z=z;moving=true;}else d.dashTime=0;
                     }else if(distance>(d.loadout==='saber'?1.65:3)&&d.saberWindup<=0) {
                         const step=d.speed*dt;
