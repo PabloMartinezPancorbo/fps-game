@@ -323,6 +323,44 @@
             .joystick-container.left { bottom: 16px; }
             .reload-button { bottom: 144px; }
         }
+        /* A large left-side touch zone makes every movement direction reachable. */
+        #moveZone {
+            position: absolute;
+            inset: 0 auto 0 0;
+            width: 50%;
+            pointer-events: auto;
+            touch-action: none;
+        }
+        #moveJoystick {
+            width: 136px;
+            height: 136px;
+            bottom: max(40px, env(safe-area-inset-bottom));
+            left: max(22px, env(safe-area-inset-left));
+            pointer-events: none;
+        }
+        #moveJoystick .joystick-base { background: rgba(0, 0, 0, .28); }
+        #moveJoystick .joystick-knob { width: 44px; height: 44px; z-index: 2; }
+        .stick-arrow {
+            position: absolute;
+            color: rgba(255,255,255,.85);
+            font-size: 15px;
+            line-height: 1;
+            pointer-events: none;
+        }
+        .stick-arrow.up { top: 7px; left: 50%; transform: translateX(-50%); }
+        .stick-arrow.down { bottom: 7px; left: 50%; transform: translateX(-50%); }
+        .stick-arrow.left-arrow { left: 7px; top: 50%; transform: translateY(-50%); }
+        .stick-arrow.right-arrow { right: 7px; top: 50%; transform: translateY(-50%); }
+        .move-label {
+            position: absolute; top: 100%; left: 50%; transform: translateX(-50%);
+            margin-top: 5px; color: rgba(255,255,255,.85); font-size: 11px; letter-spacing: 1px;
+        }
+        .action-button { z-index: 3; }
+        .reload-button { bottom: max(195px, calc(env(safe-area-inset-bottom) + 180px)); left: 22px; }
+        @media (max-height: 420px) {
+            #moveJoystick { width: 116px; height: 116px; bottom: 32px; }
+            .reload-button { bottom: 160px; width: 48px; height: 48px; }
+        }
         /* Hide mobile controls on desktop */
         @media (hover: hover) and (pointer: fine) {
             .mobile-controls {
@@ -368,7 +406,7 @@
             <p>Survive waves of enemies in the arena!</p>
             <button id="startButton" type="button">START GAME</button>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
-                Mobile: left stick to move · swipe right side to aim<br>Desktop: WASD / arrows · mouse to aim · click / Space to fire · R to reload
+                Mobile: left stick moves in every direction · swipe right side to aim<br>Desktop: WASD / arrows · mouse to aim · click / Space to fire · R to reload
             </p>
         </div>
         
@@ -382,9 +420,14 @@
         
         <!-- Mobile Controls -->
         <div class="mobile-controls">
-            <div class="joystick-container left" id="moveJoystick">
-                <div class="joystick-base">
-                    <div class="joystick-knob" id="moveKnob"></div>
+            <div id="moveZone" aria-label="Move forward, backward, left and right">
+                <div class="joystick-container left" id="moveJoystick">
+                    <div class="joystick-base">
+                        <span class="stick-arrow up">▲</span><span class="stick-arrow down">▼</span>
+                        <span class="stick-arrow left-arrow">◀</span><span class="stick-arrow right-arrow">▶</span>
+                        <div class="joystick-knob" id="moveKnob"></div>
+                    </div>
+                    <span class="move-label">MOVE</span>
                 </div>
             </div>
             
@@ -668,7 +711,7 @@
                 enemy.userData = {
                     health: 100,
                     maxHealth: 100,
-                    speed: 2 + (this.gameState.wave * 0.2),
+                    speed: Math.min(1.6, 0.9 + (this.gameState.wave - 1) * 0.1),
                     damage: 10,
                     lastShot: 0,
                     shootCooldown: 2000,
@@ -770,6 +813,7 @@
             }
 
             setupMobileControls() {
+                const zone = document.getElementById('moveZone');
                 const stick = document.getElementById('moveJoystick');
                 const knob = document.getElementById('moveKnob');
                 let moveId = null, originX = 0, originY = 0;
@@ -778,7 +822,7 @@
                     e.preventDefault();
                     const dx = e.clientX - originX, dy = e.clientY - originY;
                     const distance = Math.hypot(dx, dy);
-                    const radius = 40, deadzone = 5;
+                    const radius = 36, deadzone = 3;
                     const magnitude = Math.max(0, Math.min(1, (distance - deadzone) / (radius - deadzone)));
                     const x = distance ? dx / distance * magnitude : 0;
                     const y = distance ? dy / distance * magnitude : 0;
@@ -794,20 +838,34 @@
                     moveId = null;
                     this.mobileControls.moveJoystick = { active: false, x: 0, y: 0 };
                     knob.style.transform = 'translate(-50%, -50%)';
-                    if (id !== null && stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+                    stick.style.left = '';
+                    stick.style.top = '';
+                    stick.style.bottom = '';
+                    if (id !== null && zone.hasPointerCapture(id)) zone.releasePointerCapture(id);
                 };
-                stick.addEventListener('pointerdown', e => {
+                zone.addEventListener('pointerdown', e => {
                     if (!this.gameState.isPlaying || moveId !== null || e.button !== 0) return;
                     e.preventDefault();
                     moveId = e.pointerId;
                     const rect = stick.getBoundingClientRect();
-                    originX = rect.left + rect.width / 2;
-                    originY = rect.top + rect.height / 2;
-                    stick.setPointerCapture(moveId);
+                    const cx = rect.left + rect.width / 2;
+                    const cy = rect.top + rect.height / 2;
+                    // Tap an arrow on the visible stick, or start a floating stick anywhere on the left.
+                    if (Math.hypot(e.clientX - cx, e.clientY - cy) <= rect.width / 2) {
+                        originX = cx; originY = cy;
+                    } else {
+                        const bounds = zone.getBoundingClientRect();
+                        originX = Math.max(bounds.left + 36, Math.min(bounds.right - 36, e.clientX));
+                        originY = Math.max(bounds.top + 36, Math.min(bounds.bottom - 36, e.clientY));
+                        stick.style.left = (originX - bounds.left - rect.width / 2) + 'px';
+                        stick.style.top = (originY - bounds.top - rect.height / 2) + 'px';
+                        stick.style.bottom = 'auto';
+                    }
+                    zone.setPointerCapture(moveId);
                     move(e);
                 });
-                stick.addEventListener('pointermove', move);
-                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(type, endMove);
+                zone.addEventListener('pointermove', move);
+                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) zone.addEventListener(type, endMove);
                 this.mobileControls.resetPointers.push(endMove);
 
                 // Independent right-side touch: relative swipe, not continuous rotation.
