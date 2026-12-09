@@ -426,6 +426,7 @@
         @media (max-height: 420px) {
             #boostButton { bottom: max(218px, calc(env(safe-area-inset-bottom) + 208px)); }
         }
+        #chapterName{display:block;color:#ffce86;padding:2px 1px 4px;font-size:8px;} #bossCinematic{position:absolute;inset:0;pointer-events:none;z-index:100;box-shadow:inset 0 36px #080b12,inset 0 -42px #080b12;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px;color:#ffe1a6;font-size:clamp(13px,3.5vw,26px);font-weight:bold;letter-spacing:2px;text-shadow:0 2px 6px #000;} #bossCinematic[hidden]{display:none;} 
         #mapPanel{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:104px;pointer-events:none;background:rgba(10,20,35,.78);border:1px solid #527b9a;border-radius:7px;overflow:hidden;text-align:center;color:#bde9ff;font-size:8px;font-weight:bold;} #cityMap{display:block;width:100%;height:auto;} #districtName{display:block;padding:4px 2px;} @media(max-width:380px){#mapPanel{width:82px;}} @media(max-height:420px){#mapPanel{width:80px;}} 
         #heroHUD { position:absolute; top:calc(100% + 40px); left:0; padding:5px 8px; color:#c9f6ff; background:rgba(0,0,0,.65); border:1px solid #4f8495; border-radius:8px; font-size:10px; pointer-events:none; }
         .hero-controls { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:260px; display:flex; flex-wrap:wrap; max-width:176px; gap:5px; z-index:4; pointer-events:none; }
@@ -473,7 +474,7 @@
         <canvas id="gameCanvas"></canvas>
         
         <div id="ui">
-            <div id="crosshair"></div><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span></div>
+            <div id="crosshair"></div><div id="bossCinematic" hidden></div><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span><span id="chapterName">NEON METROPOLIS</span></div>
             <div id="stats">
                 <div class="stat-item health">❤️ <span id="health">100</span></div>
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
@@ -618,6 +619,14 @@
             saber:{name:'Laser Saber',range:2.45,damage:2,cooldown:.85,speed:0,radius:0,reward:125}
         });
         const CITY=Object.freeze({half:120,bound:119,cell:4,grid:60});
+        const CAMPAIGN_THEMES=Object.freeze([
+            {name:'Neon Metropolis',x:0,z:8,sky:0x080d22,light:0xa5baff,ground:0x263447,accent:0x42d9ff},
+            {name:'Titan Foundry',x:56,z:0,sky:0x24180f,light:0xffc58c,ground:0x453c36,accent:0xff993d},
+            {name:'Serpent Wasteland',x:0,z:56,sky:0x332c24,light:0xffd7a6,ground:0x665745,accent:0xafd86e},
+            {name:'Aegis Citadel',x:-56,z:0,sky:0x091b31,light:0xa6e9ff,ground:0x253e53,accent:0x5be5ff},
+            {name:'Reaper Sanctum',x:0,z:-56,sky:0x210913,light:0xc899b6,ground:0x31232e,accent:0xff3e65},
+            {name:'Omega Throne',x:56,z:-56,sky:0x25150e,light:0xffd6a0,ground:0x493a30,accent:0xffce65}
+        ]);
         const CAMPAIGN_WAVES=50;
         const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe'];
         const BOSS_LOADOUTS=['blaster','pistol','blaster','saber','blaster'];
@@ -779,7 +788,7 @@
                 
                 // Lighting
                 const ambientLight = new THREE.AmbientLight(0xa5baff, 0.85);
-                this.scene.add(ambientLight);
+                this.scene.add(ambientLight);this.worldAmbient=ambientLight;
                 
                 const directionalLight = new THREE.DirectionalLight(0x9cc8ff, 1.1);
                 directionalLight.position.set(10, 20, 5);
@@ -790,7 +799,7 @@
                 directionalLight.shadow.camera.bottom = -50;
                 directionalLight.shadow.mapSize.width = 2048;
                 directionalLight.shadow.mapSize.height = 2048;
-                this.scene.add(directionalLight);
+                this.scene.add(directionalLight);this.worldSun=directionalLight;
                 
                 // Fog for atmosphere
                 this.scene.fog = new THREE.Fog(0x080d22,70,250);
@@ -896,6 +905,89 @@
                 for(const z of [8,16])box(0,.025,z,12,.05,.14,pink);
             }
 
+            themeIndex(wave){return Math.min(5,Math.max(0,Math.floor(wave/10)));}
+            applyCampaignTheme(wave,relocate=false){
+                const index=this.themeIndex(wave),theme=CAMPAIGN_THEMES[index],changed=this.activeTheme!==index;
+                if(changed){
+                    for(const o of this.themeObjects||[])this.disposeEffectObject(o);
+                    this.themeObjects=[];
+                    this.activeTheme=index;
+                    const base=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall).map(o=>new THREE.Box3().setFromObject(o));
+                    const add=(x,y,z,w,h,l,color,solid=false,glow=false)=>{
+                        x+=theme.x;z+=theme.z;
+                        if(Math.abs(x)+w/2>117||Math.abs(z)+l/2>117)return null;
+                        if(solid){
+                            const bounds=new THREE.Box3(new THREE.Vector3(x-w/2,y-h/2,z-l/2),new THREE.Vector3(x+w/2,y+h/2,z+l/2));
+                            if(base.some(b=>b.intersectsBox(bounds)))return null;
+                        }
+                        const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),glow?new THREE.MeshBasicMaterial({color}):new THREE.MeshLambertMaterial({color}));
+                        o.position.set(x,y,z);o.userData.isCover=solid;o.receiveShadow=solid;this.scene.add(o);this.themeObjects.push(o);return o;
+                    };
+                    const dark=0x26303b,metal=0x4c5662,a=theme.accent;
+                    const pillar=(x,z,h,w=3,c=dark)=>{add(x,h/2,z,w,h,w,c,true);add(x,h+.08,z,w,.14,w,a,false,true);};
+                    const slab=(x,z,w,l,h,c)=>{add(x,h/2,z,w,h,l,c,true);add(x,h+.08,z,w,.14,l,a,false,true);};
+                    if(index===1){
+                        // Foundry: furnace blocks, crane beams, open gantries and warning strips.
+                        for(const q of [-1,1]){
+                            slab(q*16,-14,8,12,5,metal);pillar(q*19,14,8,4,metal);
+                            add(q*19,8.4,7,4,.7,14,metal,true);add(q*19,7.5,0,3,.18,5,a,false,true);
+                            for(let j=0;j<4;j++)add(q*12,.1,-7+j*4,3,.15,.5,a,false,true);
+                        }
+                        add(0,7,-19,28,.8,2,metal,true);
+                    }else if(index===2){
+                        // Wasteland: broken obelisks and staggered canyon walls leave broad serpent lanes.
+                        for(const q of [-1,1]){
+                            for(let j=0;j<3;j++)slab(q*(15+j*3),-17+j*15,2.8,8,2+j*.7,0x74614b);
+                            pillar(q*24,12,6,4,0x635441);
+                        }
+                        for(let j=0;j<5;j++)add(-18+j*9,.12,-20,2,.2,3,0x81715b);
+                    }else if(index===3){
+                        // Citadel: symmetric shield pylons, raised platforms and illuminated gateways.
+                        for(const x of [-17,17])for(const z of [-15,15]){pillar(x,z,7.2,3,0x3a657c);add(x,5.5,z,3.2,.3,3.2,a,false,true);}
+                        for(const q of [-1,1])slab(q*21,0,7,10,3.8,0x32556e);
+                        for(const z of [-20,20])add(0,7.5,z,26,.55,1.5,metal,true);
+                    }else if(index===4){
+                        // Dark shrine: tall monoliths, elevated bridges and red-lit altar.
+                        for(const q of [-1,1]){
+                            pillar(q*14,-13,10,3.5,0x211c2c);pillar(q*20,15,8,4,0x2e2338);
+                            slab(q*22,-1,7,10,4.4,0x362b40);
+                            add(q*14,5,0,3.6,.35,15,0x342c3d,true);
+                        }
+                        slab(0,-22,10,5,3.4,0x38212c);
+                    }else if(index===5){
+                        // Throne: enormous gold-trimmed pillars, grapple walls and monumental dais.
+                        for(const q of [-1,1]){
+                            pillar(q*17,-15,12,5,0x65503b);pillar(q*23,14,9,5,0x514331);
+                            slab(q*22,0,4,16,7,0x493c38);
+                            add(q*22,7.4,0,4.8,.5,16,0x866d48,true);
+                        }
+                        slab(0,-24,14,6,4.2,0x685139);
+                        add(0,12,-18,28,.9,2.5,0x786044,true);
+                    }
+                    if(index>0)for(let j=0;j<8;j++){
+                        const angle=j*Math.PI/4;add(Math.cos(angle)*10,.045,Math.sin(angle)*10,2,.04,2,a,false,true);
+                    }
+                    this.solidObjects=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall);
+                    this.collisionBoxes=this.solidObjects.map(o=>new THREE.Box3().setFromObject(o));
+                    this.buildNavigation();
+                }
+                // Within a chapter, each wave subtly deepens the atmosphere.
+                const progress=(wave%10)/10,sky=new THREE.Color(theme.sky).multiplyScalar(1-.20*progress);
+                this.scene.fog.color.copy(sky);this.scene.fog.near=65-12*progress;this.scene.fog.far=index===2?190:250-25*progress;
+                this.renderer.setClearColor(sky);
+                this.ground.material.color.setHex(theme.ground);
+                this.worldAmbient.color.setHex(theme.light);this.worldAmbient.intensity=.85-.13*progress;
+                this.worldSun.color.setHex(theme.light);
+                if(relocate||changed&&!this.checkPlayerCollision(this.camera.position)){
+                    // Encounter starts in the themed district, with a safe road-cell fallback.
+                    const p=new THREE.Vector3(theme.x,this.playerHeight,theme.z);
+                    if(!this.checkPlayerCollision(p)){
+                        for(let i=0;i<CITY.grid*CITY.grid;i++){const c=this.navCenter(i);if(Math.hypot(c.x-theme.x,c.z-theme.z)>20)continue;p.set(c.x,this.playerHeight,c.z);if(this.checkPlayerCollision(p))break;}
+                    }
+                    if(this.checkPlayerCollision(p)){this.camera.position.copy(p);this.jetpack.velocity=0;this.jetpack.grounded=true;}
+                }
+                document.getElementById('chapterName').textContent=theme.name.toUpperCase();
+            }
             createDistricts(){
                 // Static decorative meshes batched by material, while collidable pieces retain individual AABBs.
                 const mats={
@@ -1068,6 +1160,7 @@
             }
             damageEnemy(enemy,damage,lethal=false,part=null){
                 const d=enemy.userData;
+                if(d.panicked)return false;
                 if(d.spec.tier===3&&d.shieldUp){d.shieldFlash=1;return false;}
                 if(d.spec.tier===2&&part==='body')return false;
                 const amount=(lethal?(d.spec.armored?(d.spec.boss?300:240)*(1+ARSENAL.damageStep*this.arsenalTier()):d.health):damage)*(this.hero?.berserk>0?RAGE.damage:1);
@@ -1638,13 +1731,13 @@
                 const hud=document.getElementById('bossHUD');hud.hidden=!boss;
                 if(!boss)return;
                 const d=boss.userData;
-                document.getElementById('bossName').textContent=d.spec.name.toUpperCase()+(d.shieldUp?' · SHIELDED':d.serpent?(d.biteState==='opening'||d.biteState==='snapping'?' · BITE!':' · AIM AT HEAD'):d.hookKind==='player'?' · HOOK LOCK':d.hookKind==='wall'?' · WALL GRAPPLE':d.bossCharge>0?' · CHARGING!':'');
+                document.getElementById('bossName').textContent=d.spec.name.toUpperCase()+(d.shieldUp?' · SHIELDED':d.serpent?(d.biteState==='opening'||d.biteState==='snapping'?' · BITE!':d.snakeDashTime>0?' · CHARGE!':' · RECOVERING · AIM AT HEAD'):d.hookKind==='player'?' · HOOK LOCK':d.hookKind==='wall'?' · WALL GRAPPLE':d.bossCharge>0?' · CHARGING!':'');
                 document.getElementById('bossFill').style.width=Math.max(0,100*d.health/d.maxHealth)+'%';
                 document.getElementById('bossHP').textContent=Math.ceil(d.health)+' / '+d.maxHealth+' HP';
             }
 
             applyLook(dx, dy, sensitivity) {
-                if (!this.gameState.isPlaying) return;
+                if (!this.gameState.isPlaying||this.cinematic) return;
                 this.mouse.x = (this.mouse.x - dx * sensitivity) % (Math.PI * 2);
                 const limit = Math.PI / 2 - 0.015;
                 this.mouse.y = Math.max(-limit, Math.min(limit, this.mouse.y - dy * sensitivity));
@@ -1994,7 +2087,7 @@
             }
 
             switchWeapon(key) {
-                if(this.hero?.thrown)return;
+                if(this.hero?.thrown||this.cinematic)return;
                 if (!this.gameState.isPlaying || !this.availableWeapons().includes(key) || key === this.weaponKey) return;
                 this.weaponAmmo[this.weaponKey] = this.gameState.ammo;
                 this.cancelReload();
@@ -2082,6 +2175,8 @@
                 this.bullets.forEach(bullet => this.disposeEffectObject(bullet));
                 this.bullets = [];
                 
+                this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
+                this.applyCampaignTheme(this.gameState.wave,true);
                 // Spawn initial enemies
                 this.spawnModeWave();
                 
@@ -2099,6 +2194,7 @@
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
+                this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 this.weaponModel.visible = false;
                 if(this.saberTrail)this.saberTrail.visible=false;
                 this.resetInput();
@@ -2175,6 +2271,7 @@
             }
 
             shoot() {
+                if(this.cinematic)return;
                 if(this.weaponKey==='saber'){this.saberSlash();return;}
                 const w = this.weaponStats(this.weaponKey), now = performance.now();
                 if (!this.gameState.isPlaying || this.gameState.ammo <= 0 || this.gameState.isReloading || now < this.nextShotAt) return;
@@ -2774,10 +2871,97 @@
                 this.updateJetpackHUD();
             }
 
+            startBossCinematic(enemy){
+                if(this.cinematic)return;
+                const d=enemy.userData;
+                d.dying=true;d.flash.visible=false;
+                this.gameState.score+=d.spec.reward+d.weapon.reward;
+                this.escortRespawns=[];
+                this.hero.bossForce=null;this.resetInput();
+                if(this.hero.thrown)this.finishSaberThrow();
+                // Freeze the encounter and remove incoming fire so the cinematic is safe.
+                for(const b of this.bullets)this.disposeEffectObject(b);this.bullets=[];
+                for(const e of this.enemies){
+                    if(e===enemy||e.userData.health<=0)continue;
+                    this.panicEscort(e);
+                }
+                const camera=new THREE.PerspectiveCamera(62,this.camera.aspect,.1,1000);
+                const center=this.enemyAimPoint(enemy);
+                const away=this.camera.position.clone().sub(center);away.y=0;if(away.length()<.1)away.set(0,0,1);away.normalize();
+                // A separate spectator camera leaves the actual player position untouched.
+                this.cinematic={enemy,camera,center,away,elapsed:0,duration:2.8,lastBurst:-1};
+                if(this.weaponModel)this.weaponModel.visible=false;
+                if(this.saberTrail)this.saberTrail.visible=false;
+                const overlay=document.getElementById('bossCinematic');overlay.hidden=false;overlay.textContent=d.spec.name.toUpperCase()+' DEFEATED';
+                this.updateUI();this.updateEnemyCount();
+            }
+            panicEscort(enemy){
+                const d=enemy.userData;if(d.panicked)return;
+                d.panicked=true;d.panicTime=0;d.saberWindup=0;d.saberSwing=0;d.dashTime=0;d.burstRemaining=0;
+                if(d.gunGroup){
+                    this.scene.updateMatrixWorld(true);
+                    const dropped=d.gunGroup.clone(true);
+                    dropped.traverse(o=>{if(o.geometry)o.geometry=o.geometry.clone();if(o.material)o.material=o.material.clone();});
+                    d.gunGroup.getWorldPosition(dropped.position);d.gunGroup.getWorldQuaternion(dropped.quaternion);d.gunGroup.getWorldScale(dropped.scale);
+                    dropped.userData={velocity:new THREE.Vector3((Math.random()-.5)*3,1.5,(Math.random()-.5)*3),lifetime:2,spin:true};
+                    this.scene.add(dropped);this.particles.push(dropped);d.gunGroup.visible=false;
+                }
+            }
+            updatePanicEscort(enemy,dt){
+                const d=enemy.userData,p=enemy.position;d.panicTime+=dt;
+                const away=p.clone().sub(this.camera.position);away.y=0;
+                if(away.length()<.01)away.set(1,0,0);away.normalize();
+                const step=5.5*dt;
+                for(const a of [0,.65,-.65,1.3,-1.3,1.57,-1.57,2.1,-2.1]){
+                    const x=p.x+(away.x*Math.cos(a)-away.z*Math.sin(a))*step,z=p.z+(away.x*Math.sin(a)+away.z*Math.cos(a))*step;
+                    if(this.canEnemyMove(enemy,x,z)){enemy.lookAt(x,p.y,z);enemy.rotateY(Math.PI);p.x=x;p.z=z;break;}
+                }
+                this.enemyVertical(enemy,dt);this.animateEnemy(enemy,dt,true);
+                d.arms.forEach((arm,i)=>{arm.rotation.x=-2.55+.12*Math.sin(d.panicTime*12+i);arm.rotation.z=i===0?.35:-.35;});
+                if(d.gunGroup)d.gunGroup.visible=false;
+                return d.panicTime>=4.5||Math.hypot(p.x-this.camera.position.x,p.z-this.camera.position.z)>55;
+            }
+            updateBossCinematic(dt){
+                const c=this.cinematic;if(!c)return;
+                const e=c.enemy,d=e.userData,t=Math.min(1,(c.elapsed+=dt)/c.duration);
+                const tier=d.spec.tier;
+                // Each boss has a distinct mechanical shutdown.
+                if(tier===2){
+                    d.head.rotation.x=-.45*Math.sin(t*Math.PI*5)*(1-t);d.head.position.y=1.25*(1-t);
+                    d.snakeJaw.rotation.x=-.65*(1-t);
+                    d.segments.forEach((seg,i)=>{seg.mesh.position.y=.65*(1-Math.min(1,Math.max(0,t*1.7-i*.045)));seg.mesh.rotation.z=Math.sin(t*12+i)*.2*(1-t);});
+                }else{
+                    d.rig.rotation.z=tier===4?.18*Math.sin(t*Math.PI):t*t*1.4*d.avoid;
+                    d.rig.position.y=-t*(tier===4?.72:.32);
+                    if(tier===4){d.legs.forEach(l=>l.rotation.x=-.8*t);d.knees.forEach(k=>k.rotation.x=1.25*t);d.arms.forEach(a=>a.rotation.x=-.6*t);}
+                    if(tier===3&&d.bossShield)d.bossShield.visible=t<.18;
+                    if(tier===5){if(d.machineArm&&t>.25)d.machineArm.visible=false;if(d.hookArm&&t>.45)d.hookArm.visible=false;if(d.secondBlade&&t>.68)d.secondBlade.visible=false;}
+                }
+                if(d.hookLine)d.hookLine.visible=false;
+                const phase=Math.floor(t*5);
+                if(phase!==c.lastBurst){c.lastBurst=phase;const point=this.enemyAimPoint(e);this.energyBurst(point,phase===5?5.5:1.1+phase*.55,d.spec.accent,.42);this.createParticles(point,0xffd49a,10);}
+                d.glow.color.setHex(t>.6?0x202020:d.spec.accent);
+                const center=this.enemyAimPoint(e),a=t*.85-.35,dir=c.away.clone();
+                const x=dir.x*Math.cos(a)-dir.z*Math.sin(a),z=dir.x*Math.sin(a)+dir.z*Math.cos(a);
+                const off=new THREE.Vector3(x*(7+d.spec.height*1.4),2.8+d.spec.height*.65,z*(7+d.spec.height*1.4));
+                const len=off.length(),hit=this.firstSolidHit(center,off.clone().normalize(),len,.12);
+                if(hit)off.multiplyScalar(Math.max(.15,(hit.distance-.35)/len));
+                c.camera.position.copy(center).add(off);c.camera.aspect=this.camera.aspect;c.camera.updateProjectionMatrix();c.camera.lookAt(center);
+                if(t>=1){
+                    this.disposeEnemy(e);const i=this.enemies.indexOf(e);if(i>=0)this.enemies.splice(i,1);
+                    this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
+                    if(this.weaponModel)this.weaponModel.visible=true;
+                    this.hero.feedback='BOSS DEFEATED · ENEMIES FLEEING';this.hero.feedbackTime=3;
+                    this.updateEnemyCount();
+                }
+            }
             updateEnemies(delta) {
                 const dt=Math.min(delta,.05);this.updateNavigation();
+                const deadBoss=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);
+                if(deadBoss){this.startBossCinematic(deadBoss);return;}
                 for(let index=this.enemies.length-1;index>=0;index--) {
                     const enemy=this.enemies[index], d=enemy.userData;
+                    if(d.panicked){if(this.updatePanicEscort(enemy,dt)){this.disposeEnemy(enemy);this.enemies.splice(index,1);this.updateEnemyCount();}continue;}
                     if(d.health<=0) {
                         if(!d.dying) {
                             d.dying=true; d.flash.visible=false;
@@ -3045,6 +3229,7 @@
                 
                 setTimeout(() => waveMsg.remove(), 2000);
                 
+                this.applyCampaignTheme(this.gameState.wave,this.themeIndex(previousWave)!==this.themeIndex(this.gameState.wave));
                 // Spawn new enemies
                 this.spawnModeWave();
                 
@@ -3074,7 +3259,7 @@
             }
             
             updateEnemyCount() {
-                document.getElementById('enemies').textContent = this.enemies.filter(e=>e.userData.health>0).length;
+                document.getElementById('enemies').textContent = this.enemies.filter(e=>e.userData.health>0&&!e.userData.panicked).length;
             }
             
             onWindowResize() {
@@ -3094,21 +3279,24 @@
                 
                 if (this.gameState.isPlaying) {
                     const dt=Math.min(delta,.1);
+                    if(this.cinematic){this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
+                    else{
                     this.updateHero(dt);
                     this.updatePlayer(dt);
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
                     this.updateEnemies(dt*hostileScale);
-                    if(this.gameState.isPlaying)this.updateBullets(dt);
+                    if(this.gameState.isPlaying&&!this.cinematic)this.updateBullets(dt);
                     this.updateParticles(dt);
                     this.updateEffects(dt);this.updateMinimap(dt);
+                    }
                 }
                 
                 this.camera.layers.set(0);
                 this.renderer.clear();
-                this.renderer.render(this.scene, this.camera);
-                if (this.gameState.isPlaying && this.weaponModel.visible) {
+                this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.camera);
+                if (this.gameState.isPlaying && !this.cinematic && this.weaponModel.visible) {
                     const background = this.scene.background;
                     this.scene.background = null;
                     this.renderer.clearDepth();
