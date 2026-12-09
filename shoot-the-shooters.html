@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.9</span>
+                <span id="buildVersion">v3.0</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v2.9 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.0 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -804,9 +804,9 @@
                 this.camera.position.set(0, this.playerHeight, 8);
                 
                 // Create world
-                this.createWorld();
+                this.prepareSurfaceLibrary();this.createWorld();
                 this.createReflectionEnvironment();this.prepareSerpentSkin();
-                this.scene.add(this.camera);
+                this.scene.add(this.camera);this.createWeaponLighting();
                 this.makeWeapon();
                 
                 // Setup controls
@@ -899,10 +899,134 @@
                 return new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:.65,roughness:.38,envMapIntensity:1.15,
                     ...(skin?{map:skin.map,bumpMap:skin.bumpMap,bumpScale:.045,emissive:0xffffff,emissiveMap:skin.emissiveMap,emissiveIntensity:1.65}:{})});
             }
+            // Shared procedural PBR-style surface library. Texture dimensions and pattern density
+            // are independent from the collision geometry; no new network dependencies.
+            surfaceProfile(kind){
+                const profiles={
+                    floor:{tile:4,metalness:.22,roughness:.82,bump:.035,seed:41},
+                    road:{tile:4,metalness:.08,roughness:.92,bump:.018,seed:57},
+                    wall:{tile:3,metalness:.22,roughness:.78,bump:.035,seed:73},
+                    cover:{tile:2,metalness:.46,roughness:.62,bump:.032,seed:93},
+                    facade:{tile:5,metalness:.38,roughness:.65,bump:.015,seed:113},
+                    ruin:{tile:3,metalness:.10,roughness:.90,bump:.044,seed:139},
+                    armor:{tile:1,metalness:.49,roughness:.46,bump:.009,seed:163},
+                    elite:{tile:1,metalness:.66,roughness:.42,bump:.010,seed:197},
+                    weapon:{tile:1,metalness:.62,roughness:.38,bump:.004,seed:223},
+                    grip:{tile:1,metalness:.08,roughness:.88,bump:.003,seed:251}
+                };return profiles[kind]||profiles.armor;
+            }
+            surfaceRandom(seed){
+                let state=seed>>>0;return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
+            }
+            prepareSurfaceLibrary(){
+                this.surfaceLibrary={};
+                for(const kind of ['floor','road','wall','cover','facade','ruin','armor','elite','weapon','grip']){
+                    const p=this.surfaceProfile(kind),size=256,rnd=this.surfaceRandom(p.seed);
+                    const canvas=document.createElement('canvas'),relief=document.createElement('canvas'),rough=document.createElement('canvas'),emit=document.createElement('canvas');
+                    for(const c of [canvas,relief,rough,emit])c.width=c.height=size;
+                    const a=canvas.getContext('2d'),h=relief.getContext('2d'),q=rough.getContext('2d'),e=emit.getContext('2d');if(!a||!h||!q||!e)continue;
+                    const base=kind==='road'?152:kind==='grip'?172:214;
+                    a.fillStyle='rgb('+base+','+base+','+base+')';a.fillRect(0,0,size,size);
+                    h.fillStyle='#888';h.fillRect(0,0,size,size);
+                    q.fillStyle='rgb('+Math.round(p.roughness*255)+','+Math.round(p.roughness*255)+','+Math.round(p.roughness*255)+')';q.fillRect(0,0,size,size);
+                    e.fillStyle='#000';e.fillRect(0,0,size,size);
+                    // Broad gradients imitate recessed panels and ambient occlusion at joints.
+                    const panel=(x,y,w,l)=>{
+                        const gr=a.createLinearGradient(x,y,x+w,y+l);
+                        gr.addColorStop(0,'#f4f5f8');gr.addColorStop(.055,'#d4d9e1');gr.addColorStop(.25,'#c1c7d0');gr.addColorStop(.79,'#a9b1bd');gr.addColorStop(1,'#747d8b');
+                        a.fillStyle='#515a67';a.fillRect(x,y,w,l);
+                        a.fillStyle=gr;a.fillRect(x+3,y+3,w-6,l-6);
+                        a.strokeStyle='#e2e7ed';a.lineWidth=1;a.strokeRect(x+4.5,y+4.5,w-9,l-9);
+                        h.fillStyle='#424242';h.fillRect(x,y,w,l);h.fillStyle='#b8b8b8';h.fillRect(x+4,y+4,w-8,l-8);
+                        q.fillStyle='rgba(45,45,45,.12)';q.fillRect(x+5,y+5,w-10,l-10);
+                        for(const [bx,by] of [[x+9,y+9],[x+w-9,y+l-9]]){
+                            a.fillStyle='#606a76';a.beginPath();a.arc(bx,by,2.6,0,Math.PI*2);a.fill();
+                            a.fillStyle='#e0e5eb';a.fillRect(bx-1,by-1,2,1);
+                            h.fillStyle='#626262';h.fillRect(bx-2,by-2,4,4);
+                        }
+                    };
+                    if(kind==='facade'){
+                        for(let y=0;y<4;y++)for(let x=0;x<3;x++){
+                            const px=x*85,py=y*64;panel(px,py,85,64);
+                            a.fillStyle='#334050';a.fillRect(px+10,py+10,65,42);
+                            h.fillStyle='#555';h.fillRect(px+10,py+10,65,42);
+                            const lit=rnd()>.30;a.fillStyle=lit?'#82a8c9':'#485466';a.fillRect(px+14,py+14,57,34);
+                            if(lit){e.fillStyle=rnd()>.3?'#73b1e0':'#d1a275';e.fillRect(px+14,py+14,57,34);}
+                            a.fillStyle='#30394a';a.fillRect(px+40,py+14,3,34);e.fillStyle='#000';e.fillRect(px+40,py+14,3,34);
+                        }
+                    }else if(kind==='floor'||kind==='wall'||kind==='cover'||kind==='ruin'){
+                        const n=kind==='floor'?2:kind==='wall'?2:1;
+                        for(let y=0;y<n;y++)for(let x=0;x<n;x++)panel(x*size/n,y*size/n,size/n,size/n);
+                        if(kind==='cover'){a.fillStyle='#6a737f';a.fillRect(15,108,226,40);h.fillStyle='#666';h.fillRect(15,108,226,40);for(let x=20;x<240;x+=12){a.fillStyle='#333d49';a.fillRect(x,115,5,26);}}
+                        if(kind==='ruin'){for(let i=0;i<9;i++){let x=rnd()*size,y=rnd()*size;a.strokeStyle='rgba(30,37,46,.36)';a.beginPath();a.moveTo(x,y);a.lineTo(x+12,y+8);a.lineTo(x+6,y+26);a.stroke();}}
+                    }else if(kind==='armor'||kind==='elite'||kind==='weapon'){
+                        panel(0,0,256,256);
+                        const cy=kind==='weapon'?62:178;
+                        a.fillStyle='#596470';a.fillRect(14,cy,228,18);h.fillStyle='#686868';h.fillRect(14,cy,228,18);
+                        a.fillStyle='#e4e9ef';a.fillRect(16,cy+1,224,2);
+                        if(kind==='elite'){a.fillStyle='#79838f';a.fillRect(18,24,220,9);h.fillStyle='#707070';h.fillRect(18,24,220,9);}
+                    }else if(kind==='grip'){
+                        for(let y=0;y<size;y+=12){a.fillStyle='#777d85';a.fillRect(0,y,size,3);h.fillStyle='#444';h.fillRect(0,y,size,3);a.fillStyle='#dadde1';a.fillRect(0,y+4,size,1);}
+                    }
+                    // Fine grain and scratches: one baked texture, no per-detail geometry.
+                    const count=kind==='road'||kind==='ruin'?6500:2600;
+                    for(let i=0;i<count;i++){const x=rnd()*size,y=rnd()*size;const bright=rnd()>.5;a.fillStyle=bright?'rgba(255,255,255,.095)':'rgba(18,24,32,.12)';a.fillRect(x,y,1+rnd()*(kind==='weapon'?7:3),1);if(i%3===0){h.fillStyle=bright?'rgba(255,255,255,.08)':'rgba(0,0,0,.10)';h.fillRect(x,y,2,1);q.fillStyle=bright?'rgba(255,255,255,.12)':'rgba(0,0,0,.10)';q.fillRect(x,y,2,1);}}
+                    const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
+                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null};
+                }
+                const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');
+                if(ctx){const g=ctx.createRadialGradient(64,64,4,64,64,63);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.40,'rgba(0,0,0,.42)');g.addColorStop(.72,'rgba(0,0,0,.19)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);this.contactTexture=new THREE.CanvasTexture(cv);}
+            }
+            surfaceMaterial(kind,color,extra={}){
+                const p=this.surfaceProfile(kind),t=this.surfaceLibrary?.[kind];
+                return new THREE.MeshStandardMaterial({color,metalness:p.metalness,roughness:t?1:p.roughness,envMapIntensity:kind==='weapon'?1.25:.8,
+                    ...(t?{map:t.map,bumpMap:t.bumpMap,bumpScale:p.bump,roughnessMap:t.roughnessMap}:{}),
+                    ...(t?.emissiveMap?{emissive:0xa5c8ed,emissiveMap:t.emissiveMap,emissiveIntensity:.8}:{}),...extra});
+            }
+            surfaceBoxUV(geometry,w,h,l,tile){
+                // BoxGeometry face order: +/-X, +/-Y, +/-Z. Physical metres per texture tile.
+                const uv=geometry.attributes?.uv;if(!uv||!uv.getX)return geometry;
+                const dims=[[l,h],[l,h],[w,l],[w,l],[w,h],[w,h]];
+                for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*dims[f][0]/tile,uv.getY(j)*dims[f][1]/tile);}uv.needsUpdate=true;
+                return geometry;
+            }
+            worldBox(w,h,l,kind){return this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);}
+            createWeaponLighting(){
+                const fill=new THREE.HemisphereLight(0xd5eaff,0x536074,1.45);fill.layers.set(1);this.camera.add(fill);
+                const key=new THREE.PointLight(0xd5e9ff,1.3,4);key.position.set(-.65,.8,.25);key.layers.set(1);this.camera.add(key);
+                const rim=new THREE.PointLight(0x67aaff,.75,3);rim.position.set(.7,.15,-1);rim.layers.set(1);this.camera.add(rim);
+            }
+            createContactShadowBatch(solids){
+                if(!this.contactTexture)return null;
+                const list=solids.filter(o=>o.geometry?.parameters?.height&&Math.abs(o.position.y-o.geometry.parameters.height/2)<.25&&o.geometry.parameters.width<80&&o.geometry.parameters.depth<80);
+                if(!list.length)return null;
+                const batch=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),new THREE.MeshBasicMaterial({map:this.contactTexture,transparent:true,depthWrite:false,opacity:.82,polygonOffset:true,polygonOffsetFactor:-1}),list.length),o=new THREE.Object3D();
+                list.forEach((m,i)=>{const p=m.geometry.parameters;o.position.set(m.position.x,.063,m.position.z);o.rotation.x=-Math.PI/2;o.scale.set(p.width*1.6+.8,p.depth*1.6+.8,1);o.updateMatrix();batch.setMatrixAt(i,o.matrix);});
+                batch.instanceMatrix.needsUpdate=true;batch.raycast=()=>{};batch.renderOrder=1;this.scene.add(batch);return batch;
+            }
+            addEnemyContact(enemy){
+                if(!this.contactTexture)return;
+                const d=enemy.userData,size=d.spec.static?16:d.serpent?3.8:Math.max(1.5,d.spec.width*2.2);
+                const o=new THREE.Mesh(new THREE.PlaneGeometry(size,size),new THREE.MeshBasicMaterial({map:this.contactTexture,transparent:true,depthWrite:false,opacity:.8,polygonOffset:true,polygonOffsetFactor:-1}));
+                o.rotation.x=-Math.PI/2;o.position.y=.065;o.raycast=()=>{};o.renderOrder=1;enemy.add(o);d.contactShadow=o;
+            }
+            updateContactShadows(){
+                for(const e of this.enemies){const o=e.userData.contactShadow;if(!o)continue;o.position.y=.065-e.position.y;o.material.opacity=Math.max(.08,.82-e.position.y*.20);o.visible=e.position.y<3.8;}
+            }
+            polishEnemySurfaces(enemy){
+                if(!this.surfaceLibrary)return;
+                const d=enemy.userData,kind=d.spec.boss||d.spec.armored?'elite':'armor',t=this.surfaceLibrary[kind],p=this.surfaceProfile(kind);
+                // Existing material objects remain authoritative for hit flashes and boss colours.
+                enemy.traverse(o=>{const m=o.material;if(!m||!o.isMesh||!m.isMeshStandardMaterial||m.map||m.transparent||!t)return;
+                    m.map=t.map;m.bumpMap=t.bumpMap;m.bumpScale=p.bump;m.roughnessMap=t.roughnessMap;m.roughness=1;m.envMapIntensity=1;m.needsUpdate=true;
+                    o.receiveShadow=true;
+                });this.addEnemyContact(enemy);
+            }
             createWorld() {
                 // Ground
                 const groundGeometry = new THREE.PlaneGeometry(CITY.half*2,CITY.half*2);
-                const groundMaterial=new THREE.MeshStandardMaterial({color:0x687281,map:this.makePavementTexture(),roughness:.88,metalness:.06,envMapIntensity:.45});
+                const groundMaterial=this.surfaceMaterial('floor',0x687281,{envMapIntensity:.45});
+                const guv=groundGeometry.attributes.uv;for(let i=0;i<guv.count;i++)guv.setXY(i,guv.getX(i)*CITY.half/2,guv.getY(i)*CITY.half/2);guv.needsUpdate=true;
                 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
                 ground.rotation.x = -Math.PI / 2;
                 ground.receiveShadow = true;
@@ -916,7 +1040,7 @@
                 // Actual pavement grain and road markings replace the debug grid.
                 this.solidObjects = this.scene.children.filter(obj => obj.userData.isCover || obj.userData.isWall);
                 this.collisionBoxes = this.solidObjects.map(obj => new THREE.Box3().setFromObject(obj));
-                this.buildNavigation();
+                this.buildNavigation();this.staticContactShadows=this.createContactShadowBatch(this.solidObjects);
                 
                 // Lighting
                 const ambientLight = new THREE.AmbientLight(0xa5baff, 0.85);
@@ -939,7 +1063,7 @@
             }
             
             createWalls() {
-                const wallMaterial = new THREE.MeshStandardMaterial({color:0x28334a,roughness:.81,metalness:.14,envMapIntensity:.5});
+                const wallMaterial=this.surfaceMaterial('wall',0x697b94);
                 
                 // Outer walls
                 const walls = [
@@ -950,7 +1074,7 @@
                 ];
                 
                 walls.forEach(wall => {
-                    const geometry = new THREE.BoxGeometry(...wall.size);
+                    const geometry = this.worldBox(...wall.size,'wall');
                     const mesh = new THREE.Mesh(geometry, wallMaterial);
                     mesh.position.set(...wall.pos);
                     mesh.castShadow = true;
@@ -960,14 +1084,14 @@
                 });
                 
                 // Cover objects
-                const coverMaterial = new THREE.MeshStandardMaterial({color:0x47536b,roughness:.69,metalness:.22,envMapIntensity:.6});
+                const coverMaterial=this.surfaceMaterial('cover',0x7d8fa5);
                 const coverPositions = [
                     [-20, 1.5, -20], [20, 1.5, -20], [-20, 1.5, 20], [20, 1.5, 20],
                     [0, 1.5, 0], [-30, 1.5, 0], [30, 1.5, 0], [0, 1.5, -30], [0, 1.5, 30]
                 ];
                 
                 coverPositions.forEach(pos => {
-                    const geometry = new THREE.BoxGeometry(3, 3, 3);
+                    const geometry = this.worldBox(3,3,3,'cover');
                     const box = new THREE.Mesh(geometry, coverMaterial);
                     box.position.set(...pos);
                     box.castShadow = true;
@@ -979,13 +1103,12 @@
             
             createNeonCity(){
                 // Original space-city skyline, batched window and star geometry for mobile.
-                const dark=new THREE.MeshLambertMaterial({color:0x222d43});
-                const steel=new THREE.MeshLambertMaterial({color:0x35445e});
+                const dark=this.surfaceMaterial('wall',0x657792),steel=this.surfaceMaterial('wall',0x8594aa),facade=this.surfaceMaterial('facade',0x899bb6);
                 const cyan=new THREE.MeshBasicMaterial({color:0x37c9ff});
                 const pink=new THREE.MeshBasicMaterial({color:0xe65bbf});
                 const amber=new THREE.MeshBasicMaterial({color:0xffb967});
                 const box=(x,y,z,w,h,d,mat,solid=false)=>{
-                    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+                    const m=new THREE.Mesh(this.worldBox(w,h,d,mat===facade?'facade':'wall'),mat);
                     m.position.set(x,y,z);if(solid){m.userData.isCover=true;m.receiveShadow=true;m.castShadow=true;}
                     this.scene.add(m);return m;
                 };
@@ -1006,7 +1129,9 @@
                     for(let i=0;i<9;i++){
                         const along=-110+i*27+rnd()*5,outer=137+rnd()*22,h=18+rnd()*48,w=9+rnd()*9;
                         const x=side<2?along:(side===2?-outer:outer),z=side<2?(side===0?-outer:outer):along;
-                        box(x,h/2,z,w,h,w,dark);
+                        box(x,h/2,z,w,h,w,facade);
+                        box(x,h*.70,z,w*1.035,.45,w*1.035,steel);
+                        if(i%3===0)box(x,h+1.8,z,w*.58,3.2,w*.58,facade);
                         box(x,h+.25,z,w*.82,.5,w*.82,i%3===0?pink:cyan);
                         box(x,h+2.5,z,.25,5,.25,steel);
                         // Glowing window rows face the arena.
@@ -1043,6 +1168,7 @@
                 const index=this.themeIndex(wave),theme=CAMPAIGN_THEMES[index],changed=this.activeTheme!==index;
                 if(changed){
                     for(const o of this.themeObjects||[])this.disposeEffectObject(o);
+                    if(this.themeContactShadows){this.disposeEffectObject(this.themeContactShadows);this.themeContactShadows=null;}
                     this.themeObjects=[];
                     this.activeTheme=index;
                     const base=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall).map(o=>new THREE.Box3().setFromObject(o));
@@ -1053,8 +1179,9 @@
                             const bounds=new THREE.Box3(new THREE.Vector3(x-w/2,y-h/2,z-l/2),new THREE.Vector3(x+w/2,y+h/2,z+l/2));
                             if(base.some(b=>b.intersectsBox(bounds)))return null;
                         }
-                        const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),glow?new THREE.MeshBasicMaterial({color}):new THREE.MeshLambertMaterial({color}));
-                        o.position.set(x,y,z);o.userData.isCover=solid;o.receiveShadow=solid;this.scene.add(o);this.themeObjects.push(o);return o;
+                        const kind=index===2?'ruin':index===1||index===6?'cover':'wall';
+                        const o=new THREE.Mesh(this.worldBox(w,h,l,kind),glow?new THREE.MeshBasicMaterial({color}):this.surfaceMaterial(kind,color));
+                        o.position.set(x,y,z);o.userData.isCover=solid;o.receiveShadow=solid;o.castShadow=solid;this.scene.add(o);this.themeObjects.push(o);return o;
                     };
                     const dark=0x26303b,metal=0x4c5662,a=theme.accent;
                     const pillar=(x,z,h,w=3,c=dark)=>{add(x,h/2,z,w,h,w,c,true);add(x,h+.08,z,w,.14,w,a,false,true);};
@@ -1107,13 +1234,13 @@
                     }
                     this.solidObjects=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall);
                     this.collisionBoxes=this.solidObjects.map(o=>new THREE.Box3().setFromObject(o));
-                    this.buildNavigation();
+                    this.buildNavigation();this.themeContactShadows=this.createContactShadowBatch(this.themeObjects.filter(o=>o.userData.isCover));
                 }
                 // Within a chapter, each wave subtly deepens the atmosphere.
                 const progress=(wave%10)/10,sky=new THREE.Color(theme.sky).multiplyScalar(1-.20*progress);
                 this.scene.fog.color.copy(sky);this.scene.fog.near=65-12*progress;this.scene.fog.far=index===2?190:250-25*progress;
                 this.renderer.setClearColor(sky);
-                this.ground.material.color.setHex(theme.ground);
+                this.ground.material.color.setHex(theme.ground);this.ground.material.color.lerp(new THREE.Color(0x929eae),.23);
                 this.worldAmbient.color.setHex(theme.light);this.worldAmbient.intensity=.85-.13*progress;
                 this.worldSun.color.setHex(theme.light);document.getElementById('gameContainer').classList.toggle('crimson-siege',index===6);
                 if(relocate||changed&&!this.checkPlayerCollision(this.camera.position)){
@@ -1129,11 +1256,11 @@
             createDistricts(){
                 // Static decorative meshes batched by material, while collidable pieces retain individual AABBs.
                 const mats={
-                    asphalt:new THREE.MeshLambertMaterial({color:0x182335}),
-                    steel:new THREE.MeshLambertMaterial({color:0x43526a}),
-                    dark:new THREE.MeshLambertMaterial({color:0x263040}),
-                    sand:new THREE.MeshLambertMaterial({color:0x645347}),
-                    green:new THREE.MeshLambertMaterial({color:0x233d37}),
+                    asphalt:this.surfaceMaterial('road',0x59677c),
+                    steel:this.surfaceMaterial('wall',0x889bb6),
+                    dark:this.surfaceMaterial('facade',0x70839b),
+                    sand:this.surfaceMaterial('ruin',0xa39c8e),
+                    green:this.surfaceMaterial('wall',0x6c9484),
                     cyan:new THREE.MeshBasicMaterial({color:0x42d9ff}),
                     pink:new THREE.MeshBasicMaterial({color:0xed66ca}),
                     amber:new THREE.MeshBasicMaterial({color:0xffba66}),
@@ -1141,8 +1268,9 @@
                 };
                 const decorations={};
                 const box=(x,y,z,w,h,l,key,solid=false)=>{
-                    if(!solid){(decorations[key]??=[]).push([x,y,z,w,h,l]);return;}
-                    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mats[key]);m.position.set(x,y,z);m.userData.isCover=true;m.receiveShadow=true;this.scene.add(m);
+                    if(!solid&&key!=='asphalt'){(decorations[key]??=[]).push([x,y,z,w,h,l]);return;}
+                    const kind=key==='dark'?'facade':key==='sand'?'ruin':key==='asphalt'?'road':'wall';
+                    const m=new THREE.Mesh(this.worldBox(w,h,l,kind),mats[key]);m.position.set(x,y,z);m.userData.isCover=solid;m.receiveShadow=true;m.castShadow=solid;this.scene.add(m);
                 };
                 const road=(x,z,w,l)=>{box(x,.026,z,w,.035,l,'asphalt');if(w>l){for(let i=x-w/2+4;i<x+w/2-2;i+=8)box(i,.05,z,3,.025,.13,'amber');}else{for(let i=z-l/2+4;i<z+l/2-2;i+=8)box(x,.05,i,.13,.025,3,'amber');}};
                 road(0,0,12,236);road(0,0,236,12);
@@ -1349,9 +1477,9 @@
                 const spec = archetype==='boss'?this.bossSpec(this.gameState.wave):(ENEMY_TYPES[archetype] || ENEMY_TYPES.grunt);
                 const enemy = new THREE.Group(), rig = new THREE.Group();
                 enemy.add(rig);
-                const armor = new THREE.MeshLambertMaterial({color:spec.armor});
-                const dark = new THREE.MeshLambertMaterial({color:0x242c36});
-                const light = new THREE.MeshLambertMaterial({color:0x8999a8});
+                const armor=this.surfaceMaterial(spec.boss||spec.armored?'elite':'armor',spec.armor);
+                const dark=this.surfaceMaterial('grip',0x495463);
+                const light=this.surfaceMaterial('armor',0xb4c3d5);
                 const glow = new THREE.MeshBasicMaterial({color:spec.accent});
                 const box = (parent,x,y,z,w,h,d,mat) => {
                     const mesh = new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
@@ -1458,6 +1586,7 @@
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
                 if(spec.boss){this.buildBossDetails(enemy);this.refineBossVisuals(enemy);}
+                this.polishEnemySurfaces(enemy);
                 this.scene.add(enemy); this.enemies.push(enemy); this.updateEnemyCount();
                 return enemy;
             }
@@ -1511,7 +1640,7 @@
             }
             buildBossDetails(enemy){
                 const d=enemy.userData,t=d.spec.tier,rig=d.rig;
-                const metal=new THREE.MeshLambertMaterial({color:d.spec.armor}),dark=new THREE.MeshLambertMaterial({color:0x1b2431}),glow=new THREE.MeshBasicMaterial({color:d.spec.accent});
+                const metal=this.surfaceMaterial('elite',d.spec.armor),dark=this.surfaceMaterial('armor',0x384455),glow=new THREE.MeshBasicMaterial({color:d.spec.accent});
                 const mesh=(parent,x,y,z,w,h,l,mat)=>{
                     const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,l),mat);m.position.set(x,y,z);parent.add(m);return m;
                 };
@@ -2644,9 +2773,10 @@
                 }
                 const w = WEAPONS[this.weaponKey];
                 const model = new THREE.Group();
-                const metal = 0x414b59, dark = 0x202630;
+                const metal = 0x8496ab, dark = 0x3b4553;
                 const box = (x,y,z,a,b,c,color) => {
-                    const mesh = new THREE.Mesh(new THREE.BoxGeometry(a,b,c), new THREE.MeshBasicMaterial({color}));
+                    const luminous=[0x47bde8,0x5eeaff,0xdc8dff,0xffb35a].includes(color);
+                    const mesh=new THREE.Mesh(new THREE.BoxGeometry(a,b,c),luminous?new THREE.MeshBasicMaterial({color,toneMapped:false}):this.surfaceMaterial(color===dark||color===0x293747?'grip':'weapon',color,{fog:false}));
                     mesh.position.set(x,y,z); model.add(mesh); return mesh;
                 };
                 if(this.weaponKey==='saber') {
@@ -2670,7 +2800,7 @@
                 }
                 const pistol = this.weaponKey === 'pistol', cannon=this.weaponKey==='cannon',heavy=this.weaponKey==='blaster'||cannon;
                 if(this.weaponKey==='grenade'){
-                    const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,1),new THREE.MeshBasicMaterial({color:0x52616e}));model.add(ball);
+                    const ball=new THREE.Mesh(new THREE.IcosahedronGeometry(.15,2),this.surfaceMaterial('weapon',0x8697a8,{fog:false}));model.add(ball);
                     const ring=new THREE.Mesh(new THREE.TorusGeometry(.15,.024,6,18),new THREE.MeshBasicMaterial({color:0xffb35a}));ring.rotation.x=Math.PI/2;model.add(ring);
                     box(0,.16,0,.08,.07,.08,0xffb35a);this.muzzle=new THREE.Object3D();model.add(this.muzzle);this.weaponModel=model;model.traverse(o=>{o.layers.set(1);if(o.material)o.material.fog=false;});this.camera.add(model);this.layoutWeapon();model.visible=this.gameState.isPlaying;return;
                 }
@@ -2682,11 +2812,14 @@
                     box(0,-.12,-.18,.09,.18,.14,0x293747);
                     box(0,0,.19,width*.9,.10,.18,dark);
                 }
-                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(heavy?.055:.028,heavy?.055:.028,w.length-.20,12),
-                    new THREE.MeshBasicMaterial({color:heavy?0x4384aa:0x121820}));
+                const barrel = new THREE.Mesh(new THREE.CylinderGeometry(heavy?.055:.028,heavy?.055:.028,w.length-.20,24),
+                    this.surfaceMaterial('weapon',heavy?0x6097bc:0x596779,{fog:false}));
                 barrel.rotation.x = Math.PI/2;
                 barrel.position.z = -(w.length+.20)/2;
                 model.add(barrel);
+                // Small visible receiver bevels, cooling vents and sight rails. Muzzle stays unchanged.
+                for(const side of [-1,1]){box(side*(width/2+.006),.030,-.085,.012,.044,pistol?.17:.27,0x9baec2);for(let i=0;i<(pistol?3:5);i++)box(side*(width/2+.009),.012,-.03-i*.045,.012,.035,.012,0x222b37);}
+                box(0,.105,-.14,.047,.028,.055,0x333e4c);box(0,.12,-.14,.021,.008,.025,0x5eeaff);
                 if(heavy){
                     box(0,.03,-.24,.24,.055,.23,0x47bde8);
                     box(0,.015,-.38,.28,.19,.21,0x29384b);
@@ -2726,12 +2859,14 @@
             }
 
             createSaberVisual(staff=false,color=0x42d9ff){
-                const g=new THREE.Group(),hilt=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,staff?.44:.32,12),new THREE.MeshBasicMaterial({color:0x68798e}));
+                const g=new THREE.Group(),hilt=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,staff?.44:.32,24),this.surfaceMaterial('grip',0x9aabba));
                 g.add(hilt);
+                for(const y of [-.10,0,.10]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.066,.008,8,24),this.surfaceMaterial('weapon',0xa9bcd1));ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring);}
                 for(const side of staff?[1,-1]:[1]){
-                    const guard=new THREE.Mesh(new THREE.BoxGeometry(.19,.06,.12),new THREE.MeshBasicMaterial({color:0x222d3a}));guard.position.y=.22*side;g.add(guard);
-                    const blade=new THREE.Mesh(new THREE.CylinderGeometry(.026,.035,.93,12),new THREE.MeshBasicMaterial({color:0xe6ffff}));blade.position.y=.72*side;g.add(blade);
-                    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.058,.068,.97,12),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.36,depthWrite:false}));glow.position.y=.72*side;g.add(glow);
+                    const guard=new THREE.Mesh(new THREE.BoxGeometry(.19,.06,.12),this.surfaceMaterial('weapon',0x64758a));guard.position.y=.22*side;g.add(guard);
+                    const blade=new THREE.Mesh(new THREE.CylinderGeometry(.026,.035,.93,24),new THREE.MeshBasicMaterial({color:0xe6ffff,toneMapped:false}));blade.position.y=.72*side;g.add(blade);
+                    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.058,.068,.97,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.36,depthWrite:false,toneMapped:false}));glow.position.y=.72*side;g.add(glow);
+                    const halo=new THREE.Mesh(new THREE.CylinderGeometry(.091,.104,.99,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.105,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));halo.position.y=.72*side;g.add(halo);
                 }
                 return g;
             }
@@ -4127,6 +4262,7 @@
                     }
                 }
                 
+                this.updateContactShadows();
                 this.camera.layers.set(0);
                 this.renderer.clear();
                 this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
