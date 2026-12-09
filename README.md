@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.3
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.4
 
 ## Game modes
 
@@ -186,3 +186,22 @@ Models are original procedural low-poly geometry. The city is a finite open aren
 ## v2.3 — Colossus Rising
 
 Cinematic portrait menu artwork from the supplied illustration, stored as `menu-portrait.avif` (360 × 640, 6,687 bytes). Responsive translucent configuration panel retains Campaign, Boss Mob, practice encounters, difficulty, weapon selection and records. Controls are expandable. Gameplay code is unchanged. Verify layout and artwork on real portrait and landscape devices.
+
+
+## v2.4 — Crimson Siege
+
+Campaign now ends after wave 51; Boss Mob runs six encounters (10, 20, 30, 40, 50, 51), and the sixth is available in individual practice. Earlier campaign versions ended at wave 50; historical release descriptions remain unchanged.
+
+### Wave 51 — Crimson Annihilator
+
+A stationary 12-unit-wide fortress superweapon, 9,500 HP on Normal (2.71 times Omega's 3,500 HP), with five articulated turret assemblies and one exposed glowing core. Armour is immune to all damage. Only direct core hits, core-targeted saber attacks and core-targeted ultimate strikes deal damage; nearby splash, Force Push and Force Grab do not bypass armour. Shield cycles between seven seconds vulnerable and 3.5 seconds invulnerable. The entire city receives blood-red ground, lighting, fog and a red screen tint, with new siege structures and cover. Twenty-four escorts spawn at the start and replacements arrive 1.8 seconds after defeat while the fortress lives. Once destroyed, a 4.5-second collapse and explosion cinematic plays, reinforcements stop, and surviving escorts flee.
+
+Independent attack clocks on Normal: rapid shots every 0.19 seconds; plasma every 0.72 seconds; homing missiles every 1.3 seconds; two Swords of Destruction every 2.1 seconds. Below 30% HP, intervals shorten by 25%. The swords spin and travel up to 170 units without returning, stop at cover or map limits, and can be guarded against or destroyed with Force Push. Heavy plasma and missiles cannot be reflected. All hostile attacks respect cover and stasis; the existing projectile cap protects performance.
+
+### Sith Reaper upgrades (wave 40)
+
+- Throws both spinning sabers at visible targets 5–35 units away, on a 7.5-second cooldown. They return towards the Reaper, can hit on both legs and can be guarded against. The Reaper has no saber melee or parry while the blades are away; both weapons reappear when the projectiles have returned or been removed.
+- Every nine seconds, the Reaper can grab a nearby supporting robot, visibly lift it for 0.65 seconds, then throw it towards the player at 20 units/s if the path is clear. The robot is a real enemy object, collides with the player and solid cover, and takes damage on impact. Player shield protects against thrown robots. Boss death releases held escorts and cancels their attack states.
+- The existing 35% eligible conventional-projectile reflection quota applies when the Reaper is armed.
+
+The regression suite includes 179 assertions. Real-device visual, difficulty and frame-rate tests remain outstanding.
