@@ -31,7 +31,7 @@ assert.equal(g.damageEnemy(e,160,false,'body'),false);assert.equal(e.userData.he
 assert.equal(g.damageEnemy(e,160,false,'head'),true);assert.equal(e.userData.health,2240);
 e={userData:{spec:g.bossSpec(30),health:3000,shieldUp:true}};
 assert.equal(g.damageEnemy(e,160),false);assert.equal(g.damageEnemy(e,0,true),false);assert.equal(e.userData.health,3000);
-e.userData.shieldUp=false;assert.equal(g.damageEnemy(e,0,true),true);assert.equal(e.userData.health,2700);
+e.userData.shieldUp=false;assert.equal(g.damageEnemy(e,0,true),true);assert.equal(e.userData.health,2436);
 e={position:new V(),userData:{spec:g.bossSpec(30),shieldTimer:.01,shieldUp:false,shieldFlash:0,bossShield:{visible:false,rotation:{y:0},children:[{material:{}},{material:{}}]}}};
 g.updateBoss(e,.02);assert(e.userData.shieldUp&&e.userData.bossShield.visible);
 g.updateBoss(e,3.3);assert(!e.userData.shieldUp&&!e.userData.bossShield.visible);
@@ -80,7 +80,7 @@ Object.assign(g,{gameState:{wave:1,isPlaying:true},hero:{rage:0,berserk:0},saber
 assert.deepEqual(g.saberStyles(10),['single']);assert.deepEqual(g.saberStyles(11),['single','dual']);assert.deepEqual(g.saberStyles(21),['single','dual','staff']);
 g.gameState.wave=11;g.saberUnlock(10);assert.equal(g.saberMode,'dual');
 g.gameState.wave=21;g.saberUnlock(20);assert.equal(g.saberMode,'staff');g.cycleSaberMode();assert.equal(g.saberMode,'single');
-enemy={userData:{spec:{},health:1000}};g.damageEnemy(enemy,399);assert.equal(g.hero.rage,399);assert.equal(g.hero.berserk,0);
+g.gameState.wave=1;enemy={userData:{spec:{},health:1000}};g.damageEnemy(enemy,399);assert.equal(g.hero.rage,399);assert.equal(g.hero.berserk,0);
 g.damageEnemy(enemy,1);assert.equal(g.hero.berserk,7);assert.equal(g.hero.rage,0);
 g.damageEnemy(enemy,100);assert.equal(enemy.userData.health,450);assert.equal(g.hero.rage,150);
 g.damageEnemy({userData:{spec:{},health:10}},100);assert.equal(g.hero.rage,160);
@@ -94,4 +94,18 @@ g.updateSaberThrow(.1);assert.equal(target.userData.health,820);g.updateSaberThr
 g.hero.thrown.distance=24;g.updateSaberThrow(.01);assert(g.hero.thrown.returning);
 g.hero.thrown.model.position.set(0,1.13,-3);g.updateSaberThrow(.05);assert.equal(target.userData.health,640);
 g.disposeEffectObject=()=>{};g.weaponModel={visible:false};g.hero.thrown.model.position.copy(g.camera.position);g.updateSaberThrow(.01);assert.equal(g.hero.thrown,null);assert(g.weaponModel.visible);
-console.log('All boss, saber duel, progression, throw and Berserk smoke assertions passed.');
+// Arsenal upgrades, unlocks and mega-blast destruction.
+assert.equal(g.availableWeapons(1).length,4);assert(!g.availableWeapons(5).includes('grenade'));assert(g.availableWeapons(6).includes('grenade'));
+assert(!g.availableWeapons(20).includes('cannon'));assert(g.availableWeapons(21).includes('cannon'));
+for(const k of ['pistol','rifle','blaster','cannon','grenade']){const a=g.weaponStats(k,1),b=g.weaponStats(k,41);assert(b.damage>a.damage&&b.interval<a.interval&&b.effect>a.effect);}
+assert(g.weaponStats('saber',41).interval<g.weaponStats('saber',1).interval);
+Object.assign(g,{hero:{energy:1,guardAge:0,slash:0,shield:0,rage:0,berserk:0},guardHeld:true,saberMode:'single',redirectBullet(){this.redirected=true}});
+g.camera.position.set(0,1.13,0);g.collisionBoxes=[];
+let mega={position:new V(0,1.13,-1),userData:{unreturnable:true}};
+assert.equal(g.defendBullet(mega,{},2,null),'absorbed');assert(!g.redirected);
+mega.userData.unreturnable=false;assert.equal(g.defendBullet(mega,{},2,null),'reflected');assert(g.redirected);
+g.enemies=[{position:new V(0,0,-1),userData:{spec:{height:1},health:1000}}];
+g.grenadeExplosion(new V(0,1.13,0),5,200);assert(g.enemies[0].userData.health<1000);
+g.enemies[0].userData.health=1000;g.collisionBoxes=[{min:new V(-2,0,-.7),max:new V(2,3,-.3)}];
+g.grenadeExplosion(new V(0,1.13,0),5,200);assert.equal(g.enemies[0].userData.health,1000);
+console.log('All boss and arsenal smoke assertions passed.');
