@@ -517,7 +517,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.6</span>
+                <span id="buildVersion">v2.7</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -572,7 +572,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v2.6 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v2.7 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -1200,10 +1200,10 @@
                 if(tier===6)return {name:BOSS_NAMES[5],health:95,damage:1.05,cooldown:.45,reward:25000,armored:true,boss:true,tier:6,width:12,height:6,speed:0,armor:0x42131f,accent:0xff2546,static:true};
                 const configs=[
                     {width:3.0,height:2.55,speed:.68,armor:0x435b71,accent:0xff9a44},
-                    {width:1.9,height:1.25,speed:2.15,armor:0x355b4a,accent:0x9bff65},
+                    {width:1.9,height:1.25,speed:2.15,armor:0x344158,accent:0xff304e},
                     {width:3.1,height:2.65,speed:.68,armor:0x526c8e,accent:0x60e5ff},
                     {width:1.65,height:2.35,speed:1.55,armor:0x241c36,accent:0xff314f,jump:true,dash:true},
-                    {width:2.55,height:3.05,speed:1.8,armor:0x655334,accent:0xffdc70,jump:true,dash:true}
+                    {width:2.55,height:3.05,speed:1.8,armor:0x34435d,accent:0xffdc70,jump:true,dash:true}
                 ];
                 return {name:BOSS_NAMES[tier-1],health:tier===4?30:tier===5?35:12+6*tier,damage:(1.1+.12*tier)*(tier>=4?.80:1),cooldown:.58,
                     reward:2500*tier,armored:true,boss:true,tier,...configs[tier-1]};
@@ -1373,6 +1373,37 @@
                 return enemy;
             }
 
+            bossHullData(rings,sides=12,palette=[.33,.42,.57],pattern='metal'){
+                const positions=[],colors=[],indices=[];
+                const vertex=(x,y,z,c)=>{positions.push(x,y,z);colors.push(...c);};
+                for(const [z,rx,ry,cy,shade=1] of rings){
+                    for(let i=0;i<sides;i++){
+                        const a=i*Math.PI*2/sides,cs=Math.cos(a),sn=Math.sin(a);
+                        // Faceted crown with a smoother, dark underside.
+                        const l=(.67+.38*Math.max(0,sn)+.12*Math.abs(cs))*shade;
+                        const c=palette.map(v=>Math.min(1,v*l));
+                        if(pattern==='serpent'&&sn>.35){c[0]*=1.13;c[2]=Math.min(1,c[2]*1.27);}
+                        vertex(rx*cs,cy+ry*sn,z,c);
+                    }
+                }
+                for(let j=0;j<rings.length-1;j++)for(let i=0;i<sides;i++){
+                    const a=j*sides+i,b=j*sides+(i+1)%sides,c=a+sides,d=b+sides;
+                    indices.push(a,b,c,b,d,c);
+                }
+                for(const end of [0,rings.length-1]){
+                    const [z,,,cy,shade=1]=rings[end],center=positions.length/3;vertex(0,cy,z,palette.map(v=>v*.64*shade));
+                    for(let i=0;i<sides;i++){const a=end*sides+i,b=end*sides+(i+1)%sides;if(end===0)indices.push(center,b,a);else indices.push(center,a,b);}
+                }
+                return {positions,colors,indices};
+            }
+            makeBossHull(parent,rings,sides,material,palette,part,pattern='metal'){
+                const data=this.bossHullData(rings,sides,palette,pattern),geo=new THREE.BufferGeometry();
+                geo.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));
+                geo.setAttribute('color',new THREE.Float32BufferAttribute(data.colors,3));geo.setIndex(data.indices);geo.computeVertexNormals();geo.computeBoundingSphere();
+                const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;
+                if(part)mesh.userData.bossPart=part;else{mesh.userData.bossArt=true;mesh.raycast=()=>{};}
+                parent.add(mesh);return mesh;
+            }
             buildBossDetails(enemy){
                 const d=enemy.userData,t=d.spec.tier,rig=d.rig;
                 const metal=new THREE.MeshLambertMaterial({color:d.spec.armor}),dark=new THREE.MeshLambertMaterial({color:0x1b2431}),glow=new THREE.MeshBasicMaterial({color:d.spec.accent});
@@ -1421,37 +1452,46 @@
                     geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
                     const snake=group(enemy),head=group(snake,0,1.25,0);
                     const jaw=group(head,0,-.24,.38);
-                    mesh(jaw,0,-.12,-.77,1.42,.24,1.78,metal);
-                    mesh(head,0,.20,0,1.62,.82,1.65,metal);
-                    mesh(head,0,-.13,-.36,1.43,.10,1.12,dark);
-                    const toothMat=new THREE.MeshLambertMaterial({color:0xdce6ef,emissive:0x131b24});
-                    for(const x of [-.55,-.28,0,.28,.55]){
-                        for(const z of [-.62,-.98]){
-                            const upper=new THREE.Mesh(new THREE.ConeGeometry(.105,.32,5),toothMat);
-                            upper.position.set(x,-.28,z);upper.rotation.z=Math.PI;head.add(upper);
-                            const lower=new THREE.Mesh(new THREE.ConeGeometry(.095,.29,5),toothMat);
-                            lower.position.set(x,.065,z-.38);jaw.add(lower);
+                    // A single sculpted, swept-back mechanical dragon skull, not a box under decorative armour.
+                    const hullMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:.28,roughness:.42});
+                    const upper=[[-1.48,.31,.12,.02,.80],[-1.33,.43,.18,.08,1],[-.98,.53,.24,.15,1.12],[-.57,.64,.32,.26,1.08],[-.12,.72,.43,.34,1.02],[.30,.69,.43,.31,.92],[.70,.48,.32,.16,.8],[.96,.30,.24,.01,.7]];
+                    d.skullHull=this.makeBossHull(head,upper,16,hullMat,[.34,.43,.60],'head','serpent');
+                    const lower=[[-1.85,.26,.08,-.01,.75],[-1.68,.40,.13,-.05,1],[-1.22,.49,.16,-.09,1.05],[-.76,.55,.16,-.10,.91],[-.26,.50,.14,-.06,.86],[.10,.33,.12,.01,.74]];
+                    d.jawHull=this.makeBossHull(jaw,lower,14,hullMat,[.26,.33,.47],'head');
+                    const toothMat=new THREE.MeshStandardMaterial({color:0xcad7e8,metalness:.25,roughness:.4});
+                    for(const q of [-1,1]){
+                        // Opposing serrated tooth rows follow the actual tapered snout.
+                        for(let i=0;i<6;i++){
+                            const z=-1.27+i*.17,x=q*(.34+i*.044),len=.19+(i%3)*.035;
+                            const upperTooth=new THREE.Mesh(new THREE.ConeGeometry(.065,len,6),toothMat);
+                            upperTooth.position.set(x,-.13-len*.35,z);upperTooth.rotation.z=Math.PI;head.add(upperTooth);
+                            const lowerTooth=new THREE.Mesh(new THREE.ConeGeometry(.058,len*.85,6),toothMat);
+                            lowerTooth.position.set(x,.12,z-.38);jaw.add(lowerTooth);
                         }
                     }
-                    mesh(jaw,0,.015,-.94,.9,.04,.62,new THREE.MeshBasicMaterial({color:0xb63026}));
-                    mesh(head,0,.34,-.91,1.30,.28,.2,glow);
-                    mesh(head,-.58,.64,.18,.23,.37,.65,dark);mesh(head,.58,.64,.18,.23,.37,.65,dark);
+                    const mouth=new THREE.Mesh(new THREE.BoxGeometry(.55,.022,1.05),new THREE.MeshBasicMaterial({color:0x54111e}));
+                    mouth.position.set(0,.095,-1.0);jaw.add(mouth);
                     head.traverse(o=>{if(o.isMesh)o.userData.bossPart='head';});
                     d.rig=snake;d.head=head;d.glow=glow;d.flash=group(head);d.flash.visible=false;
                     d.serpent=true;d.snakeJaw=jaw;d.segments=[];d.contactCd=0;d.snakePhase=0;d.snakeDashCd=2;d.snakeDashTime=0;d.biteState='idle';d.biteTimer=0;d.biteOpen=0;
                     for(let i=0;i<13;i++){
-                        const seg=group(snake,0,.65,0),size=1.36-i*.036;
-                        const shell=new THREE.Mesh(new THREE.SphereGeometry(size*.68,12,8),metal);
-                        shell.scale.set(1.1,.78,1.14);seg.add(shell);
-                        mesh(seg,0,size*.51,0,.28,.22,.6,glow);
-                        mesh(seg,0,0,-size*.62,size*.92,.15,.24,dark);
+                        const seg=group(snake,0,.65,0),k=1-i*.038;
+                        // Broad overlapping metal scales, dark joint seams, purple dorsal colour and shaded underbelly.
+                        // Nine longitudinal rings plus 12 sides; geometry replaces the old sphere and added plates.
+                        const profile=[[-.98,.45,.37,0,.54],[-.88,.63,.49,0,.65],[-.72,.73,.60,0,1.20],[-.48,.76,.63,0,1.08],[.18,.73,.60,0,.92],[.57,.65,.54,0,.82],[.72,.61,.48,0,.48],[.88,.49,.41,0,.6],[.98,.42,.36,0,.52]].map(([z,x,y,c,l])=>[z,x*k,y*k,c,l]);
+                        const shell=this.makeBossHull(seg,profile,12,hullMat,[.34,.40,.58],'body','serpent');
+                        const seam=new THREE.MeshBasicMaterial({color:0xff334d});
+                        for(const q of [-1,1]){
+                            const strip=new THREE.Mesh(new THREE.BoxGeometry(.032,.045,.51*k),seam);
+                            strip.position.set(q*.735*k,.18*k,-.30);strip.rotation.y=q*.03;seg.add(strip);
+                        }
                         seg.traverse(o=>{if(o.isMesh)o.userData.bossPart='body';});
                         d.segments.push({mesh:seg,pos:new THREE.Vector3()});
                     }
                     enemy.rotation.set(0,0,0);
                     // Lay the tail towards a free cardinal corridor, rather than a fixed arena coordinate.
                     let angle=0,best=-1;for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){let clear=0;for(let i=1;i<=13;i++){const x=enemy.position.x+Math.cos(a)*1.65*i,z=enemy.position.z+Math.sin(a)*1.65*i;if(!this.canEnemyMove(enemy,x,z,0))break;clear++;}if(clear>best){best=clear;angle=a;}}
-                    for(let i=0;i<d.segments.length;i++){const offset=1.65*Math.min(i+1,Math.max(0,best));d.segments[i].pos.set(enemy.position.x+Math.cos(angle)*offset,.65,enemy.position.z+Math.sin(angle)*offset);}
+                    for(let i=0;i<d.segments.length;i++){const offset=1.65*Math.min(i+1,Math.max(0,best));d.segments[i].pos.set(enemy.position.x+Math.cos(angle)*offset,.65,enemy.position.z+Math.sin(angle)*offset);d.segments[i].mesh.position.set(Math.cos(angle)*offset,.65,Math.sin(angle)*offset);d.segments[i].mesh.rotation.y=Math.atan2(Math.cos(angle),Math.sin(angle));}
                     d.radius=.95;
                 }
                 if(t===3){
@@ -1501,7 +1541,7 @@
             refineBossVisuals(enemy){
                 const d=enemy.userData,t=d.spec.tier;
                 const M=(color,emissive=0,metalness=.78,roughness=.38)=>new THREE.MeshStandardMaterial({color,emissive,metalness,roughness});
-                const steel=M(0x78889f),gunmetal=M(0x344153),black=M(0x161c2a),silver=M(0xa9b6cb),gold=M(0xb78b45,0x211205,.82,.31);
+                const steel=M(0x78889f,0,.32,.45),gunmetal=M(0x344153,0,.32,.44),black=M(0x161c2a,0,.22,.5),silver=M(0xa9b6cb,0,.35,.38),gold=M(0xb78b45,0x211205,.42,.32);
                 const neon=(color)=>new THREE.MeshBasicMaterial({color});
                 const red=neon(0xff2446),amber=neon(0xffad55),blue=neon(0x76eaff),violet=neon(0xa879ff),white=neon(0xfff0d5);
                 const add=(p,g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{
@@ -1526,24 +1566,19 @@
                 const title=['','TITAN HEAVY WALKER','SERPENT / CRIMSON DRAGON','AEGIS / ENERGY KNIGHT','REAPER / DARK DUELIST','OMEGA / GOLDEN GODFRAME','ANNIHILATOR / SIEGE CITADEL'][t];
                 d.artDesign=title;d.artPivots=[];
                 if(t===1||t===3||t===4||t===5){
-                    // Existing articulated limbs remain in use; layered shells follow their movement.
-                    const main=t===4?black:t===5?gold:t===3?steel:gunmetal;
-                    const detail=t===5?steel:t===4?gunmetal:silver,light=t===4?red:t===5?amber:t===3?blue:amber;
-                    plate(d.torso,0,.34,-.445,.52,.44,.065,main);
+                    // Keep only the major armour masses; avoid many small stacked plates.
+                    const main=t===4?black:t===5?gunmetal:t===3?steel:gunmetal;
+                    const detail=t===5?gold:t===4?gunmetal:silver,light=t===4?red:t===5?amber:t===3?blue:amber;
+                    plate(d.torso,0,.34,-.45,.58,.46,.085,main);
                     for(const q of [-1,1]){
-                        plate(d.torso,q*.255,.34,-.405,.19,.38,.12,detail,0,q*.21,q*.14);
-                        trim(d.torso,q*.25,.32,-.49,.04,.22,.018,light);
-                        plate(d.torso,q*.30,.57,.0,.23,.23,.48,main,0,0,q*.17);
+                        plate(d.torso,q*.28,.43,-.35,.21,.34,.17,detail,0,q*.21,q*.17);
+                        trim(d.torso,q*.26,.32,-.47,.037,.18,.018,light);
                     }
                     for(let i=0;i<2;i++){
                         const q=i===0?-1:1,arm=d.arms[i],leg=d.legs[i],knee=d.knees[i];
-                        sphere(arm,0,0,0,.13,darkMaterial(main),1,.85,1);
-                        plate(arm,0,-.12,-.13,.21,.25,.08,main,0,0,q*.08);
-                        plate(arm,0,-.30,-.20,.22,.18,.20,detail);
+                        plate(arm,0,-.16,-.12,.23,.35,.09,main,0,0,q*.08);
                         plate(leg,0,-.18,-.135,.21,.30,.075,main);
-                        cyl(knee,0,0,0,.105,.105,.22,detail,0,0,Math.PI/2);
-                        plate(knee,0,-.15,-.13,.21,.28,.065,main);
-                        trim(knee,0,-.14,-.176,.034,.16,.016,light);
+                        plate(knee,0,-.15,-.13,.21,.29,.075,detail);
                         plate(knee,0,-.36,-.10,.26,.13,.33,main);
                     }
                 }
@@ -1552,7 +1587,7 @@
                     // Artwork: a broad armoured heavy walker, twin boxy shoulder cannons and hydraulics.
                     for(const q of [-1,1]){
                         const pod=group(d.torso,q*.51,.58,.025);
-                        plate(pod,0,0,-.02,.39,.32,.56,gunmetal);
+                        plate(pod,0,0,-.02,.48,.36,.63,gunmetal);
                         plate(pod,0,0,-.34,.31,.24,.075,steel);
                         for(const dx of [-.085,.085])cyl(pod,dx,0,-.43,.054,.07,.25,black,Math.PI/2);
                         trim(pod,0,.11,-.39,.26,.032,.018,amber);
@@ -1567,31 +1602,20 @@
                     plate(d.gunGroup,0,0,-.55,.42,.30,.46,gunmetal);
                     for(const q of [-1,1])trim(d.gunGroup,q*.20,.02,-.59,.025,.065,.46,amber);
                 }else if(t===2){
-                    // Artwork: dark metallic dragon head, swept horns, crimson sensors, overlapping violet dorsal armour.
-                    recolor(d.rig,d.spec.armor,0x343447);recolor(d.rig,d.spec.accent,0xff283e);
+                    // Silhouette accents only: long swept fins, side-mounted eyes and a clean dorsal ridge.
                     const h=d.head;
-                    plate(h,0,.24,-.79,1.37,.52,.30,gunmetal,-.14);
+                    const finMat=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,metalness:.28,roughness:.38});
                     for(const q of [-1,1]){
-                        plate(h,q*.65,.23,-.48,.43,.53,.63,steel,0,q*.22,q*.25);
-                        plate(h,q*.42,.40,-.92,.42,.14,.12,black,0,q*.20,q*.17);
-                        plate(h,q*.42,.40,-.995,.31,.075,.025,red,0,q*.20,q*.17);
-                        const horn=cyl(h,q*.62,.75,.27,.025,.17,.83,gunmetal,-.78,0,q*.40,5);
-                        plate(h,q*.72,.20,.18,.19,.36,.70,gunmetal,0,q*.1,q*.28);
-                        ring(h,q*.76,-.19,.38,.19,.035,silver,0,Math.PI/2);
-                        plate(d.snakeJaw,q*.55,-.11,-.78,.23,.22,1.17,gunmetal,0,0,q*.14);
+                        const fin=group(h,q*.54,.53,.20);fin.rotation.y=q*.21;fin.rotation.z=-q*.16;
+                        this.makeBossHull(fin,[[-.40,.14,.09,0,1],[.02,.20,.16,.04,1.05],[.50,.12,.10,.17,.83],[1.05,.018,.022,.31,.64]],8,finMat,[.31,.39,.55],null);
+                        // Narrow red slit on each side of the actual skull, with a dark brow.
+                        plate(h,q*.567,.36,-.68,.44,.15,.06,black,0,q*Math.PI/2,q*.06);
+                        plate(h,q*.602,.35,-.69,.30,.055,.022,red,0,q*Math.PI/2,q*.06);
+                        const side=group(h,q*.66,.29,-.04);
+                        trim(side,0,0,0,.032,.039,.46,red);
                     }
-                    plate(h,0,.63,-.18,.42,.17,.97,steel,-.12);
-                    for(let i=0;i<d.segments.length;i++){
-                        const seg=d.segments[i].mesh,k=1-i*.024;
-                        const ridge=plate(seg,0,.54*k,.12,.90*k,.18*k,1.1*k,gunmetal,-.14);
-                        for(const q of [-1,1]){
-                            plate(seg,q*.48*k,.16*k,0,.23*k,.42*k,.99*k,steel,0,0,q*.31);
-                            trim(seg,q*.59*k,.17*k,-.15*k,.04,.05,.50*k,red);
-                        }
-                        cyl(seg,0,.76*k,.12,.025,.14*k,.30*k,violet,-.45,0,0,5);
-                        if(i%3===0)ring(seg,0,0,-.50*k,.49*k,.035,black,0);
-                    }
-                    // Original segment/head meshes stay tagged; new purely visual plating cannot steal ray hits.
+                    this.makeBossHull(h,[[-.75,.10,.035,.51,.9],[-.19,.16,.075,.77,1.05],[.34,.14,.08,.80,.9],[.85,.03,.028,.72,.66]],8,finMat,[.39,.46,.62],null);
+                    // No extra body panels: the shell's vertex colours carry the metallic scale pattern.
                 }else if(t===3){
                     // Aegis is not explicitly pictured: matching futuristic blue/silver knight with reactor shield emitters.
                     for(const q of [-1,1]){
@@ -1613,7 +1637,7 @@
                         cyl(d.head,q*.18,.36,.04,.018,.09,.30,black,0,0,q*.30,5);
                         plate(d.torso,q*.46,.54,0,.34,.22,.39,black,0,0,q*.25);
                         const cape=group(d.torso,q*.16,.53,.29);
-                        const shape=new THREE.Shape();shape.moveTo(-.18,0);shape.lineTo(.18,0);shape.lineTo(q*.25+.32,-.84);shape.lineTo(q*.25,-.98);shape.lineTo(q*.25-.33,-.84);shape.closePath();
+                        const shape=new THREE.Shape();shape.moveTo(-.18,0);shape.lineTo(.18,0);shape.lineTo(q*.32+.38,-1.03);shape.lineTo(q*.32,-1.13);shape.lineTo(q*.32-.36,-1.03);shape.closePath();
                         const cloth=M(0x171220,0x040108,.05,.82);cloth.side=THREE.DoubleSide;
                         add(cape,new THREE.ShapeGeometry(shape),cloth,0,0,0);cape.rotation.x=-.12;
                         d.artPivots.push({node:cape,kind:'cape',side:q});
@@ -1637,7 +1661,7 @@
                         plate(d.torso,q*.37,.48,-.12,.27,.38,.24,gold,0,0,q*.23);
                     }
                     cyl(d.head,0,.65,.07,.016,.087,.60,gold,0,0,0,5);
-                    for(const [y,r,angle] of [[.63,.52,Math.PI/2],[.76,.70,Math.PI/2-.16],[.88,.84,Math.PI/2+.15]]){
+                    for(const [y,r,angle] of [[.68,.69,Math.PI/2],[.83,.92,Math.PI/2-.16],[.96,1.12,Math.PI/2+.15]]){
                         const halo=ring(d.head,0,y,.05,r,.018,amber,angle);d.artPivots.push({node:halo,kind:'halo'});
                     }
                     ring(d.torso,0,.35,-.59,.20,.035,gold);ring(d.torso,0,.35,-.635,.15,.026,amber);
@@ -1660,7 +1684,7 @@
                     }
                     ring(p,0,3.25,-4.31,1.57,.10,gold);
                     ring(p,0,3.25,-4.27,1.47,.045,red);
-                    for(let i=0;i<8;i++){const a=i*Math.PI/4;const x=1.76*Math.cos(a),y=3.25+1.76*Math.sin(a);plate(p,x,y,-4.13,.30,.24,.12,steel,0,0,a);}
+                    for(let i=0;i<4;i++){const a=i*Math.PI/2+Math.PI/4;const x=1.82*Math.cos(a),y=3.25+1.82*Math.sin(a);plate(p,x,y,-4.13,.40,.30,.15,steel,0,0,a);}
                     for(const u of d.siegeTurrets){
                         plate(u.turret,0,0,.5,1.16,.78,1.35,gunmetal);
                         for(const q of [-1,1])trim(u.turret,q*.34,.12,1.62,.08,.10,1.5,red);
