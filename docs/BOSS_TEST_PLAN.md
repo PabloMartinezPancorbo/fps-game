@@ -109,3 +109,10 @@ Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses 
 - Select each of the six practice encounters and compare the silhouette and palette against the menu art. Check animated walker legs, snake jaw and scales, Aegis shield, Reaper cape and blades, Omega's four weapons/halo and siege turret/core assembly.
 - Verify projectile origins, weapon throw visibility/return, cinematic collapse, vulnerable serpent head and Annihilator core. Cosmetic trim is excluded from hit testing; check that main combat surfaces remain visually identifiable.
 - Test frame rate, visibility under every chapter's lighting and resource cleanup after repeated restarts. The new mock object-construction suite does not validate visual output or GPU performance.
+
+
+## Sculpted boss silhouettes (v2.7)
+
+- Practice wave 20 and inspect the skull from front, side and rear: elongated tapered snout, pronounced brow, red eyes, swept fins and narrowing neck. Confirm the jaw opens/closes naturally and tooth rows do not visibly intersect at rest; inspect body seams and tapered sections while turning/dashing.
+- Shoot skull and jaw from several angles; confirm damage, body immunity and no change to bite timing. Check the new head mesh and its non-raycast fin trim are visually distinguishable.
+- Inspect all six silhouettes and shading under their chapter lighting; compare against menu art, verify moving parts and death sequences. Profile on mobile; mock construction and topology checks do not measure GPU load.
