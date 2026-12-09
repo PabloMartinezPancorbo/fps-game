@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.7
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.8
 
 ## Game modes
 
@@ -235,3 +235,16 @@ The serpent's rectangular skull and lower jaw are replaced with closed, indexed 
 All other bosses use fewer overlapping armour plates, less reflective materials suited to the existing scene lights, and stronger defining shapes: larger Titan shoulder housings, longer Reaper cape, larger Omega halos with blue-grey armour, and simplified siege-core framing. Cosmetic trim remains excluded from raycasts. No combat balance changes were made.
 
 The 179 existing combat assertions and updated mock model assembly/loft topology checks pass (594 assertions total). Actual WebGL appearance, silhouette fidelity and mobile performance require device testing. The geometry is original procedural art, not an exact reconstruction of the 2D illustration.
+
+
+## v2.8 — Textured Serpent and Cinematic Rendering
+
+The renderer now uses sRGB output, ACES filmic tone mapping, a once-generated PMREM environment reflection probe, cool rim lighting, Standard materials for the main ground/walls/cover, and procedural concrete texture instead of the debug grid. Frame rate is sampled over four seconds to adapt the internal pixel ratio between 0.75 and the device limit (maximum 2). This is deliberately compatible with the existing Three.js r128 dependency; no engine migration or full-screen postprocessing has been undertaken in this release.
+
+Serpent Colossus has a raised, curved neck, articulated neck-section pitch, a longer angular 24-sided skull with pronounced brow, larger fangs, swept fins and dorsal spines. It lowers its head when biting and charging. Head and jaw remain damageable; body remains immune. Logical bite/contact ranges and movement speed remain unchanged; the visual head is higher in recovery and aimed shots target its actual height. Its death sequence collapses from its current pose.
+
+### Optional generated armour skin
+
+Upload `serpent-skin.png` at the repository root, beside `shoot-the-shooters.html`. The game automatically loads it into a shared 1024×1024 texture, uses cylindrical UV coordinates on skull, jaw, fins and body, and derives a red emission mask and approximate grayscale bump map from the artwork. The supplied repeatable tile is an extracted and mirrored patch of the generated armour art, not a bespoke anatomical UV atlas or physically measured PBR map. A procedurally generated panel-and-scratch skin is available immediately and remains the fallback if the PNG is missing. No additional dependency or gameplay code edits are required after upload.
+
+The suite passes 662 mock/logic assertions, including UV seam duplication, index range, retained combat tags and neck-height transitions. Actual WebGL appearance, quality scaling, generated texture loading and GPU performance must be checked on real devices. The illustrated target is a concept, not a screenshot of the running game.
