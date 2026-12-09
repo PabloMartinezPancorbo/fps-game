@@ -1270,7 +1270,7 @@
                         d.saberWindup=0;d.saberSwing=1;
                         if(distance<=range&&clear){
                             const armed=this.weaponKey==='saber';
-                            if(armed&&h.energy>=DUEL.guardCost&&(this.guardHeld||h.slash>.12)){
+                            if(armed&&!h.thrown&&h.energy>=DUEL.guardCost&&(this.guardHeld||h.slash>.12)){
                                 this.duelClash(enemy,center.clone().addScaledVector(to,.48));
                             }else if(h.shield>0){h.shieldFlash=1;this.energyBurst(this.camera.position,.8,0x6cecff,.2);}
                             else this.takeDamage(Math.max(1,Math.round(d.damage*(d.saberCombo===3?1.25:1))));
@@ -1874,7 +1874,7 @@
                 this.makeWeapon();
                 this.gameState.score = 0;
                 this.gameState.wave=this.gameMode==='bossMob'?(this.bossTest==='all'?10:Number(this.bossTest)):1;
-                this.saberMode=this.gameState.wave>10?'dual':'single';
+                this.saberMode=this.gameState.wave>20?'staff':this.gameState.wave>10?'dual':'single';
                 if(this.weaponKey==='saber')this.makeWeapon();
                 this.gameState.isReloading = false;
                 
@@ -2124,7 +2124,7 @@
                         if(left){
                             left.position.set(-sep-pose.x,pose.y,pose.z);
                             left.rotation.set(pose.rx,-pose.ry,-pose.rz,'XYZ');
-                            if(this.hero.combo===3&&this.hero.slash>0){const a=Math.sin(Math.PI*this.hero.slash);right.rotation.z=-.95*a;left.rotation.z=.95*a;right.position.x=sep*(1-.65*a);left.position.x=-right.position.x;}
+                            if(this.hero.combo===3&&this.hero.slash>0){const a=Math.sin(Math.PI*this.hero.slash);right.rotation.z=.95*a;left.rotation.z=-.95*a;right.position.x=sep*(1-.65*a);left.position.x=-right.position.x;}
                         }
                         if(mode==='staff'){right.position.y=.20+pose.y;right.rotation.z+=this.hero.slash>0?2*Math.PI*(1-this.hero.slash):this.guardHeld?this.hero.saberClock*8:0;right.scale.setScalar(.8);}
                     }
@@ -2204,7 +2204,7 @@
                 h.berserk=Math.max(0,h.berserk-dt);this.updateSaberThrow(dt);
                 h.saberClock+=dt;h.comboClock=Math.max(0,h.comboClock-dt);h.reflectFlash=Math.max(0,h.reflectFlash-dt);h.feedbackTime=Math.max(0,h.feedbackTime-dt);
                 if(h.grappleTime===0)h.grapple=null;
-                if(this.guardHeld&&this.weaponKey==='saber'){h.guardAge+=dt;h.energy=Math.max(0,h.energy-dt*HERO.guardDrain*(this.saberMode==='single'?1:.65));}else h.energy=Math.min(1,h.energy+dt*HERO.guardRecharge);
+                if(this.guardHeld&&this.weaponKey==='saber'){h.guardAge+=dt;h.energy=Math.max(0,h.energy-dt*HERO.guardDrain*((this.saberMode||'single')==='single'?1:.65));}else h.energy=Math.min(1,h.energy+dt*HERO.guardRecharge);
                 this.updateHeroHUD();
             }
             updateHeroHUD(){
@@ -2213,7 +2213,7 @@
                 const mode=this.saberMode||'single',rage=Math.floor(h.rage||0),active=h.berserk>0;
                 const cache=mode+'|'+rage+'|'+Math.ceil(h.berserk)+'|'+!!h.thrown+'|'+h.climbing+'|'+this.weaponKey+'|'+str+'|'+(h.slow>0)+'|'+(h.shield>0)+'|'+this.guardHeld+'|'+(h.reflectFlash>0)+'|'+(h.feedbackTime>0?h.feedback:'');
                 if(cache===this.heroHUDCache)return;this.heroHUDCache=cache;
-                const hud=document.getElementById('heroHUD');document.getElementById('heroStatus').textContent=str;hud.classList.toggle('active',h.slow>0||h.shield>0||active);
+                const hud=document.getElementById('heroHUD');document.getElementById('heroStatus').textContent=str+(h.climbing?' · CLIMBING':h.thrown?' · SABER AWAY':'');hud.classList.toggle('active',h.slow>0||h.shield>0||active);
                 document.getElementById('rageFill').style.width=(active?100*h.berserk/RAGE.duration:100*rage/RAGE.threshold)+'%';
                 document.getElementById('rageLabel').textContent=active?'BERSERK '+Math.ceil(h.berserk)+'s':'BERSERK '+rage+'/400';
                 document.getElementById('gameContainer').classList.toggle('berserk-active',active);
@@ -2270,7 +2270,7 @@
                 if(t.returning&&wall){t.blocked=(t.blocked||0)+dt;if(t.blocked>.35)this.finishSaberThrow();}else t.blocked=0;
             }
             canSaberClimb(){
-                if(this.weaponKey!=='saber'||this.saberMode==='single'||this.hero.thrown||!this.guardHeld||this.hero.energy<=.05)return false;
+                if(this.weaponKey!=='saber'||!['dual','staff'].includes(this.saberMode)||this.hero.thrown||!this.guardHeld||this.hero.energy<=.05)return false;
                 const p=this.camera.position,dir=this.aimRay().ray.direction.clone();dir.y=0;
                 if(dir.length()<.01)return false;
                 const hit=this.firstSolidHit(p,dir.normalize(),this.playerRadius+.65);
@@ -2323,8 +2323,17 @@
                     const center=this.enemyAimPoint(e);
                     const to=center.clone().sub(origin),dist=to.length();
                     if(dist>range||dist<1e-6||to.normalize().dot(forward)<cone||this.firstSolidHit(origin,to,dist,.03))continue;
-                    if(this.resolvePlayerSaber(e,origin,center)){this.createParticles(center,0x6cecff,5);if(mode==='dual'&&h.combo===3&&dist<2.8){this.energyBurst(center,.85,0xcda5ff,.25);if(e.userData.health>0)this.damageEnemy(e,180);}}
+                    if(this.resolvePlayerSaber(e,origin,center)){this.createParticles(center,0x6cecff,5);if(mode==='dual'&&h.combo===3&&dist<2.8){this.energyBurst(center,.85,0xcda5ff,.25);if(e.userData.health>0)this.damageEnemy(e,180);if(e.userData.health<=0)this.detachRobotHead(e);}}
                 }
+            }
+            detachRobotHead(enemy){
+                const d=enemy.userData,head=d.head;if(!head||d.serpent||d.headDetached)return;
+                d.headDetached=true;this.scene.updateMatrixWorld(true);
+                const part=head.clone(true);part.traverse(o=>{if(o.geometry)o.geometry=o.geometry.clone();if(o.material)o.material=o.material.clone();});
+                head.getWorldPosition(part.position);head.getWorldQuaternion(part.quaternion);head.getWorldScale(part.scale);
+                head.visible=false;part.visible=true;
+                part.userData={velocity:new THREE.Vector3((Math.random()-.5)*4,5,(Math.random()-.5)*4),lifetime:.85,spin:true};
+                this.scene.add(part);this.particles.push(part);
             }
             enemyAimPoint(enemy){return enemy.position.clone().add(new THREE.Vector3(0,enemy.userData.serpent?1.25:1.13*enemy.userData.spec.height,0));}
             enemyFromHit(hit){
@@ -2749,7 +2758,7 @@
             updateParticles(delta) {
                 for(let i=this.particles.length-1;i>=0;i--){
                     const p=this.particles[i];p.userData.velocity.y-=10*delta;
-                    p.position.add(p.userData.velocity.clone().multiplyScalar(delta));p.userData.lifetime-=delta;
+                    p.position.add(p.userData.velocity.clone().multiplyScalar(delta));if(p.userData.spin){p.rotation.x+=delta*8;p.rotation.z+=delta*5;}p.userData.lifetime-=delta;
                     if(p.userData.lifetime<=0||p.position.y<0){this.disposeEffectObject(p);this.particles.splice(i,1);}
                 }
             }
