@@ -405,6 +405,27 @@
             #moveJoystick { width: 116px; height: 116px; bottom: 32px; }
             .reload-button { bottom: 160px; width: 48px; height: 48px; }
         }
+        #boostButton {
+            right: max(24px, env(safe-area-inset-right));
+            bottom: max(222px, calc(env(safe-area-inset-bottom) + 212px));
+            width: 66px; height: 48px; border-radius: 12px;
+            color: white; background: rgba(9,99,110,.85); border: 2px solid #72e5ed;
+            font-size: 12px; z-index: 3; touch-action: none;
+        }
+        #boostButton.boosting { background: #0e9eac; box-shadow: 0 0 14px #72e5ed; }
+        #boostButton.empty { opacity: .48; }
+        #jetpackHUD {
+            position: absolute; top: calc(100% + 8px); left: 0;
+            display:flex; align-items:center; gap:7px; color:#fff;
+            background:rgba(0,0,0,.6); border:1px solid #4fbec8; padding:6px 9px;
+            border-radius:10px; font-size:11px; pointer-events:none;
+        }
+        .fuel-track { width:70px; height:6px; border-radius:5px; background:#3b4751; overflow:hidden; }
+        #fuelFill { width:100%; height:100%; background:#6ce4ed; border-radius:5px; }
+        #jetpackHUD.boosting #fuelFill { background:#ffd271; }
+        @media (max-height: 420px) {
+            #boostButton { bottom: max(218px, calc(env(safe-area-inset-bottom) + 208px)); }
+        }
         /* Hide mobile controls on desktop */
         @media (hover: hover) and (pointer: fine) {
             .mobile-controls {
@@ -444,7 +465,8 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Rifle</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v0.5</span>
+                <span id="buildVersion">v0.6</span>
+                <div id="jetpackHUD" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>BOOST</span><div class="fuel-track"><div id="fuelFill"></div></div><span id="fuelText">100%</span></div>
             </div>
         </div>
         
@@ -472,9 +494,9 @@
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v0.5 · Loadout &amp; records</span>
+            <span class="build-label">v0.6 · Jetpack &amp; aerial movement</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
-                Mobile: left stick moves in every direction · swipe right side to aim<br>Desktop: WASD / arrows · mouse to aim · click / Space to fire · R reload · 1–3 switch weapon
+                Mobile: left stick moves · swipe right to aim · hold BOOST to fly<br>Desktop: WASD / arrows · mouse to aim · click / F fire · Space boost · R reload · 1–3 switch weapon
             </p>
         </div>
         
@@ -506,6 +528,7 @@
             <div class="action-button shoot-button" id="shootButton">FIRE</div>
             <div class="action-button reload-button" id="reloadButton">R</div>
             <div class="action-button" id="weaponButton">WEAPON</div>
+            <div class="action-button" id="boostButton" aria-label="Hold to fly with jetpack">BOOST ↑</div>
         </div>
         
         <div id="debugConsole"></div>
@@ -535,6 +558,7 @@
             blaster: { name:'Heavy Blaster', magazine:6, damage:100, interval:650, speed:55, reload:2.4, color:0x67ddff, length:.55 }
         });
         const WEAPON_KEYS = Object.keys(WEAPONS);
+        const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
         class FPSGame {
             constructor() {
                 this.canvas = document.getElementById('gameCanvas');
@@ -597,6 +621,8 @@
                 // Player collision
                 this.playerRadius = 0.5;
                 this.playerHeight = 1.8;
+                this.headClearance = .15;
+                this.resetJetpack();
                 
                 this.reloadInterval = null;
                 
@@ -847,6 +873,7 @@
             resetInput() {
                 this.keys.clear();
                 this.fireHeld = false;
+                this.boostHeld = false;
                 this.mobileControls.moveJoystick = { active: false, x: 0, y: 0 };
                 for (const reset of this.mobileControls.resetPointers) reset();
             }
@@ -862,13 +889,15 @@
                     } else if (['Digit1', 'Digit2', 'Digit3'].includes(e.code)) {
                         e.preventDefault();
                         if (!e.repeat) this.switchWeapon(WEAPON_KEYS[Number(e.code.slice(-1)) - 1]);
-                    } else if (e.code === 'Space' || e.code === 'KeyR') {
+                    } else if (e.code === 'Space' || e.code === 'KeyJ') {
+                        e.preventDefault(); this.keys.add(e.code);
+                    } else if (e.code === 'KeyF' || e.code === 'KeyR') {
                         e.preventDefault();
-                        if (e.code === 'Space') { this.fireHeld = true; this.shoot(); }
+                        if (e.code === 'KeyF') { this.fireHeld = true; this.shoot(); }
                         else if (!e.repeat) this.reload();
                     }
                 });
-                document.addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'Space') this.fireHeld = false; });
+                document.addEventListener('keyup', e => { this.keys.delete(e.code); if (e.code === 'KeyF') this.fireHeld = false; });
                 window.addEventListener('blur', () => this.resetInput());
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden) this.resetInput();
@@ -1017,6 +1046,20 @@
                 });
                 for (const type of ['pointerup','pointercancel','lostpointercapture']) fire.addEventListener(type, stopFire);
                 this.mobileControls.resetPointers.push(stopFire);
+                const boost = document.getElementById('boostButton');
+                let boostId = null;
+                const stopBoost = e => {
+                    if (e && e.pointerId !== boostId) return;
+                    const id = boostId; boostId = null; this.boostHeld = false;
+                    if (id !== null && boost.hasPointerCapture(id)) boost.releasePointerCapture(id);
+                };
+                boost.addEventListener('pointerdown', e => {
+                    if (!this.gameState.isPlaying || boostId !== null || e.button !== 0) return;
+                    e.preventDefault(); e.stopPropagation();
+                    boostId = e.pointerId; boost.setPointerCapture(boostId); this.boostHeld = true;
+                });
+                for (const type of ['pointerup','pointercancel','lostpointercapture']) boost.addEventListener(type, stopBoost);
+                this.mobileControls.resetPointers.push(stopBoost);
                 for (const [id, action] of [
                     ['reloadButton', () => this.reload()],
                     ['weaponButton', () => this.switchWeapon(WEAPON_KEYS[(WEAPON_KEYS.indexOf(this.weaponKey) + 1) % WEAPON_KEYS.length])]
@@ -1148,6 +1191,8 @@
                 
                 // Reset camera position to spawn point
                 this.camera.position.set(0, this.playerHeight, 8);
+                this.resetJetpack();
+                this.updateJetpackHUD();
                 
                 // Clear existing enemies
                 this.enemies.forEach(enemy => this.scene.remove(enemy));
@@ -1335,40 +1380,110 @@
                 }
             }
             
-            updatePlayer(delta) {
-                // Movement is horizontal and relative to yaw, independent of pitch.
-                const stick = this.mobileControls.moveJoystick;
-                const held = (...codes) => codes.some(code => this.keys.has(code));
-                let right = (stick.active ? stick.x : 0) + Number(held('KeyD', 'ArrowRight')) - Number(held('KeyA', 'ArrowLeft'));
-                let forward = (stick.active ? -stick.y : 0) + Number(held('KeyW', 'ArrowUp')) - Number(held('KeyS', 'ArrowDown'));
-                const magnitude = Math.max(1, Math.hypot(right, forward));
-                right /= magnitude;
-                forward /= magnitude;
-                if (!right && !forward) return;
-                const speed = this.movement.speed * Math.min(delta, 0.05);
-                const sin = Math.sin(this.mouse.x), cos = Math.cos(this.mouse.x);
-                const dx = (right * cos - forward * sin) * speed;
-                const dz = (-right * sin - forward * cos) * speed;
+            resetJetpack() {
+                this.boostHeld = false;
+                this.jetpack = {fuel:1, velocity:0, grounded:true, boosting:false, depleted:false};
+                this.lastFuelHUD = '';
+            }
 
-                // Resolve each axis separately so diagonal movement slides along walls.
-                const next = this.camera.position.clone();
-                next.x += dx;
-                if (this.checkPlayerCollision(next)) this.camera.position.x = next.x;
-                next.copy(this.camera.position);
-                next.z += dz;
-                if (this.checkPlayerCollision(next)) this.camera.position.z = next.z;
+            overlapsFootprint(position, box) {
+                const r = this.playerRadius, eps = 1e-5;
+                return position.x + r > box.min.x + eps && position.x - r < box.max.x - eps &&
+                       position.z + r > box.min.z + eps && position.z - r < box.max.z - eps;
             }
 
             checkPlayerCollision(position) {
-                const r = this.playerRadius;
-                if (Math.abs(position.x) > 49 - r || Math.abs(position.z) > 49 - r) return false;
-                // Camera is at eye height; the collision box extends from floor to head.
+                const r = this.playerRadius, eps = 1e-5;
+                if (Math.abs(position.x) > 49-r || Math.abs(position.z) > 49-r) return false;
+                const feet = position.y-this.playerHeight, head = position.y+this.headClearance;
                 for (const box of this.collisionBoxes) {
-                    if (position.x + r > box.min.x && position.x - r < box.max.x &&
-                        position.z + r > box.min.z && position.z - r < box.max.z &&
-                        box.max.y > 0 && box.min.y < this.playerHeight) return false;
+                    if (this.overlapsFootprint(position,box) && feet < box.max.y-eps && head > box.min.y+eps) return false;
                 }
                 return true;
+            }
+
+            verticalStep(dt, requested) {
+                const p = this.camera.position, j = this.jetpack, eps = 1e-5;
+                // Re-evaluate support: walking off a box must immediately allow falling.
+                const feet = p.y - this.playerHeight;
+                j.grounded = Math.abs(feet) <= eps || this.collisionBoxes.some(b =>
+                    this.overlapsFootprint(p,b) && Math.abs(feet-b.max.y) <= eps);
+                if (!requested && j.grounded && j.fuel > .05) j.depleted = false;
+                const canBoost = requested && !j.depleted && j.fuel > 0;
+                const burn = canBoost ? Math.min(dt, j.fuel*JETPACK.fuelSeconds) : 0;
+                if (burn > 0) {
+                    j.fuel = Math.max(0,j.fuel-burn/JETPACK.fuelSeconds);
+                    if (j.fuel <= 1e-8) { j.fuel = 0; j.depleted = true; }
+                }
+                j.boosting = burn > 0;
+                // Acceleration is independent of frame rate; release cuts thrust, not momentum.
+                j.velocity = Math.max(-JETPACK.maxFallSpeed, Math.min(JETPACK.maxRiseSpeed,
+                    j.velocity - JETPACK.gravity*dt + JETPACK.thrust*burn));
+                const proposed = p.y+j.velocity*dt;
+                if (j.velocity <= 0) {
+                    // Swept landing: find the highest surface crossed by the feet.
+                    let floor = 0;
+                    for (const b of this.collisionBoxes) {
+                        if (this.overlapsFootprint(p,b) && b.max.y <= feet+eps) floor = Math.max(floor,b.max.y);
+                    }
+                    if (proposed-this.playerHeight <= floor) {
+                        p.y = floor+this.playerHeight; j.velocity=0; j.grounded=true;
+                        if (!requested) {
+                            j.fuel=Math.min(1,j.fuel+dt/JETPACK.rechargeSeconds);
+                            if (j.fuel>.05) j.depleted=false;
+                        }
+                    } else { p.y=proposed; j.grounded=false; }
+                } else {
+                    let ceiling = this.playerHeight+JETPACK.maxFeetHeight;
+                    for (const b of this.collisionBoxes) {
+                        if (this.overlapsFootprint(p,b) && b.min.y >= p.y+this.headClearance-eps) {
+                            ceiling=Math.min(ceiling,b.min.y-this.headClearance);
+                        }
+                    }
+                    p.y=Math.min(proposed,ceiling);
+                    if (proposed>=ceiling) j.velocity=0;
+                    j.grounded=false;
+                }
+            }
+
+            updateJetpackHUD() {
+                const j = this.jetpack, percent = Math.round(j.fuel*100);
+                const status = percent+'|'+j.boosting+'|'+j.depleted;
+                if (status === this.lastFuelHUD) return;
+                this.lastFuelHUD=status;
+                const hud=document.getElementById('jetpackHUD'), button=document.getElementById('boostButton');
+                document.getElementById('fuelFill').style.width=percent+'%';
+                document.getElementById('fuelText').textContent=percent+'%';
+                hud.setAttribute('aria-valuenow',percent);
+                hud.classList.toggle('boosting',j.boosting);
+                button.classList.toggle('boosting',j.boosting);
+                button.classList.toggle('empty',j.depleted || percent===0);
+            }
+
+            updatePlayer(delta) {
+                const stick = this.mobileControls.moveJoystick;
+                const held = (...codes) => codes.some(code => this.keys.has(code));
+                let right = (stick.active ? stick.x : 0) + Number(held('KeyD','ArrowRight')) - Number(held('KeyA','ArrowLeft'));
+                let forward = (stick.active ? -stick.y : 0) + Number(held('KeyW','ArrowUp')) - Number(held('KeyS','ArrowDown'));
+                const magnitude = Math.max(1,Math.hypot(right,forward));
+                right/=magnitude; forward/=magnitude;
+                const requested=this.boostHeld || held('Space','KeyJ');
+                const sin=Math.sin(this.mouse.x), cos=Math.cos(this.mouse.x);
+                const vx=(right*cos-forward*sin)*this.movement.speed;
+                const vz=(-right*sin-forward*cos)*this.movement.speed;
+                // Fixed-size substeps avoid tunnelling through cover during long frames.
+                let remaining=Math.min(Math.max(delta,0),.1);
+                const next=this.camera.position.clone();
+                while (remaining>1e-8) {
+                    const dt=Math.min(remaining,JETPACK.step);
+                    remaining-=dt;
+                    this.verticalStep(dt,requested);
+                    next.copy(this.camera.position); next.x+=vx*dt;
+                    if (this.checkPlayerCollision(next)) this.camera.position.x=next.x;
+                    next.copy(this.camera.position); next.z+=vz*dt;
+                    if (this.checkPlayerCollision(next)) this.camera.position.z=next.z;
+                }
+                this.updateJetpackHUD();
             }
 
             updateEnemies(delta) {
