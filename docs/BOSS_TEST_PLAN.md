@@ -35,6 +35,16 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Verify cover blocks melee; player spherical shield also protects against melee.
 - Test prolonged return-shot volleys and confirm they end at the configured cap.
 
+## Saber progression and Berserk acceptance checks (v1.7)
+
+- Clear wave 10: dual sabers unlock at wave 11 (or the next Boss Mob encounter). Clear wave 20: staff unlocks at wave 21. Practice wave 20 has dual sabers; wave 30 onward has staff. Cycle the unlocked styles using C / style button.
+- Test both visible blades and the fourth combo's inward scissor strike at close range; a defeated humanoid robot's head should detach and tumble as a mechanical part.
+- Test upgraded guard radius, lower drain, staff spin and protection against enemy attacks.
+- Face a nearby wall with upgraded saber, hold GUARD + BOOST, check controlled climb with collision limits and guard consumption; release to descend.
+- Throw each style with T / THROW; spinning outbound and return legs can damage enemies once each, respect cover, and restore held model on return. Attempt switching weapon, jumping, slashing and power activation while away; all must remain locked. Test obstructed return, death and restart.
+- Deal 399 actual damage then one more: Berserk activates for seven seconds. Confirm red tint, 1.5x outgoing damage, 0.6x incoming damage, 1.35x movement and 0.65x enemy/projectile speed. Test refresh after another 400 HP, carryover, and blocked/overkill damage exclusion.
+- Check all new buttons and the Berserk HUD on physical mobile devices.
+
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
