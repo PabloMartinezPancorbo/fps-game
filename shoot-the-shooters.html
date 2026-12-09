@@ -476,7 +476,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Rifle</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v0.9</span>
+                <span id="buildVersion">v1.0</span>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off">GUARD 100% · DASH READY · TIME READY</div>
                 <div id="jetpackHUD" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>BOOST</span><div class="fuel-track"><div id="fuelFill"></div></div><span id="fuelText">100%</span></div>
@@ -509,7 +509,7 @@
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v0.9 · Saber mastery</span>
+            <span class="build-label">v1.0 · Neon siege</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–4 weapon
             </p>
@@ -571,11 +571,12 @@
         const WEAPONS = Object.freeze({
             pistol: { name:'Pistol', magazine:12, damage:40, interval:320, speed:65, reload:1.2, color:0xffdb80, length:.38 },
             rifle: { name:'Rifle', magazine:30, damage:30, interval:125, speed:90, reload:1.8, color:0xfff18a, length:.68 },
-            blaster: { name:'Heavy Blaster', magazine:6, damage:100, interval:650, speed:55, reload:2.4, color:0x67ddff, length:.55 },
+            blaster: { name:'Heavy Blaster', magazine:6, damage:160, interval:850, speed:48, reload:2.4, color:0x67ddff, length:.72 },
             saber: { name:'Laser Saber', magazine:1, damage:0, interval:450, speed:0, reload:0, color:0x55dfff, length:.95 }
         });
         const WEAPON_KEYS = Object.keys(WEAPONS);
-        const HERO = Object.freeze({guardDrain:.075, reflectionCost:.055, guardRecharge:.40, parryWindow:.35, slashRange:3.6, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:2.5, shieldCooldown:9, pulseRange:7, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
+        const PLASMA=Object.freeze({radius:.18,blastRadius:3.8,splashDamage:95,recoil:.23});
+        const HERO = Object.freeze({guardDrain:.075, reflectionCost:.055, guardRecharge:.40, parryWindow:.35, slashRange:3.6, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:4, shieldCooldown:9, pulseRange:10, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
         const ABILITIES=['TIME','SHIELD','PULSE','HOOK'];
         const SABER_MOVES=['Forward cleave','Reverse slash','Spinning flourish','Lunging thrust'];
         const SABER=Object.freeze({swingTime:.39,guardRadius:2.8,slashRadius:2.35,assistCone:Math.cos(36*Math.PI/180),assistRange:65,reflectSpeed:80});
@@ -637,6 +638,7 @@
                 this.enemies = [];
                 this.bullets = [];
                 this.particles = [];
+                this.effects=[];
                 
                 // Mobile controls
                 this.mobileControls = {
@@ -664,7 +666,7 @@
                 this.onWindowResize();
                 this.renderer.shadowMap.enabled = true;
                 this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-                this.renderer.setClearColor(0x87CEEB);
+                this.renderer.setClearColor(0x080d22);
                 this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 
                 // Setup camera
@@ -708,7 +710,7 @@
                 // Ground
                 const groundGeometry = new THREE.PlaneGeometry(100, 100);
                 const groundMaterial = new THREE.MeshLambertMaterial({ 
-                    color: 0x4a4a4a
+                    color: 0x263447
                 });
                 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
                 ground.rotation.x = -Math.PI / 2;
@@ -718,18 +720,19 @@
                 
                 // Walls
                 this.createWalls();
+                this.createNeonCity();
                 // Subtle floor grid gives the player visible motion cues.
-                const grid = new THREE.GridHelper(100, 50, 0x777777, 0x555555);
+                const grid = new THREE.GridHelper(100, 50, 0x426d98, 0x263c55);
                 grid.position.y = 0.015;
                 this.scene.add(grid);
                 this.solidObjects = this.scene.children.filter(obj => obj.userData.isCover || obj.userData.isWall);
                 this.collisionBoxes = this.solidObjects.map(obj => new THREE.Box3().setFromObject(obj));
                 
                 // Lighting
-                const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
+                const ambientLight = new THREE.AmbientLight(0xa5baff, 0.85);
                 this.scene.add(ambientLight);
                 
-                const directionalLight = new THREE.DirectionalLight(0xffffff, 0.8);
+                const directionalLight = new THREE.DirectionalLight(0x9cc8ff, 1.1);
                 directionalLight.position.set(10, 20, 5);
                 directionalLight.castShadow = true;
                 directionalLight.shadow.camera.left = -50;
@@ -741,11 +744,11 @@
                 this.scene.add(directionalLight);
                 
                 // Fog for atmosphere
-                this.scene.fog = new THREE.Fog(0x87CEEB, 10, 100);
+                this.scene.fog = new THREE.Fog(0x080d22, 38, 155);
             }
             
             createWalls() {
-                const wallMaterial = new THREE.MeshLambertMaterial({ color: 0x8B4513 });
+                const wallMaterial = new THREE.MeshLambertMaterial({ color: 0x28334a });
                 
                 // Outer walls
                 const walls = [
@@ -766,7 +769,7 @@
                 });
                 
                 // Cover objects
-                const coverMaterial = new THREE.MeshLambertMaterial({ color: 0x654321 });
+                const coverMaterial = new THREE.MeshLambertMaterial({ color: 0x47536b });
                 const coverPositions = [
                     [-20, 1.5, -20], [20, 1.5, -20], [-20, 1.5, 20], [20, 1.5, 20],
                     [0, 1.5, 0], [-30, 1.5, 0], [30, 1.5, 0], [0, 1.5, -30], [0, 1.5, 30]
@@ -783,6 +786,67 @@
                 });
             }
             
+            createNeonCity(){
+                // Original space-city skyline, batched window and star geometry for mobile.
+                const dark=new THREE.MeshLambertMaterial({color:0x222d43});
+                const steel=new THREE.MeshLambertMaterial({color:0x35445e});
+                const cyan=new THREE.MeshBasicMaterial({color:0x37c9ff});
+                const pink=new THREE.MeshBasicMaterial({color:0xe65bbf});
+                const amber=new THREE.MeshBasicMaterial({color:0xffb967});
+                const box=(x,y,z,w,h,d,mat,solid=false)=>{
+                    const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),mat);
+                    m.position.set(x,y,z);if(solid){m.userData.isCover=true;m.receiveShadow=true;m.castShadow=true;}
+                    this.scene.add(m);return m;
+                };
+                // Reproducible decorative skyline beyond the playable boundary.
+                let seed=2701;const rnd=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+                const stars=[];
+                for(let i=0;i<650;i++){
+                    const a=rnd()*Math.PI*2,y=.10+rnd()*.89,r=Math.sqrt(1-y*y)*220;
+                    stars.push(Math.cos(a)*r,y*220,Math.sin(a)*r);
+                }
+                const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));
+                this.scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc7dcff,size:.65,sizeAttenuation:false,fog:false})));
+                const moon=new THREE.Mesh(new THREE.SphereGeometry(13,24,16),new THREE.MeshBasicMaterial({color:0x96b7e9,fog:false}));
+                moon.position.set(-105,83,-125);this.scene.add(moon);
+                const ring=new THREE.Mesh(new THREE.RingGeometry(16,23,48),new THREE.MeshBasicMaterial({color:0x7695bf,transparent:true,opacity:.4,side:THREE.DoubleSide,fog:false}));
+                ring.position.copy(moon.position);ring.rotation.set(1.1,.3,.35);this.scene.add(ring);
+                for(let side=0;side<4;side++){
+                    for(let i=0;i<9;i++){
+                        const along=-75+i*18+rnd()*5,outer=64+rnd()*12,h=13+rnd()*40,w=7+rnd()*8;
+                        const x=side<2?along:(side===2?-outer:outer),z=side<2?(side===0?-outer:outer):along;
+                        box(x,h/2,z,w,h,w,dark);
+                        box(x,h+.25,z,w*.82,.5,w*.82,i%3===0?pink:cyan);
+                        box(x,h+2.5,z,.25,5,.25,steel);
+                        // Glowing window rows face the arena.
+                        for(let y=5;y<h-1;y+=5){
+                            if(side<2)box(x,y,z+(side===0?1:-1)*(w/2+.04),w*.66,.55,.08,i%3===0?pink:amber);
+                            else box(x+(side===2?1:-1)*(w/2+.04),y,z,.08,.55,w*.66,i%3===0?pink:cyan);
+                        }
+                    }
+                }
+                // Accessible warehouse: independent walls and roof, never a filled collision box.
+                const warehouse=(x,z,mat)=>{
+                    const w=10,d=9,h=5;
+                    box(x-4.7,h/2,z,.6,h,d,steel,true);box(x+4.7,h/2,z,.6,h,d,steel,true);
+                    box(x,h/2,z-4.2,w,h,.6,dark,true);
+                    box(x-3.5,h/2,z+4.2,3,h,.6,steel,true);box(x+3.5,h/2,z+4.2,3,h,.6,steel,true);
+                    box(x,5.3,z,w,.6,d,dark,true);
+                    box(x,5.66,z+4.3,w,.10,.18,mat);
+                    box(x-4.7,2.2,z+4.53,.24,3.6,.08,mat);box(x+4.7,2.2,z+4.53,.24,3.6,.08,mat);
+                };
+                warehouse(-18,-9,cyan);warehouse(18,9,pink);
+                // Rooftop platforms reachable via boost or grapple.
+                for(const [x,z,h] of [[-13,25,3.5],[13,-25,6.2],[-31,-16,4.6],[31,16,5.8]]){
+                    box(x,h/2,z,6,h,6,steel,true);
+                    box(x,h+.17,z,6.4,.34,6.4,dark,true);
+                    box(x,h+.36,z-2.9,5.8,.08,.16,cyan);box(x,h+.36,z+2.9,5.8,.08,.16,pink);
+                }
+                // Landing pad light strips remain non-solid.
+                for(const x of [-6,6])box(x,.025,12,.14,.05,8,cyan);
+                for(const z of [8,16])box(0,.025,z,12,.05,.14,pink);
+            }
+
             chooseEnemyType(index, wave) {
                 // Introduce all three types predictably, then vary the mix as waves advance.
                 const order = wave === 1 ? ['grunt','scout','grunt','scout','heavy'] :
@@ -1211,7 +1275,18 @@
                 barrel.rotation.x = Math.PI/2;
                 barrel.position.z = -(w.length+.20)/2;
                 model.add(barrel);
-                if (heavy) box(0,.03,-.24,.24,.055,.23,0x47bde8);
+                if(heavy){
+                    box(0,.03,-.24,.24,.055,.23,0x47bde8);
+                    box(0,.015,-.38,.28,.19,.21,0x29384b);
+                    for(const side of [-1,1]){
+                        box(side*.145,.015,-.31,.035,.12,.30,0x56738c);
+                        box(side*.166,.035,-.31,.018,.045,.23,0x5eeaff);
+                    }
+                    for(const z of [-.48,-.60,-.69]){
+                        const ring=new THREE.Mesh(new THREE.TorusGeometry(.082,.017,6,12),new THREE.MeshBasicMaterial({color:0x76efff}));
+                        ring.position.z=z;model.add(ring);
+                    }
+                }
                 this.muzzle = new THREE.Object3D();
                 this.muzzle.position.set(0,0,-w.length);
                 model.add(this.muzzle);
@@ -1283,7 +1358,7 @@
                 this.enemies = [];
                 
                 // Clear existing bullets
-                this.bullets.forEach(bullet => this.scene.remove(bullet));
+                this.bullets.forEach(bullet => this.disposeEffectObject(bullet));
                 this.bullets = [];
                 
                 // Spawn initial enemies
@@ -1318,9 +1393,11 @@
                 // Clear all enemies and bullets
                 this.enemies.forEach(enemy => this.disposeEnemy(enemy));
                 this.enemies = [];
-                this.bullets.forEach(bullet => this.scene.remove(bullet));
+                this.bullets.forEach(bullet => this.disposeEffectObject(bullet));
                 this.bullets = [];
-                this.particles.forEach(particle => this.scene.remove(particle));
+                this.particles.forEach(particle => this.disposeEffectObject(particle));
+                this.effects.forEach(e=>this.disposeEffectObject(e));this.effects=[];
+                if(this.shieldBubble)this.shieldBubble.visible=false;
                 this.particles = [];
                 
                 // Show game over screen
@@ -1390,18 +1467,20 @@
                 // If the camera is pressed against cover, don't allow a barrel to clip through it.
                 const toMuzzle = origin.clone().sub(aim.ray.origin);
                 const muzzleDistance = toMuzzle.length();
-                const obstruction = this.firstShotHit(new THREE.Raycaster(aim.ray.origin, toMuzzle.normalize(), 0, muzzleDistance), false, .045);
+                const heavy=this.weaponKey==='blaster',radius=heavy?PLASMA.radius:.045;
+                const obstruction = this.firstShotHit(new THREE.Raycaster(aim.ray.origin, toMuzzle.normalize(), 0, muzzleDistance), false, radius);
                 if (obstruction || target.clone().sub(origin).dot(aim.ray.direction) <= 0) {
                     this.createParticles((obstruction || targetHit)?.point || origin, 0xffd580, 3);
                     this.recoil = .08; return;
                 }
                 const direction = target.clone().sub(origin).normalize();
-                const bullet = new THREE.Mesh(new THREE.SphereGeometry(.045, 8, 8), new THREE.MeshBasicMaterial({color:w.color}));
+                const bullet=heavy?this.makePlasmaBolt():new THREE.Mesh(new THREE.SphereGeometry(.045,8,8),new THREE.MeshBasicMaterial({color:w.color}));
                 bullet.position.copy(origin);
-                bullet.userData = {velocity:direction.multiplyScalar(w.speed), damage:w.damage, isPlayerBullet:true, radius:.045};
-                this.scene.add(bullet); this.bullets.push(bullet);
-                this.createMuzzleFlash(origin, w.color);
-                this.recoil = this.weaponKey === 'blaster' ? .12 : .07;
+                if(heavy)bullet.lookAt(origin.clone().add(direction));
+                bullet.userData={velocity:direction.multiplyScalar(w.speed),damage:w.damage,isPlayerBullet:true,radius,plasma:heavy};
+                this.scene.add(bullet);this.bullets.push(bullet);
+                if(heavy){this.energyBurst(origin,.65,0x6cecff,.22);this.createParticles(origin,0xa7f7ff,7);this.recoil=PLASMA.recoil;}
+                else{this.createMuzzleFlash(origin,w.color);this.recoil=.07;}
             }
 
             reload() {
@@ -1421,6 +1500,62 @@
                 }, 50);
             }
 
+            makePlasmaBolt(){
+                const core=new THREE.Mesh(new THREE.SphereGeometry(.18,12,8),new THREE.MeshBasicMaterial({color:0xeaffff}));
+                const halo=new THREE.Mesh(new THREE.SphereGeometry(.33,12,8),new THREE.MeshBasicMaterial({color:0x32cbff,transparent:true,opacity:.38,depthWrite:false,blending:THREE.AdditiveBlending}));
+                core.add(halo);
+                const tail=new THREE.Mesh(new THREE.ConeGeometry(.17,1.6,10),new THREE.MeshBasicMaterial({color:0x4cdeff,transparent:true,opacity:.75,depthWrite:false}));
+                tail.rotation.x=-Math.PI/2;tail.position.z=-.8;core.add(tail);
+                return core;
+            }
+            disposeEffectObject(obj){
+                obj.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material)o.material.dispose();});this.scene.remove(obj);
+            }
+            energyBurst(point,radius,color,duration){
+                if(this.effects.length>=36)this.disposeEffectObject(this.effects.shift());
+                const g=new THREE.Group();
+                const shell=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.27,wireframe:true,depthWrite:false}));
+                const ring=new THREE.Mesh(new THREE.TorusGeometry(1,.028,5,36),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.9,depthWrite:false}));
+                ring.rotation.x=Math.PI/2;g.add(shell,ring);g.position.copy(point);g.scale.setScalar(.1);
+                g.userData={radius,duration,age:0};this.scene.add(g);this.effects.push(g);
+            }
+            updateEffects(dt){
+                for(let i=this.effects.length-1;i>=0;i--){
+                    const e=this.effects[i],d=e.userData;d.age+=dt;const t=Math.min(1,d.age/d.duration);
+                    e.scale.setScalar(.1+d.radius*t);
+                    e.children.forEach((o,j)=>o.material.opacity=(1-t)*(j===0?.32:.9));
+                    if(t>=1){this.disposeEffectObject(e);this.effects.splice(i,1);}
+                }
+                if(this.hero.shield>0){
+                    if(!this.shieldBubble){
+                        const g=new THREE.Group(),mat=new THREE.MeshBasicMaterial({color:0x45cfff,transparent:true,opacity:.075,side:THREE.DoubleSide,depthWrite:false});
+                        g.add(new THREE.Mesh(new THREE.SphereGeometry(1.55,24,16),mat));
+                        const lattice=new THREE.Mesh(new THREE.IcosahedronGeometry(1.56,2),new THREE.MeshBasicMaterial({color:0x6ae9ff,transparent:true,opacity:.19,wireframe:true,depthWrite:false}));
+                        g.add(lattice);this.scene.add(g);this.shieldBubble=g;
+                    }
+                    this.shieldBubble.visible=true;this.shieldBubble.position.copy(this.camera.position);
+                    const flash=this.hero.shieldFlash||0;
+                    this.shieldBubble.children[0].material.opacity=.055+flash*.20;
+                    this.shieldBubble.children[1].material.opacity=.13+flash*.40;
+                    this.shieldBubble.rotation.y+=dt*.4;
+                    this.hero.shieldFlash=Math.max(0,flash-dt*5);
+                }else if(this.shieldBubble)this.shieldBubble.visible=false;
+            }
+            plasmaImpact(point,direct){
+                this.energyBurst(point,PLASMA.blastRadius,0x58dfff,.55);
+                this.energyBurst(point,1.4,0xdfffff,.19);
+                this.createParticles(point,0x75e5ff,18);
+                for(const e of this.enemies){
+                    if(e===direct||e.userData.health<=0)continue;
+                    const center=this.enemyAimPoint(e),to=center.clone().sub(point),d=to.length();
+                    if(d>=PLASMA.blastRadius||d<1e-6)continue;
+                    const dir=to.normalize();
+                    // Step just off the impact face so same-side splash can reach targets.
+                    const start=point.clone().addScaledVector(dir,.055);
+                    if(this.firstSolidHit(start,dir,Math.max(0,d-.055),0))continue;
+                    e.userData.health-=Math.round(PLASMA.splashDamage*(1-d/PLASMA.blastRadius));e.userData.hit=1;
+                }
+            }
             createMuzzleFlash(origin, color) {
                 const flash = new THREE.Mesh(new THREE.SphereGeometry(.09, 8, 8), new THREE.MeshBasicMaterial({color}));
                 flash.position.copy(origin);
@@ -1444,7 +1579,7 @@
             }
 
             updateWeapon(delta) {
-                this.recoil = Math.max(0, this.recoil - delta * .65);
+                this.recoil = Math.max(0, this.recoil - delta * (this.weaponKey==='blaster'?.85:.65));
                 const moving = this.mobileControls.moveJoystick.active || this.keys.size > 0;
                 const bob = moving ? Math.sin(performance.now()*.009)*.008 : 0;
                 this.layoutWeapon(bob);
@@ -1452,6 +1587,7 @@
             }
 
             createParticles(position, color, count = 10) {
+                count=Math.min(count,Math.max(0,220-this.particles.length));
                 for (let i = 0; i < count; i++) {
                     const geometry = new THREE.SphereGeometry(0.1, 4, 4);
                     const material = new THREE.MeshBasicMaterial({ color });
@@ -1493,7 +1629,7 @@
                 const h=this.hero,i=h.ability;
                 if(!this.gameState.isPlaying||h.cooldowns[i]>0)return;
                 if(i===0){h.slow=HERO.slowDuration;h.cooldowns[i]=HERO.slowCooldown;}
-                if(i===1){h.shield=HERO.shieldDuration;h.cooldowns[i]=HERO.shieldCooldown;}
+                if(i===1){h.shield=HERO.shieldDuration;h.shieldFlash=1;h.cooldowns[i]=HERO.shieldCooldown;this.energyBurst(this.camera.position,1.55,0x6ae9ff,.25);}
                 if(i===2){this.forcePulse();h.cooldowns[i]=HERO.pulseCooldown;}
                 if(i===3){
                     const ray=this.aimRay();ray.far=HERO.grappleRange;
@@ -1629,7 +1765,7 @@
                 const guard=armed&&this.guardHeld&&h.energy>=HERO.reflectionCost;
                 const slash=armed&&h.slash>.10&&h.energy>=HERO.reflectionCost;
                 if(!guard&&!slash&&h.shield<=0)return null;
-                const origin=this.camera.position,radius=guard?SABER.guardRadius:slash?SABER.slashRadius:1.2;
+                const origin=this.camera.position,radius=guard?SABER.guardRadius:slash?SABER.slashRadius:1.55;
                 // Ray-sphere gives the exit point when already inside; catch that projectile now.
                 const offset=bullet.position.clone().sub(origin),inside=offset.length()<=radius;
                 const p=inside?bullet.position.clone():ray.ray.intersectSphere(new THREE.Sphere(origin,radius),new THREE.Vector3());
@@ -1646,7 +1782,7 @@
                     if(perfect){h.feedback='PERFECT PARRY · '+h.feedback.replace('REFLECTED · ','');}
                     return 'reflected';
                 }
-                if(h.shield>0){this.createParticles(p,0x6cecff,3);return 'absorbed';}
+                if(h.shield>0){h.shieldFlash=1;this.energyBurst(p,.8,0x6cecff,.22);this.createParticles(p,0x6cecff,5);return 'absorbed';}
                 return null;
             }
             steerReflectedBullet(bullet){
@@ -1659,17 +1795,26 @@
                 bullet.userData.velocity.copy(direction.multiplyScalar(SABER.reflectSpeed));
             }
             forcePulse(){
-                const origin=this.camera.position;
+                const origin=this.camera.position.clone();
+                this.energyBurst(origin,HERO.pulseRange,0xa586ff,.48);
+                this.energyBurst(origin,HERO.pulseRange*.65,0x65dfff,.35);
                 for(const e of this.enemies){
                     if(e.userData.health<=0)continue;
-                    const center=e.position.clone().add(new THREE.Vector3(0,1,0)),to=center.clone().sub(origin),dist=to.length();
+                    const center=this.enemyAimPoint(e),to=center.clone().sub(origin),dist=to.length();
                     if(dist>HERO.pulseRange||dist<1e-6||this.firstSolidHit(origin,to.clone().normalize(),dist))continue;
-                    e.userData.hit=1;e.userData.health-=35;
+                    const weight=e.userData.archetype==='heavy'?.55:e.userData.archetype==='scout'?1.3:1;
                     const dx=e.position.x-origin.x,dz=e.position.z-origin.z,n=Math.hypot(dx,dz)||1;
-                    for(let i=0;i<12;i++){const x=e.position.x+dx/n*.2,z=e.position.z+dz/n*.2;if(!this.canEnemyMove(e,x,z))break;e.position.x=x;e.position.z=z;}
-                    this.createParticles(center,0x8ecaff,4);
+                    const force=(3+12*(1-dist/HERO.pulseRange))*weight;
+                    e.userData.hit=1;e.userData.health-=Math.round(25+30*(1-dist/HERO.pulseRange));
+                    e.userData.knockback={x:dx/n*force,z:dz/n*force,time:.65};
+                    this.createParticles(center,0xa586ff,5);
                 }
-                for(const b of this.bullets){if(b.userData.isPlayerBullet)continue;const to=b.position.clone().sub(origin),d=to.length();if(d>HERO.pulseRange||d<1e-6||this.firstSolidHit(origin,to.normalize(),d))continue;this.redirectBullet(b,b.position.clone(),true);}
+                for(const b of this.bullets){
+                    if(b.userData.isPlayerBullet)continue;
+                    const to=b.position.clone().sub(origin),d=to.length();
+                    if(d>HERO.pulseRange||d<1e-6||this.firstSolidHit(origin,to.normalize(),d))continue;
+                    this.redirectBullet(b,b.position.clone(),true);
+                }
             }
 
             resetJetpack() {
@@ -1808,7 +1953,12 @@
                         enemy.rotateY(Math.PI);
                     }
                     let moving=false;
-                    if(distance>3) {
+                    if(d.knockback&&d.knockback.time>0){
+                        const k=d.knockback,x=enemy.position.x+k.x*dt,z=enemy.position.z+k.z*dt;
+                        if(this.canEnemyMove(enemy,x,z)){enemy.position.x=x;enemy.position.z=z;}
+                        else{d.health-=20;d.hit=1;k.time=0;}
+                        k.time-=dt;k.x*=Math.pow(.15,dt);k.z*=Math.pow(.15,dt);
+                    }else if(distance>3) {
                         const step=d.speed*dt;
                         // Prefer the direct path; steer around solid cover rather than walking through it.
                         const headings=[0,d.avoid*Math.PI/3,-d.avoid*Math.PI/3,d.avoid*Math.PI/2,-d.avoid*Math.PI/2];
@@ -1870,7 +2020,7 @@
                         let enemy = hit && !hit.solid && hit.object;
                         while (enemy && enemy.userData.type !== 'enemy') enemy = enemy.parent;
                         this.scene.remove(bullet); this.bullets.splice(i,1);
-                        bullet.geometry.dispose(); bullet.material.dispose();
+                        this.disposeEffectObject(bullet);
                         if (playerHit) {
                             this.takeDamage(bullet.userData.damage);
                             if (!this.gameState.isPlaying) return;
@@ -1882,30 +2032,25 @@
                             clearTimeout(this.hitTimer);
                             this.hitTimer = setTimeout(() => crosshair.classList.remove('hit'), 130);
                         }
-                        this.createParticles(point, 0xffcc88, 4);
+                        if(bullet.userData.plasma)this.plasmaImpact(point,enemy);else this.createParticles(point, 0xffcc88, 4);
                         continue;
                     }
                     bullet.position.add(step);
                     if (Math.abs(bullet.position.x)>55 || Math.abs(bullet.position.z)>55 || bullet.position.y<0 || bullet.position.y>100) {
                         this.scene.remove(bullet); this.bullets.splice(i,1);
-                        bullet.geometry.dispose(); bullet.material.dispose();
+                        this.disposeEffectObject(bullet);
                     }
                 }
             }
 
             updateParticles(delta) {
-                this.particles.forEach((particle, index) => {
-                    particle.userData.velocity.y -= 10 * delta; // Gravity
-                    particle.position.add(particle.userData.velocity.clone().multiplyScalar(delta));
-                    particle.userData.lifetime -= delta;
-                    
-                    if (particle.userData.lifetime <= 0 || particle.position.y < 0) {
-                        this.scene.remove(particle);
-                        this.particles.splice(index, 1);
-                    }
-                });
+                for(let i=this.particles.length-1;i>=0;i--){
+                    const p=this.particles[i];p.userData.velocity.y-=10*delta;
+                    p.position.add(p.userData.velocity.clone().multiplyScalar(delta));p.userData.lifetime-=delta;
+                    if(p.userData.lifetime<=0||p.position.y<0){this.disposeEffectObject(p);this.particles.splice(i,1);}
+                }
             }
-            
+
             takeDamage(damage) {
                 if (!this.gameState.isPlaying) return;
                 
@@ -2016,6 +2161,7 @@
                     this.updateEnemies(dt*hostileScale);
                     this.updateBullets(dt);
                     this.updateParticles(dt);
+                    this.updateEffects(dt);
                 }
                 
                 this.camera.layers.set(0);
