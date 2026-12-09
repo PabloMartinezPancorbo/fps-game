@@ -74,6 +74,15 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Watch surviving escorts drop weapons, raise arms and flee; no further attacks or reinforcements, no need to kill them. Verify automatic progression after their retreat.
 - Test quitting during cinematic, new game restart, boss practice completion, Boss Mob next encounter and wave 50 victory.
 
+## Force mastery acceptance checks (v2.1)
+
+- Charge Berserk three times (1,200 actual HP damage total); ULT becomes usable during Berserk. Activate with X or ULT. Verify charge carryover, consumption, and no charge spent on shielded nearby Aegis.
+- Saber within six units of visible boss: swipe five distinct markers during five seconds, check duplicate hits do not count, partial damage and exact 50% max-HP perfect finisher. Test each boss, particularly head-only serpent, resize, touch and keyboard.
+- Ranged or distant saber ultimate: verify four seconds of frozen enemies and hostile projectiles, continued player actions, no enemy parries, distinct weapon bonuses, intact cover and Aegis immunity, and normal time restored.
+- Aim GRAB at small, heavy and boss robots: compare lift, hold duration, throw distance and damage. Check shield immunity, serpent ground-only movement, cover, cooldown, manual/automatic throw and no lingering held units after death/restart.
+- Verify strengthened Force Push, wall collision damage and smaller displacement for large robots.
+- Test on a real mobile device; the mock suite does not validate WebGL rendering, touch gesture quality, performance or balance.
+
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
