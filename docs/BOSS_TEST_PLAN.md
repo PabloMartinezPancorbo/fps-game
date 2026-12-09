@@ -5,7 +5,7 @@ Use the hosted game and select **Boss Mob → Wave N only (practice)**. Each enc
 | Encounter | Verify |
 |---|---|
 | Wave 10 — Titan Mecha | Large armoured body, visible cannon, aim at current player location across the entire arena with line of sight, plasma impact, shockwave telegraph, multiple hits required. |
-| Wave 20 — Serpent Colossus | Distinct head plus 13 segments, movement chain follows head, rapid pursuit, frequent 22-unit/s dash, visible opening and snapping jaw with metallic teeth, 32 HP Normal bite damage only on closure within range, dodge/shield counterplay, body collision hurts player, gunfire and reflected projectile impacts on body do not lower HP; head impacts do. Test melee, force and splash only when head is in their effective range. |
+| Wave 20 — Serpent Colossus | Distinct head plus 13 segments, movement chain follows head, rapid pursuit, 1.2-second 15-unit/s charge followed by 10 seconds of slower 3.2-unit/s pursuit, visible opening and snapping jaw with metallic teeth, 32 HP Normal bite damage only on closure within range, dodge/shield counterplay, body collision hurts player, gunfire and reflected projectile impacts on body do not lower HP; head impacts do. Test melee, force and splash only when head is in their effective range. |
 | Wave 30 — Aegis Warden | Vulnerable for 5 seconds, shielded for 3.2 seconds, visible sphere and HUD state, no damage from bullets, saber, reflected projectiles, splash, force or knockback impacts while shielded; damage resumes when vulnerable. |
 | Wave 40 — Sith Reaper | Two visible red sabers, melee windup and dual animation, high jumps and dashes, force charge then push, no push through cover or active player shield. |
 | Wave 50 — Omega Godframe | Four separate weapon arms, cannon projectiles, independent rapid machine-gun and plasma fire even during other actions, saber attack, visible tether on wall and player, wall traversal/hang, player pull, shield and dash counterplay, collision-safe movement, faster attack cadence under 35% HP. |
@@ -13,7 +13,7 @@ Use the hosted game and select **Boss Mob → Wave N only (practice)**. Each enc
 ## Cross-cutting tests
 
 - Boss projectile aim: stand still, confirm projectile aims at current position. Move after firing, confirm it can miss. Test from opposite ends of the arena and behind solid cover. Boss ranged fire has no artificial distance limit.
-- Campaign and Boss Mob: each boss wave has escorts (3–7). Kill escorts while the boss survives: each respawns after about 2.5 seconds and replacement kills award no points. Kill the boss: pending respawns cancel immediately; existing escorts still need to be cleared.
+- Campaign and Boss Mob: each boss wave has escorts (3–7). Kill escorts while the boss survives: each respawns after about 2.5 seconds and replacement kills award no points. Kill the boss: pending respawns cancel immediately; existing escorts surrender and flee automatically.
 - Boss Mob: clear all five encounters in order; verify recovery between fights and victory after wave 50. No sixth stage.
 - Practice: test all five from the start menu, verify score records unchanged.
 - Verify player can switch weapons, boost, guard, dash and use powers during all fights.
@@ -63,6 +63,16 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Test every boss outside the central arena, including the serpent's body movement and Omega's grapple onto nearby solid structures.
 - Verify projectile travel beyond the old map boundaries and boss targeting across the enlarged area.
 - Profile mobile frame rate and visual readability; confirm minimap does not overlap controls or vital HUD elements.
+
+## Evolving campaign and boss defeat (v2.0)
+
+- Enter each boss practice encounter: verify its distinct themed district, buildings, ground, lighting and fog. Explore surrounding city and check collision/navigation in new structures.
+- Clear chapter transitions and confirm themed geometry is replaced, player relocates safely, and regular waves subtly change atmosphere.
+- Observe the serpent charging for 1.2 seconds, then moving slowly for approximately 10 seconds. Test the timing without Berserk or bullet time, which slow enemies.
+- Check Normal Sith/Omega health (3,000/3,500), slower chase and attack cycles, longer saber windup and weaker force effects.
+- Defeat each boss: camera focuses on mechanical shutdown for 2.8 seconds, combat pauses, projectiles disappear, player position remains intact, and the boss is scored once.
+- Watch surviving escorts drop weapons, raise arms and flee; no further attacks or reinforcements, no need to kill them. Verify automatic progression after their retreat.
+- Test quitting during cinematic, new game restart, boss practice completion, Boss Mob next encounter and wave 50 victory.
 
 ## Automated logic smoke checks
 
