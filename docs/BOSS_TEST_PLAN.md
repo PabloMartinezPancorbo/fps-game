@@ -124,3 +124,14 @@ Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses 
 - Upload `serpent-skin.png` at repository root; reload after GitHub Pages deployment. The generated artwork must wrap around the actual meshes, with no blank surface or hard UV seam. Inspect front, side and underside, as well as the animated jaw. Confirm the red portions glow and the bump map provides subtle surface detail.
 - Check the elevated head and curved neck during recovery, lower head during charge and bite, head-only damage and death animation. Verify the existing 1.2-second charge/10-second recovery and bite range remain unchanged.
 - Test all other bosses, player weapon overlay, fog, shadows, plasma, HUD and camera transitions under ACES/sRGB lighting. Monitor mobile FPS, visual clarity and pixel ratio adaptation. Mock tests do not execute WebGL.
+
+
+## Signature boss encounters (v2.9)
+
+- Check the top-centred boss name, HP, damage trail, phase bands, shield colour and attack warning in portrait and landscape; make sure controls, minimap and other HUD elements are unobscured. Check damage updates during stasis and hide on death cinematic.
+- Titan: receive direct plasma, nearby splash and shockwave hits, verify red vignette, darker blurred view, 55% horizontal mobility and recovery after 1–3 seconds. Block attacks and confirm no concussion. Repeated hits must not stack duration.
+- Serpent: dodge green spit or use cover, shield or saber. On a hit, count exactly ten one-HP ticks in ten active gameplay seconds, verify reapplication refresh, no upfront damage, poison HUD and cleanup on restart.
+- Aegis: observe one-second warning, three-second rolling sphere with shield off, contact attack, projectile damage during the roll, collision with buildings and restoration to humanoid rig. Verify death during rolling and no hidden humanoid ray hits during the roll.
+- Reaper: wait 120 active gameplay seconds, verify one translucent clone with weaker attacks and independent health; check 30-second timeout, early kill, no duplicate boss bar/score/respawn and immediate cleanup on boss victory.
+- Omega: leave the fixed orbital warning zone before impact; compare remaining inside, overhead cover and shield. Check slow time and stasis.
+- Annihilator: observe warning and nine-shot fan alongside normal barrage; verify cover and projectile limits. Profile mobile performance.
