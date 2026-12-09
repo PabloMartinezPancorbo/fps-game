@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.4
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.5
 
 ## Game modes
 
@@ -205,3 +205,8 @@ Independent attack clocks on Normal: rapid shots every 0.19 seconds; plasma ever
 - The existing 35% eligible conventional-projectile reflection quota applies when the Reaper is armed.
 
 The regression suite includes 179 assertions. Real-device visual, difficulty and frame-rate tests remain outstanding.
+
+
+## v2.5 — Original-quality menu artwork
+
+Uses the uploaded 941 × 1672 PNG (2,623,091 bytes) directly as the portrait title-screen background, with no additional image compression or downsampling. The legacy AVIF remains a fallback. Gameplay script is unchanged.
