@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.0
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.1
 
 ## Game modes
 
@@ -150,6 +150,27 @@ Every boss defeat runs an in-engine 2.8-second focused camera sequence with dist
 - Sith Reaper: 3,000 HP on Normal, pursuit speed 4.6, slower dash/jump cadence, longer saber attack windup and force push cooldown.
 - Omega: 3,500 HP on Normal, pursuit speed 5.2, slower independent firing clocks, weaker/shorter pull and longer attack intervals.
 - Both late bosses deal 20% less base damage. Boss melee attacks and parries have longer recovery opportunities.
+
+- v2.1: Berserk-powered weapon ultimates, timed boss weak-point challenges, four-second stasis, stronger force push, and mass-scaled grab/throw.
+
+## Force mastery (v2.1)
+
+Every 400 actual HP damage charges Berserk as before. Every three threshold activations (including timer refreshes) earn one ultimate; press ULT or X during Berserk to spend three charges. Charges carry between Boss Mob fights. No charge is spent if a nearby Aegis boss is shielded.
+
+With a saber and a visible boss within six units, the ultimate freezes combat and opens a five-second swipe challenge with five projected mechanical weak points. Swipe over them or press keys 1–5. Each unique hit removes 10% of maximum boss HP, up to 50%, without the Berserk multiplier. Serpent targets are restricted to its head. Aegis shield immunity remains intact. The original player camera/position is preserved.
+
+Otherwise the ultimate freezes enemies and hostile projectiles for four seconds while the player can move, shoot and switch weapons. Enemy parries stop during stasis; cover and boss-specific shield/head rules remain. The activating weapon receives its distinct bonus on top of its existing arsenal tier and Berserk.
+
+| Weapon | Ultimate | Extra multiplier during stasis |
+|---|---|---|
+| Pistol | Precision Stasis | 2x damage; 0.70x firing interval |
+| Machine Gun | Hyper Volley | 1.25x damage; 0.40x firing interval |
+| Heavy Blaster | Plasma Nova | 1.5x damage; 0.72x interval; 1.6x effect scale |
+| Laser Cannon | Laser Overdrive | 1.75x damage; 0.60x interval; 1.35x effect scale |
+| Energy Grenades | Gravity Bomb | 1.4x damage; 0.65x interval; 1.75x effect scale |
+| Saber (distant target) | Saber Stasis | 0.65x attack interval |
+
+Cycle powers to GRAB, aim at a visible robot within 18 units and press USE/Q to suspend it. Aim and press THROW/Q again, or wait for automatic release (up to 2.5 seconds). Cooldown is six seconds. Lift, hold duration, throw speed and damage scale with robot volume and boss resistance; collision with solid geometry deals additional damage. Shielded Aegis cannot be grabbed. Serpent cannot be lifted. Force Push is also substantially stronger, using the same mass-based resistance.
 
 ## Current limitations
 
