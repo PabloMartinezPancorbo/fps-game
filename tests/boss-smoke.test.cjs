@@ -14,6 +14,8 @@ class V {
  addScaledVector(v,t){return this.set(this.x+v.x*t,this.y+v.y*t,this.z+v.z*t)}
  length(){return Math.hypot(this.x,this.y,this.z)}
  normalize(){const n=this.length()||1;return this.set(this.x/n,this.y/n,this.z/n)}
+ multiplyScalar(n){return this.set(this.x*n,this.y*n,this.z*n)}
+ dot(v){return this.x*v.x+this.y*v.y+this.z*v.z}
  distanceTo(v){return this.clone().sub(v).length()}
 }
 const {FPSGame,BOSS_NAMES}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES};')({addEventListener(){}},{},{Vector3:V});
@@ -50,4 +52,27 @@ g.updateSerpentBite(e,.15);assert.equal(e.userData.biteState,'snapping');g.updat
 g.updateSerpentBite(e,.1);assert.equal(g.damage,32);
 e.userData.biteState='idle';g.hero.shield=1;g.updateSerpentBite(e,.29);g.updateSerpentBite(e,.17);assert.equal(g.damage,32);
 g.hero.shield=0;e.userData.biteState='idle';g.camera.position.z=10;g.updateSerpentBite(e,.4);assert.equal(e.userData.biteState,'idle');
-console.log('All boss smoke assertions passed.');
+// Shared saber combat: ordinary duelists, Sith Reaper, Omega.
+Object.assign(g,{weaponKey:'saber',guardHeld:false,hero:{energy:1,shield:0,slash:0},createParticles(){},recoil:0,damage:0});
+g.camera.position.set(0,1.13,0);
+function duelist(tier=0){return {position:new V(0,0,-2),userData:{spec:{tier,boss:tier>0,height:1,armored:tier>0},loadout:tier===5?'blaster':'saber',health:1000,damage:20,parryCd:0,saberGuard:0,saberRecovery:0,saberStagger:0,saberParries:0,saberWindup:0,saberSwing:0,saberCombo:-1,meleeClock:1}}}
+function shot(plasma=false){return {position:new V(0,1.13,-2),userData:{velocity:new V(0,0,-40),isPlayerBullet:true,damage:30,originalDamage:30,plasma},material:{color:{setHex(){}}}}}
+for(const tier of [0,4,5]){
+ let enemy=duelist(tier),b=shot();
+ assert.equal(g.enemyParry(enemy,b,b.position.clone()),'reflected');assert(!b.userData.isPlayerBullet&&b.userData.velocity.z>0);
+ enemy=duelist(tier);b=shot(true);
+ assert.equal(g.enemyParry(enemy,b,b.position.clone()),'destroyed');assert(b.userData.isPlayerBullet);
+}
+let enemy=duelist(4),b=shot();b.userData.instantKill=true;
+assert.equal(g.enemyParry(enemy,b,b.position.clone()),'reflected');assert(!b.userData.instantKill);
+enemy=duelist(5);b=shot();b.userData.returns=6;
+assert.equal(g.enemyParry(enemy,b,b.position.clone()),'destroyed');
+enemy=duelist();g.guardHeld=true;g.updateSaberMelee(enemy,.01,3);g.updateSaberMelee(enemy,.4,3);
+assert.equal(g.damage,0);assert.equal(g.hero.feedback,'SABER CLASH!');assert(g.hero.energy<1);
+enemy=duelist();g.guardHeld=false;g.updateSaberMelee(enemy,.01,3);g.updateSaberMelee(enemy,.4,3);assert.equal(g.damage,20);
+enemy=duelist(5);g.hero.slash=.7;g.updateSaberMelee(enemy,.01,6);g.updateSaberMelee(enemy,.3,6);assert.equal(g.damage,20);
+enemy=duelist();g.hero.slash=0;assert.equal(g.resolvePlayerSaber(enemy,g.camera.position,g.enemyAimPoint(enemy)),false);
+assert.equal(enemy.userData.health,1000);enemy.userData.saberRecovery=.5;
+assert(g.resolvePlayerSaber(enemy,g.camera.position,g.enemyAimPoint(enemy)));assert.equal(enemy.userData.health,0);
+assert(script.includes("if(parry==='destroyed'){this.bullets.splice(i,1);this.disposeEffectObject(bullet);continue;}"));
+console.log('All boss and saber duel smoke assertions passed.');
