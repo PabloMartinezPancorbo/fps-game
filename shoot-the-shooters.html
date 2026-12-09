@@ -287,6 +287,42 @@
             transform: scale(0.92);
         }
         
+        #lookZone {
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 50%;
+            height: 100%;
+            pointer-events: auto;
+            touch-action: none;
+        }
+        #lookZone span {
+            position: absolute;
+            bottom: max(32px, env(safe-area-inset-bottom));
+            right: 20px;
+            color: rgba(255, 255, 255, .65);
+            font-size: 12px;
+            pointer-events: none;
+        }
+        .joystick-container, .action-button {
+            touch-action: none;
+            z-index: 1;
+        }
+        .joystick-container.left {
+            bottom: max(24px, env(safe-area-inset-bottom));
+            left: max(24px, env(safe-area-inset-left));
+        }
+        .shoot-button {
+            bottom: max(64px, env(safe-area-inset-bottom));
+            right: max(24px, env(safe-area-inset-right));
+        }
+        .reload-button { bottom: 160px; }
+        @media (max-height: 420px) {
+            #startScreen h1 { font-size: 30px; margin-bottom: 8px; }
+            #startButton { margin-top: 12px; }
+            .joystick-container.left { bottom: 16px; }
+            .reload-button { bottom: 144px; }
+        }
         /* Hide mobile controls on desktop */
         @media (hover: hover) and (pointer: fine) {
             .mobile-controls {
@@ -332,7 +368,7 @@
             <p>Survive waves of enemies in the arena!</p>
             <button id="startButton" type="button">START GAME</button>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
-                Mobile: Use Touch Controls
+                Mobile: left stick to move · swipe right side to aim<br>Desktop: WASD / arrows · mouse to aim · click / Space to fire · R to reload
             </p>
         </div>
         
@@ -352,11 +388,7 @@
                 </div>
             </div>
             
-            <div class="joystick-container right" id="lookJoystick">
-                <div class="joystick-base">
-                    <div class="joystick-knob" id="lookKnob"></div>
-                </div>
-            </div>
+            <div id="lookZone" aria-label="Swipe to look around"><span>SWIPE TO LOOK</span></div>
             
             <div class="action-button shoot-button" id="shootButton">FIRE</div>
             <div class="action-button reload-button" id="reloadButton">R</div>
@@ -413,8 +445,8 @@
                 this.mouse = {
                     x: 0,
                     y: 0,
-                    sensitivity: 0.001,
-                    mobileSensitivity: 0.02
+                    sensitivity: 0.002,
+                    mobileSensitivity: 0.004
                 };
                 
                 this.enemies = [];
@@ -424,8 +456,7 @@
                 // Mobile controls
                 this.mobileControls = {
                     moveJoystick: { active: false, x: 0, y: 0 },
-                    lookJoystick: { active: false, x: 0, y: 0 },
-                    isMobile: true // Force mobile mode
+                    resetPointers: []
                 };
                 
                 // Player collision
@@ -448,7 +479,7 @@
                 this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
                 
                 // Setup camera
-                this.camera.position.set(0, this.playerHeight, 0);
+                this.camera.position.set(0, this.playerHeight, 8);
                 
                 // Create world
                 this.createWorld();
@@ -486,6 +517,13 @@
                 
                 // Walls
                 this.createWalls();
+                // Subtle floor grid gives the player visible motion cues.
+                const grid = new THREE.GridHelper(100, 50, 0x777777, 0x555555);
+                grid.position.y = 0.015;
+                this.scene.add(grid);
+                this.collisionBoxes = this.scene.children
+                    .filter(obj => obj.userData.isCover || obj.userData.isWall)
+                    .map(obj => new THREE.Box3().setFromObject(obj));
                 
                 // Lighting
                 const ambientLight = new THREE.AmbientLight(0x404040, 0.5);
@@ -651,155 +689,162 @@
                 this.updateEnemyCount();
             }
             
+            applyLook(dx, dy, sensitivity) {
+                if (!this.gameState.isPlaying) return;
+                this.mouse.x = (this.mouse.x - dx * sensitivity) % (Math.PI * 2);
+                const limit = Math.PI / 2 - 0.015;
+                this.mouse.y = Math.max(-limit, Math.min(limit, this.mouse.y - dy * sensitivity));
+                this.camera.rotation.set(this.mouse.y, this.mouse.x, 0, 'YXZ');
+            }
+
+            resetInput() {
+                this.keys.clear();
+                this.mobileControls.moveJoystick = { active: false, x: 0, y: 0 };
+                for (const reset of this.mobileControls.resetPointers) reset();
+            }
+
             setupControls() {
-                // Keyboard controls for desktop testing
-                document.addEventListener('keydown', (e) => {
+                this.keys = new Set();
+                const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
+                document.addEventListener('keydown', e => {
                     if (!this.gameState.isPlaying) return;
-                    
-                    switch(e.code) {
-                        case 'KeyW': case 'ArrowUp': this.movement.forward = true; break;
-                        case 'KeyS': case 'ArrowDown': this.movement.backward = true; break;
-                        case 'KeyA': case 'ArrowLeft': this.movement.left = true; break;
-                        case 'KeyD': case 'ArrowRight': this.movement.right = true; break;
-                        case 'KeyR': this.reload(); break;
-                        case 'Space': this.shoot(); break;
+                    if (movementKeys.has(e.code)) {
+                        e.preventDefault();
+                        this.keys.add(e.code);
+                    } else if (e.code === 'Space' || e.code === 'KeyR') {
+                        e.preventDefault();
+                        if (!e.repeat) e.code === 'Space' ? this.shoot() : this.reload();
                     }
                 });
-                
-                document.addEventListener('keyup', (e) => {
-                    switch(e.code) {
-                        case 'KeyW': case 'ArrowUp': this.movement.forward = false; break;
-                        case 'KeyS': case 'ArrowDown': this.movement.backward = false; break;
-                        case 'KeyA': case 'ArrowLeft': this.movement.left = false; break;
-                        case 'KeyD': case 'ArrowRight': this.movement.right = false; break;
+                document.addEventListener('keyup', e => this.keys.delete(e.code));
+                window.addEventListener('blur', () => this.resetInput());
+                document.addEventListener('visibilitychange', () => {
+                    if (document.hidden) this.resetInput();
+                });
+
+                // Mouse aiming uses pointer lock when available; dragging works without it.
+                let drag = null;
+                let dragged = false;
+                const stopDrag = () => {
+                    const id = drag && drag.id;
+                    drag = null;
+                    if (id != null && this.canvas.hasPointerCapture(id)) this.canvas.releasePointerCapture(id);
+                };
+                this.mobileControls.resetPointers.push(stopDrag);
+                this.canvas.addEventListener('pointerdown', e => {
+                    if (!this.gameState.isPlaying || e.pointerType !== 'mouse' || e.button !== 0) return;
+                    if (document.pointerLockElement === this.canvas) { this.shoot(); return; }
+                    drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
+                    dragged = false;
+                    this.canvas.setPointerCapture(e.pointerId);
+                });
+                document.addEventListener('mousemove', e => {
+                    if (document.pointerLockElement === this.canvas) {
+                        this.applyLook(e.movementX, e.movementY, this.mouse.sensitivity);
                     }
                 });
-            }
-            
-            setupJoystick(containerId, knobId, onMove, onEnd) {
-                const container = document.getElementById(containerId);
-                const knob = document.getElementById(knobId);
-                let active = false;
-                let centerX = 0, centerY = 0;
-                
-                const getTouch = (e) => {
-                    if (e.touches && e.touches.length > 0) {
-                        return e.touches[0];
-                    } else if (e.changedTouches && e.changedTouches.length > 0) {
-                        return e.changedTouches[0];
-                    }
-                    return e;
-                };
-                
-                const handleStart = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    
-                    const rect = container.getBoundingClientRect();
-                    centerX = rect.left + rect.width / 2;
-                    centerY = rect.top + rect.height / 2;
-                    
-                    active = true;
-                    handleMove(e);
-                };
-                
-                const handleMove = (e) => {
-                    if (!active) return;
-                    e.preventDefault();
-                    
-                    const touch = getTouch(e);
-                    const dx = touch.clientX - centerX;
-                    const dy = touch.clientY - centerY;
-                    
-                    const distance = Math.sqrt(dx * dx + dy * dy);
-                    const maxDistance = 40;
-                    
-                    let normalizedX = dx / maxDistance;
-                    let normalizedY = dy / maxDistance;
-                    
-                    if (distance > maxDistance) {
-                        normalizedX = (dx / distance) * 1;
-                        normalizedY = (dy / distance) * 1;
-                    }
-                    
-                    const knobX = normalizedX * maxDistance;
-                    const knobY = normalizedY * maxDistance;
-                    
-                    knob.style.transform = `translate(calc(-50% + ${knobX}px), calc(-50% + ${knobY}px))`;
-                    
-                    onMove(normalizedX, normalizedY);
-                };
-                
-                const handleEnd = (e) => {
-                    if (!active) return;
-                    e.preventDefault();
-                    
-                    active = false;
-                    knob.style.transform = 'translate(-50%, -50%)';
-                    onEnd();
-                };
-                
-                // Touch events
-                container.addEventListener('touchstart', handleStart, { passive: false });
-                window.addEventListener('touchmove', handleMove, { passive: false });
-                window.addEventListener('touchend', handleEnd, { passive: false });
-                window.addEventListener('touchcancel', handleEnd, { passive: false });
-                
-                // Mouse events for testing
-                container.addEventListener('mousedown', handleStart);
-                window.addEventListener('mousemove', handleMove);
-                window.addEventListener('mouseup', handleEnd);
-            }
-            
-            setupMobileControls() {
-                debug('Setting up mobile controls');
-                
-                // Movement joystick
-                this.setupJoystick('moveJoystick', 'moveKnob', (x, y) => {
-                    this.mobileControls.moveJoystick = { active: true, x, y };
-                    debug(`Move: ${x.toFixed(2)}, ${y.toFixed(2)}`);
-                }, () => {
-                    this.mobileControls.moveJoystick = { active: false, x: 0, y: 0 };
+                this.canvas.addEventListener('pointermove', e => {
+                    if (!drag || drag.id !== e.pointerId || document.pointerLockElement === this.canvas) return;
+                    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+                    if (dx || dy) dragged = true;
+                    this.applyLook(dx, dy, this.mouse.sensitivity);
+                    drag.x = e.clientX; drag.y = e.clientY;
                 });
-                
-                // Look joystick
-                this.setupJoystick('lookJoystick', 'lookKnob', (x, y) => {
-                    this.mobileControls.lookJoystick = { active: true, x, y };
-                }, () => {
-                    this.mobileControls.lookJoystick = { active: false, x: 0, y: 0 };
-                });
-                
-                // Shoot button
-                const shootButton = document.getElementById('shootButton');
-                const shootHandler = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    debug('Fire button pressed!');
-                    if (this.gameState.isPlaying) {
+                this.canvas.addEventListener('pointerup', e => {
+                    if (!drag || drag.id !== e.pointerId) return;
+                    stopDrag();
+                    if (!dragged && this.gameState.isPlaying) {
                         this.shoot();
+                        try {
+                            const result = this.canvas.requestPointerLock?.();
+                            if (result && result.catch) result.catch(() => {});
+                        } catch (_) { /* Drag aiming remains available. */ }
                     }
-                };
-                
-                shootButton.addEventListener('touchstart', shootHandler, { passive: false });
-                shootButton.addEventListener('mousedown', shootHandler);
-                shootButton.addEventListener('click', shootHandler);
-                
-                // Reload button
-                const reloadButton = document.getElementById('reloadButton');
-                const reloadHandler = (e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    debug('Reload button pressed!');
-                    if (this.gameState.isPlaying) {
-                        this.reload();
-                    }
-                };
-                
-                reloadButton.addEventListener('touchstart', reloadHandler, { passive: false });
-                reloadButton.addEventListener('mousedown', reloadHandler);
-                reloadButton.addEventListener('click', reloadHandler);
+                });
+                this.canvas.addEventListener('pointercancel', stopDrag);
+                this.canvas.addEventListener('lostpointercapture', stopDrag);
+                document.addEventListener('pointerlockchange', () => {
+                    if (document.pointerLockElement !== this.canvas) this.resetInput();
+                    else stopDrag();
+                });
             }
-            
+
+            setupMobileControls() {
+                const stick = document.getElementById('moveJoystick');
+                const knob = document.getElementById('moveKnob');
+                let moveId = null, originX = 0, originY = 0;
+                const move = e => {
+                    if (e.pointerId !== moveId) return;
+                    e.preventDefault();
+                    const dx = e.clientX - originX, dy = e.clientY - originY;
+                    const distance = Math.hypot(dx, dy);
+                    const radius = 40, deadzone = 5;
+                    const magnitude = Math.max(0, Math.min(1, (distance - deadzone) / (radius - deadzone)));
+                    const x = distance ? dx / distance * magnitude : 0;
+                    const y = distance ? dy / distance * magnitude : 0;
+                    this.mobileControls.moveJoystick = { active: true, x, y };
+                    const offset = Math.min(distance, radius);
+                    const kx = distance ? dx / distance * offset : 0;
+                    const ky = distance ? dy / distance * offset : 0;
+                    knob.style.transform = 'translate(calc(-50% + ' + kx + 'px), calc(-50% + ' + ky + 'px))';
+                };
+                const endMove = e => {
+                    if (e && e.pointerId !== moveId) return;
+                    const id = moveId;
+                    moveId = null;
+                    this.mobileControls.moveJoystick = { active: false, x: 0, y: 0 };
+                    knob.style.transform = 'translate(-50%, -50%)';
+                    if (id !== null && stick.hasPointerCapture(id)) stick.releasePointerCapture(id);
+                };
+                stick.addEventListener('pointerdown', e => {
+                    if (!this.gameState.isPlaying || moveId !== null || e.button !== 0) return;
+                    e.preventDefault();
+                    moveId = e.pointerId;
+                    const rect = stick.getBoundingClientRect();
+                    originX = rect.left + rect.width / 2;
+                    originY = rect.top + rect.height / 2;
+                    stick.setPointerCapture(moveId);
+                    move(e);
+                });
+                stick.addEventListener('pointermove', move);
+                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) stick.addEventListener(type, endMove);
+                this.mobileControls.resetPointers.push(endMove);
+
+                // Independent right-side touch: relative swipe, not continuous rotation.
+                const look = document.getElementById('lookZone');
+                let lookId = null, lastX = 0, lastY = 0;
+                const endLook = e => {
+                    if (e && e.pointerId !== lookId) return;
+                    const id = lookId;
+                    lookId = null;
+                    if (id !== null && look.hasPointerCapture(id)) look.releasePointerCapture(id);
+                };
+                look.addEventListener('pointerdown', e => {
+                    if (!this.gameState.isPlaying || lookId !== null || e.button !== 0) return;
+                    e.preventDefault();
+                    lookId = e.pointerId;
+                    lastX = e.clientX; lastY = e.clientY;
+                    look.setPointerCapture(lookId);
+                });
+                look.addEventListener('pointermove', e => {
+                    if (e.pointerId !== lookId) return;
+                    e.preventDefault();
+                    this.applyLook(e.clientX - lastX, e.clientY - lastY, this.mouse.mobileSensitivity);
+                    lastX = e.clientX; lastY = e.clientY;
+                });
+                for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) look.addEventListener(type, endLook);
+                this.mobileControls.resetPointers.push(endLook);
+
+                for (const [id, action] of [['shootButton', () => this.shoot()], ['reloadButton', () => this.reload()]]) {
+                    document.getElementById(id).addEventListener('pointerdown', e => {
+                        if (!this.gameState.isPlaying || e.button !== 0) return;
+                        e.preventDefault();
+                        e.stopPropagation();
+                        action();
+                    });
+                }
+            }
+
             startGame() {
                 debug('Starting game...');
                 document.getElementById('startScreen').style.display = 'none';
@@ -812,12 +857,14 @@
                 this.gameState.wave = 1;
                 this.gameState.isReloading = false;
                 
-                // Reset mouse position
+                // Reset all inputs and camera orientation on every new game.
+                this.resetInput();
                 this.mouse.x = 0;
                 this.mouse.y = 0;
+                this.camera.rotation.set(0, 0, 0, 'YXZ');
                 
                 // Reset camera position to spawn point
-                this.camera.position.set(0, this.playerHeight, 0);
+                this.camera.position.set(0, this.playerHeight, 8);
                 
                 // Clear existing enemies
                 this.enemies.forEach(enemy => this.scene.remove(enemy));
@@ -846,6 +893,8 @@
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
+                this.resetInput();
+                if (document.pointerLockElement === this.canvas) document.exitPointerLock();
                 
                 // Stop all intervals
                 if (this.reloadInterval) {
@@ -958,84 +1007,38 @@
             }
             
             updatePlayer(delta) {
-                const moveSpeed = this.movement.speed * delta;
-                
-                // Handle movement
-                let moveX = 0, moveZ = 0;
-                
-                // Mobile controls - use joystick input directly
-                if (this.mobileControls.moveJoystick.active) {
-                    moveX = this.mobileControls.moveJoystick.x * moveSpeed;
-                    moveZ = -this.mobileControls.moveJoystick.y * moveSpeed;
-                }
-                
-                if (this.mobileControls.lookJoystick.active) {
-                    // Inverted controls - move right to look right, left to look left
-                    this.mouse.x += this.mobileControls.lookJoystick.x * this.mouse.mobileSensitivity;
-                    // Down on joystick = look down (positive y)
-                    this.mouse.y += this.mobileControls.lookJoystick.y * this.mouse.mobileSensitivity;
-                    this.mouse.y = Math.max(-Math.PI/2, Math.min(Math.PI/2, this.mouse.y));
-                }
-                
-                // Apply rotation
-                this.camera.rotation.order = 'YXZ';
-                this.camera.rotation.y = this.mouse.x;
-                this.camera.rotation.x = this.mouse.y;
-                
-                // Calculate movement direction based on camera orientation
-                const forward = new THREE.Vector3(0, 0, -1);
-                const right = new THREE.Vector3(1, 0, 0);
-                
-                // Apply camera Y rotation only for movement
-                const yQuaternion = new THREE.Quaternion();
-                yQuaternion.setFromAxisAngle(new THREE.Vector3(0, 1, 0), this.mouse.x);
-                
-                forward.applyQuaternion(yQuaternion);
-                right.applyQuaternion(yQuaternion);
-                
-                // New position calculation
-                const newPosition = new THREE.Vector3();
-                newPosition.copy(this.camera.position);
-                newPosition.add(forward.multiplyScalar(moveZ));
-                newPosition.add(right.multiplyScalar(moveX));
-                
-                // Keep player on ground level
-                newPosition.y = this.playerHeight;
-                
-                // Check collision and update position
-                if (this.checkPlayerCollision(newPosition)) {
-                    this.camera.position.copy(newPosition);
-                    
-                    // Debug movement
-                    if (Math.abs(moveX) > 0.01 || Math.abs(moveZ) > 0.01) {
-                        debug(`Moving! Speed: ${moveSpeed.toFixed(2)}`);
-                    }
-                }
+                // Movement is horizontal and relative to yaw, independent of pitch.
+                const stick = this.mobileControls.moveJoystick;
+                const held = (...codes) => codes.some(code => this.keys.has(code));
+                let right = (stick.active ? stick.x : 0) + Number(held('KeyD', 'ArrowRight')) - Number(held('KeyA', 'ArrowLeft'));
+                let forward = (stick.active ? -stick.y : 0) + Number(held('KeyW', 'ArrowUp')) - Number(held('KeyS', 'ArrowDown'));
+                const magnitude = Math.max(1, Math.hypot(right, forward));
+                right /= magnitude;
+                forward /= magnitude;
+                if (!right && !forward) return;
+                const speed = this.movement.speed * Math.min(delta, 0.05);
+                const sin = Math.sin(this.mouse.x), cos = Math.cos(this.mouse.x);
+                const dx = (right * cos - forward * sin) * speed;
+                const dz = (-right * sin - forward * cos) * speed;
+
+                // Resolve each axis separately so diagonal movement slides along walls.
+                const next = this.camera.position.clone();
+                next.x += dx;
+                if (this.checkPlayerCollision(next)) this.camera.position.x = next.x;
+                next.copy(this.camera.position);
+                next.z += dz;
+                if (this.checkPlayerCollision(next)) this.camera.position.z = next.z;
             }
-            
+
             checkPlayerCollision(position) {
-                // Check boundaries
-                if (Math.abs(position.x) > 48 || Math.abs(position.z) > 48) {
-                    return false;
+                const r = this.playerRadius;
+                if (Math.abs(position.x) > 49 - r || Math.abs(position.z) > 49 - r) return false;
+                // Camera is at eye height; the collision box extends from floor to head.
+                for (const box of this.collisionBoxes) {
+                    if (position.x + r > box.min.x && position.x - r < box.max.x &&
+                        position.z + r > box.min.z && position.z - r < box.max.z &&
+                        box.max.y > 0 && box.min.y < this.playerHeight) return false;
                 }
-                
-                // Check collision with cover objects
-                const objects = this.scene.children.filter(child => 
-                    child.userData.isCover || child.userData.isWall
-                );
-                
-                for (let obj of objects) {
-                    const box = new THREE.Box3().setFromObject(obj);
-                    const playerBox = new THREE.Box3().setFromCenterAndSize(
-                        position,
-                        new THREE.Vector3(this.playerRadius * 2, this.playerHeight, this.playerRadius * 2)
-                    );
-                    
-                    if (box.intersectsBox(playerBox)) {
-                        return false;
-                    }
-                }
-                
                 return true;
             }
 
@@ -1293,22 +1296,6 @@
             }
         });
         
-        // Prevent scrolling on mobile
-        document.addEventListener('touchmove', (e) => {
-            if (e.target.closest('.mobile-controls')) {
-                e.preventDefault();
-            }
-        }, { passive: false });
-        
-        // Prevent double-tap zoom
-        let lastTouchEnd = 0;
-        document.addEventListener('touchend', (e) => {
-            const now = Date.now();
-            if (now - lastTouchEnd <= 300) {
-                e.preventDefault();
-            }
-            lastTouchEnd = now;
-        }, false);
     </script>
 </body>
 </html>
