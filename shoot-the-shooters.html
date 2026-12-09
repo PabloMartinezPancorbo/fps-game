@@ -426,6 +426,7 @@
         @media (max-height: 420px) {
             #boostButton { bottom: max(218px, calc(env(safe-area-inset-bottom) + 208px)); }
         }
+        #weakPointCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:120;pointer-events:auto;background:rgba(9,12,25,.13);} #weakPointCanvas[hidden]{display:none;} #ultimateButton:not(:disabled){border-color:#ffb058;color:#ffe4b6;box-shadow:0 0 10px #ff753b;} #gameContainer.ultimate-active #crosshair{filter:drop-shadow(0 0 8px #bda4ff);} #ultimateLabel{display:block;color:#ffd29b;font-size:10px;}
         #chapterName{display:block;color:#ffce86;padding:2px 1px 4px;font-size:8px;} #bossCinematic{position:absolute;inset:0;pointer-events:none;z-index:100;box-shadow:inset 0 36px #080b12,inset 0 -42px #080b12;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px;color:#ffe1a6;font-size:clamp(13px,3.5vw,26px);font-weight:bold;letter-spacing:2px;text-shadow:0 2px 6px #000;} #bossCinematic[hidden]{display:none;} 
         #mapPanel{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:104px;pointer-events:none;background:rgba(10,20,35,.78);border:1px solid #527b9a;border-radius:7px;overflow:hidden;text-align:center;color:#bde9ff;font-size:8px;font-weight:bold;} #cityMap{display:block;width:100%;height:auto;} #districtName{display:block;padding:4px 2px;} @media(max-width:380px){#mapPanel{width:82px;}} @media(max-height:420px){#mapPanel{width:80px;}} 
         #heroHUD { position:absolute; top:calc(100% + 40px); left:0; padding:5px 8px; color:#c9f6ff; background:rgba(0,0,0,.65); border:1px solid #4f8495; border-radius:8px; font-size:10px; pointer-events:none; }
@@ -474,7 +475,7 @@
         <canvas id="gameCanvas"></canvas>
         
         <div id="ui">
-            <div id="crosshair"></div><div id="bossCinematic" hidden></div><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span><span id="chapterName">NEON METROPOLIS</span></div>
+            <div id="crosshair"></div><div id="bossCinematic" hidden></div><canvas id="weakPointCanvas" hidden aria-label="Timed robot weak point challenge"></canvas><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span><span id="chapterName">NEON METROPOLIS</span></div>
             <div id="stats">
                 <div class="stat-item health">❤️ <span id="health">100</span></div>
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
@@ -482,10 +483,10 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.0</span>
+                <span id="buildVersion">v2.1</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
-                <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span></div>
+                <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
                 <div id="jetpackHUD" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>BOOST</span><div class="fuel-track"><div id="fuelFill"></div></div><span id="fuelText">100%</span></div>
             </div>
         </div>
@@ -534,7 +535,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v2.0 · Boss campaign</span>
+            <span class="build-label">v2.1 · Force mastery</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw saber · C saber style
             </p>
@@ -569,7 +570,7 @@
             <div class="action-button reload-button" id="reloadButton">R</div>
             <div class="action-button" id="weaponButton">WEAPON</div>
             <div class="action-button" id="boostButton" aria-label="Hold to fly with jetpack">BOOST ↑</div>
-            <div class="hero-controls"><button id="dashButton" type="button">DASH</button><button id="abilityMode" type="button" aria-label="Cycle special ability">TIME ↻</button><button id="abilityButton" type="button">USE</button><button id="saberModeButton" type="button" hidden>SINGLE</button><button id="throwButton" type="button" hidden>THROW</button></div>
+            <div class="hero-controls"><button id="dashButton" type="button">DASH</button><button id="abilityMode" type="button" aria-label="Cycle special ability">TIME ↻</button><button id="abilityButton" type="button">USE</button><button id="saberModeButton" type="button" hidden>SINGLE</button><button id="throwButton" type="button" hidden>THROW</button><button id="ultimateButton" type="button" disabled>ULT 0/3</button></div>
         </div>
         
         <div id="debugConsole"></div>
@@ -605,7 +606,10 @@
         const ARSENAL=Object.freeze({tierWaves:10,damageStep:.22,rateStep:.09,speedStep:.06,radiusStep:.11});
         const PLASMA=Object.freeze({radius:.18,blastRadius:3.8,splashDamage:95,recoil:.23});
         const HERO = Object.freeze({guardDrain:.075, reflectionCost:.055, guardRecharge:.40, parryWindow:.35, slashRange:3.6, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:4, shieldCooldown:9, pulseRange:10, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
-        const ABILITIES=['TIME','SHIELD','PULSE','HOOK'];
+        const ABILITIES=['TIME','SHIELD','PULSE','HOOK','GRAB'];
+        const ULTIMATE=Object.freeze({charges:3,freeze:4,challenge:5,range:6,points:5,maxDamage:.50});
+        const FORCE_GRAB=Object.freeze({range:18,hold:2.5,cooldown:6,throwSpeed:26});
+        const TECHNIQUES={pistol:'PRECISION STASIS',rifle:'HYPER VOLLEY',blaster:'PLASMA NOVA',cannon:'LASER OVERDRIVE',grenade:'GRAVITY BOMB',saber:'SABER STASIS'};
         const RAGE=Object.freeze({threshold:400,duration:7,damage:1.5,defense:.6,speed:1.35,hostile:.65});
         const SABER_UPGRADE=Object.freeze({dualGuard:3.7,staffGuard:3.4,throwSpeed:30,returnSpeed:37,throwRange:24,throwDamage:180,climbSpeed:5.2});
         const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.23,maxReturns:6,returnSpeed:42,clashDuration:.22});
@@ -1502,7 +1506,7 @@
             }
             resolvePlayerSaber(enemy,origin,center){
                 const d=enemy.userData;
-                if(this.hasSaber(enemy)&&d.saberRecovery<=0&&(d.saberGuard>0||d.saberWindup>0||d.saberSwing>.1||d.parryCd<=0)){
+                if(!(this.hero?.ultimateFreeze>0)&&this.hasSaber(enemy)&&d.saberRecovery<=0&&(d.saberGuard>0||d.saberWindup>0||d.saberSwing>.1||d.parryCd<=0)){
                     d.parryCd=d.spec.boss?.32:.48;d.saberParries++;
                     if(d.saberParries>=(d.spec.boss?4:2)){d.saberParries=0;d.saberRecovery=d.spec.boss?.50:.65;}
                     this.duelClash(enemy,origin.clone().addScaledVector(center.clone().sub(origin),.55));
@@ -1578,7 +1582,8 @@
                 }
                 const lunging=d.snakeDashTime>0;
                 const speed=lunging?BOSS_COMBAT.snakeDashSpeed:BOSS_COMBAT.snakeSpeed;
-                if(distance>1.7){
+                if(d.knockback&&d.knockback.time>0){const k=d.knockback,x=p.x+k.x*dt,z=p.z+k.z*dt;if(this.canEnemyMove(enemy,x,z,0)){p.x=x;p.z=z;}else{k.time=0;this.damageEnemy(enemy,Math.round(30*(k.strength||1)),false,'head');}k.time-=dt;k.x*=Math.pow(.32,dt);k.z*=Math.pow(.32,dt);}
+                else if(distance>1.7){
                     for(const a of [0,.65,-.65,1.3,-1.3,1.57,-1.57]){
                         const x=p.x+(dir.x*Math.cos(a)-dir.z*Math.sin(a))*speed*dt;
                         const z=p.z+(dir.x*Math.sin(a)+dir.z*Math.cos(a))*speed*dt;
@@ -1737,7 +1742,7 @@
             }
 
             applyLook(dx, dy, sensitivity) {
-                if (!this.gameState.isPlaying||this.cinematic) return;
+                if (!this.gameState.isPlaying||this.cinematic||this.hero.challenge) return;
                 this.mouse.x = (this.mouse.x - dx * sensitivity) % (Math.PI * 2);
                 const limit = Math.PI / 2 - 0.015;
                 this.mouse.y = Math.max(-limit, Math.min(limit, this.mouse.y - dy * sensitivity));
@@ -1755,9 +1760,16 @@
 
             setupControls() {
                 this.keys = new Set();
+                const challengeCanvas=document.getElementById('weakPointCanvas');let last=null,pointer=null;
+                const point=e=>{const r=challengeCanvas.getBoundingClientRect();return {x:(e.clientX-r.left)*challengeCanvas.width/r.width,y:(e.clientY-r.top)*challengeCanvas.height/r.height};};
+                challengeCanvas.addEventListener('pointerdown',e=>{if(!this.hero.challenge)return;e.preventDefault();pointer=e.pointerId;challengeCanvas.setPointerCapture(pointer);last=point(e);this.swipeWeakPoints(last,last);});
+                challengeCanvas.addEventListener('pointermove',e=>{if(pointer!==e.pointerId||!last||!this.hero.challenge)return;e.preventDefault();const p=point(e);this.swipeWeakPoints(last,p);last=p;});
+                for(const type of ['pointerup','pointercancel','lostpointercapture'])challengeCanvas.addEventListener(type,e=>{if(pointer===e.pointerId){pointer=null;last=null;}});
                 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
                 document.addEventListener('keydown', e => {
                     if (!this.gameState.isPlaying) return;
+                    if(this.hero.challenge){if(/^Digit[1-5]$/.test(e.code)&&!e.repeat){e.preventDefault();this.hitWeakPoint(Number(e.code.slice(-1))-1);}return;}
+                    if(e.code==='KeyX'){e.preventDefault();if(!e.repeat)this.activateUltimate();return;}
                     if (movementKeys.has(e.code)) {
                         e.preventDefault();
                         this.keys.add(e.code);
@@ -1946,7 +1958,7 @@
                 this.mobileControls.resetPointers.push(stopGuard);
                 for (const [id, action] of [
                     ['dashButton', () => this.startDash()], ['abilityMode', () => this.cycleAbility()], ['abilityButton', () => this.useAbility()],
-                    ['saberModeButton',()=>this.cycleSaberMode()],['throwButton',()=>this.throwSaber()],
+                    ['saberModeButton',()=>this.cycleSaberMode()],['throwButton',()=>this.throwSaber()],['ultimateButton',()=>this.activateUltimate()],
                     ['weaponButton', () => {const keys=this.availableWeapons();this.switchWeapon(keys[(keys.indexOf(this.weaponKey)+1)%keys.length]);}]
                 ]) {
                     document.getElementById(id).addEventListener('pointerdown', e => {
@@ -1995,8 +2007,9 @@
             arsenalTier(wave=this.gameState?.wave||1){return Math.max(0,Math.min(4,Math.floor((wave-1)/ARSENAL.tierWaves)));}
             availableWeapons(wave=this.gameState.wave){return WEAPON_KEYS.filter(k=>wave>=(WEAPONS[k].unlock||1));}
             weaponStats(key,wave=this.gameState.wave){
-                const w=WEAPONS[key],t=this.arsenalTier(wave);
-                return {...w,damage:Math.round(w.damage*(1+ARSENAL.damageStep*t)),interval:Math.round(w.interval*(1-ARSENAL.rateStep*t)),speed:w.speed*(1+ARSENAL.speedStep*t),reload:w.reload*(1-.06*t),effect:1+ARSENAL.radiusStep*t};
+                const w=WEAPONS[key],t=this.arsenalTier(wave),ult=this.hero?.ultimateFreeze>0&&this.hero.ultimateWeapon===key;
+                const bonus=ult?({pistol:[2,.70,1],rifle:[1.25,.40,1],blaster:[1.5,.72,1.6],cannon:[1.75,.60,1.35],grenade:[1.4,.65,1.75],saber:[1,.65,1]}[key]):[1,1,1];
+                return {...w,damage:Math.round(w.damage*(1+ARSENAL.damageStep*t)*bonus[0]),interval:Math.round(w.interval*(1-ARSENAL.rateStep*t)*bonus[1]),speed:w.speed*(1+ARSENAL.speedStep*t),reload:w.reload*(1-.06*t),effect:(1+ARSENAL.radiusStep*t)*bonus[2]};
             }
             saberGuardRadius(mode=this.saberMode||'single'){
                 return (mode==='dual'?SABER_UPGRADE.dualGuard:mode==='staff'?SABER_UPGRADE.staffGuard:SABER.guardRadius)*(1+.045*this.arsenalTier());
@@ -2087,7 +2100,7 @@
             }
 
             switchWeapon(key) {
-                if(this.hero?.thrown||this.cinematic)return;
+                if(this.hero?.thrown||this.cinematic||this.hero?.challenge)return;
                 if (!this.gameState.isPlaying || !this.availableWeapons().includes(key) || key === this.weaponKey) return;
                 this.weaponAmmo[this.weaponKey] = this.gameState.ammo;
                 this.cancelReload();
@@ -2271,7 +2284,7 @@
             }
 
             shoot() {
-                if(this.cinematic)return;
+                if(this.cinematic||this.hero.challenge)return;
                 if(this.weaponKey==='saber'){this.saberSlash();return;}
                 const w = this.weaponStats(this.weaponKey), now = performance.now();
                 if (!this.gameState.isPlaying || this.gameState.ammo <= 0 || this.gameState.isReloading || now < this.nextShotAt) return;
@@ -2475,13 +2488,15 @@
             
             resetHero() {
                 if(this.hero?.thrown)this.finishSaberThrow();
-                this.guardHeld=false;this.hero={rage:0,berserk:0,thrown:null,climbing:false,energy:1,guardAge:0,slash:0,combo:-1,comboClock:0,saberClock:0,reflectFlash:0,feedback:'',feedbackTime:0,reflections:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0],grapple:null,grappleTime:0};
+                if(this.hero?.challenge){document.getElementById('weakPointCanvas').hidden=true;}
+                if(this.hero?.forceGrab)this.hero.forceGrab.enemy.userData.forceHeld=false;
+                this.guardHeld=false;this.hero={rage:0,berserk:0,berserkCount:0,ultimateFreeze:0,ultimateWeapon:null,challenge:null,forceGrab:null,thrown:null,climbing:false,energy:1,guardAge:0,slash:0,combo:-1,comboClock:0,saberClock:0,reflectFlash:0,feedback:'',feedbackTime:0,reflections:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0,0],grapple:null,grappleTime:0};
                 this.heroHUDCache='';
             }
             beginGuard(){if(this.gameState.isPlaying&&!this.cinematic&&this.weaponKey==='saber'&&!this.guardHeld&&!this.hero.thrown){this.guardHeld=true;this.hero.guardAge=0;}}
             cycleAbility(){if(!this.gameState.isPlaying)return;this.hero.ability=(this.hero.ability+1)%ABILITIES.length;this.updateHeroHUD();}
             startDash(){
-                if(!this.gameState.isPlaying||this.hero.dashCd>0||this.hero.thrown||this.cinematic)return;
+                if(!this.gameState.isPlaying||this.hero.dashCd>0||this.hero.thrown||this.cinematic||this.hero.challenge)return;
                 const stick=this.mobileControls.moveJoystick, has=k=>this.keys.has(k);
                 let x=(stick.active?stick.x:0)+Number(has('KeyD')||has('ArrowRight'))-Number(has('KeyA')||has('ArrowLeft'));
                 let z=(stick.active?-stick.y:0)+Number(has('KeyW')||has('ArrowUp'))-Number(has('KeyS')||has('ArrowDown'));
@@ -2492,7 +2507,10 @@
             }
             useAbility(){
                 const h=this.hero,i=h.ability;
-                if(!this.gameState.isPlaying||h.cooldowns[i]>0||h.thrown||this.cinematic)return;
+                if(!this.gameState.isPlaying||h.thrown||this.cinematic||h.challenge)return;
+                if(i===4&&h.forceGrab){this.releaseForceGrab();this.updateHeroHUD();return;}
+                if(h.cooldowns[i]>0)return;
+                if(i===4){this.beginForceGrab();this.updateHeroHUD();return;}
                 if(i===0){h.slow=HERO.slowDuration;h.cooldowns[i]=HERO.slowCooldown;}
                 if(i===1){h.shield=HERO.shieldDuration;h.shieldFlash=1;h.cooldowns[i]=HERO.shieldCooldown;this.energyBurst(this.camera.position,1.55,0x6ae9ff,.25);}
                 if(i===2){this.forcePulse();h.cooldowns[i]=HERO.pulseCooldown;}
@@ -2511,7 +2529,7 @@
                 const h=this.hero;
                 for(const k of ['dash','dashCd','slow','shield','grappleTime'])h[k]=Math.max(0,h[k]-dt);
                 h.cooldowns=h.cooldowns.map(t=>Math.max(0,t-dt));h.slash=Math.max(0,h.slash-dt/SABER.swingTime);
-                h.berserk=Math.max(0,h.berserk-dt);this.updateSaberThrow(dt);
+                h.berserk=Math.max(0,h.berserk-dt);h.ultimateFreeze=Math.max(0,(h.ultimateFreeze||0)-dt);this.updateSaberThrow(dt);this.updateForceGrab(dt);
                 h.saberClock+=dt;h.comboClock=Math.max(0,h.comboClock-dt);h.reflectFlash=Math.max(0,h.reflectFlash-dt);h.feedbackTime=Math.max(0,h.feedbackTime-dt);
                 if(h.grappleTime===0)h.grapple=null;
                 if(this.guardHeld&&this.weaponKey==='saber'){h.guardAge+=dt;h.energy=Math.max(0,h.energy-dt*HERO.guardDrain*((this.saberMode||'single')==='single'?1:.65));}else h.energy=Math.min(1,h.energy+dt*HERO.guardRecharge);
@@ -2521,7 +2539,8 @@
                 const h=this.hero,i=h.ability,cd=t=>t>0?Math.ceil(t)+'s':'READY';
                 const str='GUARD '+Math.round(h.energy*100)+'% · DASH '+cd(h.dashCd)+' · '+ABILITIES[i]+' '+cd(h.cooldowns[i]);
                 const mode=this.saberMode||'single',rage=Math.floor(h.rage||0),active=h.berserk>0;
-                const cache=mode+'|'+rage+'|'+Math.ceil(h.berserk)+'|'+!!h.thrown+'|'+h.climbing+'|'+this.weaponKey+'|'+str+'|'+(h.slow>0)+'|'+(h.shield>0)+'|'+this.guardHeld+'|'+(h.reflectFlash>0)+'|'+(h.feedbackTime>0?h.feedback:'');
+                const ultCount=h.berserkCount||0,ready=ultCount>=ULTIMATE.charges&&active&&!h.thrown&&!h.challenge&&!h.ultimateFreeze&&!this.cinematic;
+                const cache=ultCount+'|'+Math.ceil(h.ultimateFreeze||0)+'|'+!!h.forceGrab+'|'+ready+'|'+mode+'|'+rage+'|'+Math.ceil(h.berserk)+'|'+!!h.thrown+'|'+h.climbing+'|'+this.weaponKey+'|'+str+'|'+(h.slow>0)+'|'+(h.shield>0)+'|'+this.guardHeld+'|'+(h.reflectFlash>0)+'|'+(h.feedbackTime>0?h.feedback:'');
                 if(cache===this.heroHUDCache)return;this.heroHUDCache=cache;
                 const hud=document.getElementById('heroHUD');document.getElementById('heroStatus').textContent=str+(h.climbing?' · CLIMBING':h.thrown?' · SABER AWAY':'');hud.classList.toggle('active',h.slow>0||h.shield>0||active);
                 document.getElementById('rageFill').style.width=(active?100*h.berserk/RAGE.duration:100*rage/RAGE.threshold)+'%';
@@ -2530,8 +2549,11 @@
                 const modeButton=document.getElementById('saberModeButton'),throwButton=document.getElementById('throwButton');
                 modeButton.hidden=this.weaponKey!=='saber'||this.saberStyles().length<2;modeButton.textContent=mode.toUpperCase()+' ↻';modeButton.disabled=!!h.thrown;
                 throwButton.hidden=this.weaponKey!=='saber';throwButton.textContent=h.thrown?'RETURNING':'THROW';throwButton.disabled=!!h.thrown;
+                const ult=document.getElementById('ultimateButton');ult.disabled=!ready;ult.textContent=ready?'ULT READY':'ULT '+Math.min(3,ultCount)+'/3';
+                document.getElementById('ultimateLabel').textContent=h.ultimateFreeze>0?TECHNIQUES[h.ultimateWeapon]+' '+Math.ceil(h.ultimateFreeze)+'s':ultCount>=3?'ULT READY DURING BERSERK':'ULT '+ultCount+'/3';
+                document.getElementById('gameContainer').classList.toggle('ultimate-active',h.ultimateFreeze>0||!!h.challenge);
                 document.getElementById('abilityMode').textContent=ABILITIES[i]+' ↻';
-                document.getElementById('abilityButton').textContent=h.cooldowns[i]>0?cd(h.cooldowns[i]):'USE';
+                document.getElementById('abilityButton').textContent=i===4&&h.forceGrab?'THROW':h.cooldowns[i]>0?cd(h.cooldowns[i]):'USE';
                 document.getElementById('dashButton').textContent=h.dashCd>0?cd(h.dashCd):'DASH';
                 const c=document.getElementById('gameContainer');c.classList.toggle('time-active',h.slow>0);c.classList.toggle('shield-active',h.shield>0);c.classList.toggle('guard-active',this.guardHeld&&h.energy>=HERO.reflectionCost);
                 c.classList.toggle('reflect-flash',h.reflectFlash>0);
@@ -2540,10 +2562,134 @@
             chargeRage(actual){
                 if(!this.hero||actual<=0)return;
                 const h=this.hero;h.rage=(h.rage||0)+actual;
-                if(h.rage>=RAGE.threshold){h.rage%=RAGE.threshold;h.berserk=RAGE.duration;h.feedback='BERSERK!';h.feedbackTime=1.3;}
+                if(h.rage>=RAGE.threshold){const n=Math.floor(h.rage/RAGE.threshold);h.rage%=RAGE.threshold;h.berserk=RAGE.duration;h.berserkCount=(h.berserkCount||0)+n;h.feedback=h.berserkCount>=3?'BERSERK · ULT READY!':'BERSERK!';h.feedbackTime=1.3;}
+            }
+            activateUltimate(){
+                const h=this.hero;
+                if(!this.gameState.isPlaying||this.cinematic||h.thrown||h.challenge||h.ultimateFreeze>0||h.berserk<=0||(h.berserkCount||0)<ULTIMATE.charges)return false;
+                const boss=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health>0);
+                if(this.weaponKey==='saber'&&boss){
+                    const center=this.enemyAimPoint(boss),to=center.clone().sub(this.camera.position),dist=to.length();
+                    if(dist<=ULTIMATE.range&&dist>.01&&!this.firstSolidHit(this.camera.position,to.normalize(),dist,.02)){
+                        if(boss.userData.shieldUp){h.feedback='WAIT FOR SHIELD TO DROP';h.feedbackTime=1.2;return false;}
+                        h.berserkCount-=ULTIMATE.charges;this.beginWeakPointChallenge(boss);return true;
+                    }
+                }
+                h.berserkCount-=ULTIMATE.charges;h.ultimateFreeze=ULTIMATE.freeze;h.ultimateWeapon=this.weaponKey;
+                h.feedback=TECHNIQUES[this.weaponKey];h.feedbackTime=ULTIMATE.freeze;
+                this.cancelReload();this.gameState.ammo=this.gameState.maxAmmo;this.weaponAmmo[this.weaponKey]=this.gameState.ammo;this.nextShotAt=0;
+                this.energyBurst(this.camera.position,4,0xc1a6ff,.5);this.updateUI();this.updateHeroHUD();return true;
+            }
+            beginWeakPointChallenge(boss){
+                const h=this.hero,d=boss.userData,center=this.enemyAimPoint(boss);
+                this.resetInput();if(document.pointerLockElement===this.canvas)document.exitPointerLock();
+                const camera=new THREE.PerspectiveCamera(55,this.camera.aspect,.1,1000);
+                const dir=this.camera.position.clone().sub(center);dir.y=0;if(dir.length()<.1)dir.set(0,0,1);dir.normalize();
+                const offset=dir.clone().multiplyScalar(d.serpent?5:Math.max(6,d.spec.height*3.4));offset.y=d.serpent?.7:d.spec.height*.35;
+                const distance=offset.length(),obstruction=this.firstSolidHit(center,offset.clone().normalize(),distance,.1);
+                if(obstruction)offset.multiplyScalar(Math.max(.35,(obstruction.distance-.25)/distance));
+                camera.position.copy(center).add(offset);camera.lookAt(center);camera.updateMatrixWorld(true);
+                h.challenge={boss,camera,remaining:ULTIMATE.challenge,points:[],hits:0,trail:[]};
+                const cv=document.getElementById('weakPointCanvas');cv.hidden=false;
+                this.renderWeakPoints();this.updateHeroHUD();
+            }
+            weakPointPositions(challenge){
+                const d=challenge.boss.userData,cam=challenge.camera,c=this.enemyAimPoint(challenge.boss),cv=document.getElementById('weakPointCanvas');
+                const right=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion),up=new THREE.Vector3(0,1,0);
+                // Serpent targets all sit around its vulnerable head, not its body.
+                const w=d.serpent?.7:d.spec.width*.39,v=d.serpent?.45:d.spec.height*.57;
+                return [[0,1],[-1,.28],[1,.28],[-.65,-.65],[.65,-.65]].map(([x,y])=>{
+                    const p=c.clone().addScaledVector(right,x*w).addScaledVector(up,y*v).project(cam);
+                    return {x:Math.max(36,Math.min(cv.width-36,(p.x*.5+.5)*cv.width)),y:Math.max(66,Math.min(cv.height-40,(-p.y*.5+.5)*cv.height))};
+                });
+            }
+            renderWeakPoints(){
+                const q=this.hero.challenge;if(!q)return;
+                const cv=document.getElementById('weakPointCanvas'),r=cv.getBoundingClientRect();
+                const w=Math.max(1,Math.round(r.width)),h=Math.max(1,Math.round(r.height));
+                if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h;}
+                const coords=this.weakPointPositions(q);
+                if(!q.points.length)q.points=coords.map(p=>({...p,hit:false}));else coords.forEach((p,i)=>Object.assign(q.points[i],p));
+                const ctx=cv.getContext('2d');ctx.clearRect(0,0,w,h);
+                ctx.fillStyle='rgba(7,12,24,.72)';ctx.fillRect(0,0,w,57);ctx.textAlign='center';ctx.font='bold 16px sans-serif';ctx.fillStyle='#fff0c0';
+                ctx.fillText('SLICE THE ROBOT WEAK POINTS',w/2,21);
+                ctx.font='13px sans-serif';ctx.fillText(q.hits+'/'+ULTIMATE.points+' · '+q.remaining.toFixed(1)+'s',w/2,40);
+                ctx.fillStyle='#ffb653';ctx.fillRect(0,52,w*q.remaining/ULTIMATE.challenge,4);
+                q.points.forEach((p,i)=>{ctx.beginPath();ctx.arc(p.x,p.y,22,0,Math.PI*2);ctx.fillStyle=p.hit?'rgba(77,240,174,.25)':'rgba(255,77,102,.25)';ctx.fill();ctx.strokeStyle=p.hit?'#65ffb2':'#ffcf69';ctx.lineWidth=3;ctx.stroke();ctx.fillStyle='#fff';ctx.font='bold 15px sans-serif';ctx.fillText(p.hit?'✓':String(i+1),p.x,p.y+5);});
+                if(q.trail.length>1){ctx.strokeStyle='#bffaff';ctx.lineWidth=5;ctx.lineCap='round';ctx.shadowColor='#65dfff';ctx.shadowBlur=12;ctx.beginPath();q.trail.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();ctx.shadowBlur=0;}
+            }
+            swipeWeakPoints(a,b){
+                const q=this.hero.challenge;if(!q)return;
+                q.trail.push(a,b);if(q.trail.length>12)q.trail.splice(0,q.trail.length-12);
+                const dx=b.x-a.x,dy=b.y-a.y,n=dx*dx+dy*dy;
+                for(let i=0;i<q.points.length;i++){
+                    const p=q.points[i];if(p.hit)continue;
+                    const t=n?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/n)):0;
+                    if(Math.hypot(a.x+dx*t-p.x,a.y+dy*t-p.y)<=24){this.hitWeakPoint(i);if(!this.hero.challenge)break;}
+                }
+            }
+            hitWeakPoint(index){
+                const q=this.hero.challenge;if(!q||q.remaining<=0||!q.points[index]||q.points[index].hit)return;
+                q.points[index].hit=true;q.hits++;
+                if(q.hits===ULTIMATE.points)this.finishWeakPointChallenge();
+            }
+            finishWeakPointChallenge(){
+                const h=this.hero,q=h.challenge;if(!q)return;
+                h.challenge=null;document.getElementById('weakPointCanvas').hidden=true;
+                const d=q.boss.userData,fraction=ULTIMATE.maxDamage*q.hits/ULTIMATE.points;
+                // The finisher removes exactly the earned fraction of max HP; Berserk does not multiply this percentage.
+                if(d.health>0&&fraction>0){
+                    this.damageEnemy(q.boss,d.maxHealth*fraction/(h.berserk>0?RAGE.damage:1),false,d.serpent?'head':null);
+                    this.energyBurst(this.enemyAimPoint(q.boss),3.8,0xffd479,.6);
+                }
+                h.feedback=q.hits===ULTIMATE.points?'PERFECT FINISHER · 50% MAX HP':q.hits+'/'+ULTIMATE.points+' WEAK POINTS';h.feedbackTime=2;
+                this.resetInput();this.updateHeroHUD();
+            }
+            updateWeakPointChallenge(dt){
+                const q=this.hero.challenge;if(!q)return;
+                q.remaining=Math.max(0,q.remaining-dt);if(q.remaining<=0){this.finishWeakPointChallenge();return;}
+                this.renderWeakPoints();
+            }
+            forceSusceptibility(enemy){
+                const d=enemy.userData,sp=d.spec;
+                const volume=Math.max(.6,(sp.width||1)**2*(sp.height||1));
+                return Math.max(.10,Math.min(1.35,1/Math.sqrt(volume)*(sp.boss?.62:1)));
+            }
+            beginForceGrab(){
+                const h=this.hero,ray=this.aimRay();ray.far=FORCE_GRAB.range;
+                const enemy=this.enemyFromHit(this.firstShotHit(ray,true));if(!enemy||enemy.userData.panicked||enemy.userData.shieldUp){h.feedback='AIM AT A VULNERABLE ROBOT';h.feedbackTime=1;return false;}
+                const strength=this.forceSusceptibility(enemy);
+                h.forceGrab={enemy,strength,time:FORCE_GRAB.hold};
+                enemy.userData.forceHeld=true;enemy.userData.saberWindup=0;enemy.userData.burstRemaining=0;enemy.userData.dashTime=0;
+                h.feedback='FORCE GRAB · AIM AND THROW';h.feedbackTime=2;this.energyBurst(this.enemyAimPoint(enemy),1.2,0xb291ff,.45);return true;
+            }
+            updateForceGrab(dt){
+                const h=this.hero,g=h.forceGrab;if(!g)return;
+                const e=g.enemy,d=e.userData;
+                if(!this.enemies.includes(e)||d.health<=0||d.panicked||d.shieldUp){d.forceHeld=false;h.forceGrab=null;h.cooldowns[4]=FORCE_GRAB.cooldown;return;}
+                g.time-=dt;
+                const ray=this.aimRay().ray,p=e.position,center=this.enemyAimPoint(e),dist=center.distanceTo(ray.origin);
+                const to=center.clone().sub(ray.origin);
+                if(dist>FORCE_GRAB.range+5||this.firstSolidHit(ray.origin,to.normalize(),dist,.03)){d.forceHeld=false;h.forceGrab=null;h.cooldowns[4]=FORCE_GRAB.cooldown;return;}
+                // Light units follow the aim and float; giant bosses resist most displacement.
+                const target=ray.origin.clone().addScaledVector(ray.direction,Math.max(4,Math.min(9,dist)));
+                target.y=Math.max(0,Math.min(6,target.y-1.13*d.spec.height+2.4*g.strength));
+                if(d.serpent)target.y=0;
+                const move=target.sub(p),len=move.length();
+                if(len>.02){move.multiplyScalar(Math.min(1,dt*4*g.strength));const next=p.clone().add(move);if(this.canEnemyMove(e,next.x,next.z,next.y))p.copy(next);}
+                d.jumpV=0;if(g.time<=0)this.releaseForceGrab();
+            }
+            releaseForceGrab(){
+                const h=this.hero,g=h.forceGrab;if(!g)return;
+                const e=g.enemy,d=e.userData;d.forceHeld=false;h.forceGrab=null;h.cooldowns[4]=FORCE_GRAB.cooldown;
+                if(d.health<=0||d.panicked||d.shieldUp)return;
+                const dir=this.aimRay().ray.direction.clone(),speed=FORCE_GRAB.throwSpeed*g.strength;
+                d.knockback={x:dir.x*speed,z:dir.z*speed,time:1.25,forceThrown:true,strength:g.strength};d.jumpV=d.serpent?0:Math.max(0,dir.y*speed+5*g.strength);
+                this.damageEnemy(e,Math.round(95*g.strength));this.energyBurst(this.enemyAimPoint(e),1.8,0xb291ff,.35);
+                h.feedback='FORCE THROW';h.feedbackTime=1.2;
             }
             throwSaber(){
-                const h=this.hero;if(!this.gameState.isPlaying||this.weaponKey!=='saber'||h.thrown||this.cinematic)return;
+                const h=this.hero;if(!this.gameState.isPlaying||this.weaponKey!=='saber'||h.thrown||this.cinematic||h.challenge)return;
                 this.guardHeld=false;h.slash=0;h.grapple=null;h.dash=0;h.climbing=false;
                 const ray=this.aimRay().ray,origin=ray.origin.clone().addScaledVector(ray.direction,.65),mode=this.saberMode||'single';
                 const model=new THREE.Group(),blade=this.createSaberVisual(mode==='staff',0x42d9ff);model.add(blade);
@@ -2622,7 +2768,7 @@
                 attr.needsUpdate=true;trail.geometry.setDrawRange(0,count);trail.visible=count>0;
             }
             saberSlash(){
-                if(!this.gameState.isPlaying||this.guardHeld||this.hero.thrown||performance.now()<this.nextShotAt)return;
+                if(!this.gameState.isPlaying||this.guardHeld||this.hero.thrown||this.hero.challenge||performance.now()<this.nextShotAt)return;
                 const h=this.hero;this.nextShotAt=performance.now()+this.weaponStats('saber').interval;
                 h.combo=h.comboClock>0?(h.combo+1)%SABER_MOVES.length:0;
                 h.comboClock=1.15;h.slash=1;h.feedback=this.saberMode==='dual'&&h.combo===3?'SCISSOR STRIKE':this.saberMode==='staff'?'STAFF '+SABER_MOVES[h.combo].toUpperCase():SABER_MOVES[h.combo].toUpperCase();h.feedbackTime=.55;
@@ -2736,11 +2882,11 @@
                     if(e.userData.health<=0)continue;
                     const center=this.enemyAimPoint(e),to=center.clone().sub(origin),dist=to.length();
                     if(dist>HERO.pulseRange||dist<1e-6||this.firstSolidHit(origin,to.clone().normalize(),dist))continue;
-                    const weight=e.userData.spec.boss?.15:e.userData.spec.armored?.30:e.userData.archetype==='heavy'?.55:e.userData.archetype==='scout'?1.3:1;
+                    const weight=this.forceSusceptibility(e);
                     const dx=e.position.x-origin.x,dz=e.position.z-origin.z,n=Math.hypot(dx,dz)||1;
-                    const force=(3+12*(1-dist/HERO.pulseRange))*weight;
-                    if(!this.damageEnemy(e,Math.round(25+30*(1-dist/HERO.pulseRange))))continue;
-                    e.userData.knockback={x:dx/n*force,z:dz/n*force,time:.65};
+                    const force=(12+23*(1-dist/HERO.pulseRange))*weight;
+                    if(!this.damageEnemy(e,Math.round((35+45*(1-dist/HERO.pulseRange))*weight)))continue;
+                    e.userData.knockback={x:dx/n*force,z:dz/n*force,time:1.1,strength:weight};if(!e.userData.serpent)e.userData.jumpV=Math.max(e.userData.jumpV||0,3.8*weight);
                     this.createParticles(center,0xa586ff,5);
                 }
                 for(const b of [...this.bullets]){
@@ -2877,7 +3023,7 @@
                 d.dying=true;d.flash.visible=false;
                 this.gameState.score+=d.spec.reward+d.weapon.reward;
                 this.escortRespawns=[];
-                this.hero.bossForce=null;this.resetInput();
+                this.hero.bossForce=null;if(this.hero.forceGrab){this.hero.forceGrab.enemy.userData.forceHeld=false;this.hero.forceGrab=null;}this.hero.ultimateFreeze=0;this.resetInput();
                 if(this.hero.thrown)this.finishSaberThrow();
                 // Freeze the encounter and remove incoming fire so the cinematic is safe.
                 for(const b of this.bullets)this.disposeEffectObject(b);this.bullets=[];
@@ -2961,6 +3107,7 @@
                 if(deadBoss){this.startBossCinematic(deadBoss);return;}
                 for(let index=this.enemies.length-1;index>=0;index--) {
                     const enemy=this.enemies[index], d=enemy.userData;
+                    if(d.forceHeld&&d.health>0)continue;
                     if(d.panicked){if(this.updatePanicEscort(enemy,dt)){this.disposeEnemy(enemy);this.enemies.splice(index,1);this.updateEnemyCount();}continue;}
                     if(d.health<=0) {
                         if(!d.dying) {
@@ -2995,8 +3142,8 @@
                     if(d.knockback&&d.knockback.time>0){
                         const k=d.knockback,x=enemy.position.x+k.x*dt,z=enemy.position.z+k.z*dt;
                         if(this.canEnemyMove(enemy,x,z)){enemy.position.x=x;enemy.position.z=z;}
-                        else{this.damageEnemy(enemy,20);k.time=0;}
-                        k.time-=dt;k.x*=Math.pow(.15,dt);k.z*=Math.pow(.15,dt);
+                        else{this.damageEnemy(enemy,k.forceThrown?Math.round(120*k.strength):Math.round(35*(k.strength||1)));this.energyBurst(this.enemyAimPoint(enemy),1,0xb291ff,.2);k.time=0;}
+                        k.time-=dt;k.x*=Math.pow(.32,dt);k.z*=Math.pow(.32,dt);
                     }else if(d.hookKind==='wall'){
                         // Wall hook movement is controlled by the boss state machine.
                     }else if(d.dashTime>0){
@@ -3070,6 +3217,7 @@
             }
             enemyParry(enemy,bullet,point){
                 const d=enemy.userData,b=bullet.userData;
+                if(this.hero?.ultimateFreeze>0)return null;
                 if(!this.hasSaber(enemy)||d.health<=0||d.parryCd>0||d.saberRecovery>0||d.saberStagger>0)return null;
                 // Ordinary duelists can guard most shots; bosses recover much faster.
                 const to=this.camera.position.clone().sub(point);
@@ -3105,6 +3253,7 @@
                 for (let i = this.bullets.length - 1; i >= 0; i--) {
                     if(this.enemies.some(e=>e.userData.spec.boss&&e.userData.health<=0))return;
                     const bullet = this.bullets[i];
+                    if(this.hero.ultimateFreeze>0&&!bullet.userData.isPlayerBullet)continue;
                     if(bullet.userData.grenade){if(this.updateGrenade(bullet,delta)){this.bullets.splice(i,1);this.disposeEffectObject(bullet);}continue;}
                     if(bullet.userData.reflectionTarget)this.steerReflectedBullet(bullet);
                     if(bullet.userData.plasma)bullet.lookAt(bullet.position.clone().add(bullet.userData.velocity));
@@ -3202,7 +3351,7 @@
                     this.bossIndex++;this.gameState.wave=(this.bossIndex+1)*10;
                     this.bullets.forEach(b=>this.disposeEffectObject(b));this.bullets=[];
                     this.cancelReload();this.gameState.health=100;this.weaponAmmo=Object.fromEntries(WEAPON_KEYS.map(k=>[k,WEAPONS[k].magazine]));this.gameState.ammo=this.weaponAmmo[this.weaponKey];
-                    const rage=this.hero.rage,berserk=this.hero.berserk;this.resetHero();this.hero.rage=rage;this.hero.berserk=berserk;this.resetJetpack();this.updateJetpackHUD();
+                    const rage=this.hero.rage,berserk=this.hero.berserk,count=this.hero.berserkCount;this.resetHero();this.hero.rage=rage;this.hero.berserk=berserk;this.hero.berserkCount=count;this.resetJetpack();this.updateJetpackHUD();
                 }else{
                     if(this.gameState.wave>=CAMPAIGN_WAVES){this.gameState.score+=25000;this.gameOver(true);return;}
                     this.gameState.wave++;
@@ -3282,13 +3431,14 @@
                     const dt=Math.min(delta,.1);
                     if(!this.cinematic){const defeated=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);if(defeated)this.startBossCinematic(defeated);}
                     if(this.cinematic){this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
+                    else if(this.hero.challenge){this.updateWeakPointChallenge(dt);}
                     else{
                     this.updateHero(dt);
                     this.updatePlayer(dt);
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
-                    this.updateEnemies(dt*hostileScale);
+                    if(this.hero.ultimateFreeze<=0)this.updateEnemies(dt*hostileScale);
                     if(this.gameState.isPlaying&&!this.cinematic)this.updateBullets(dt);
                     this.updateParticles(dt);
                     this.updateEffects(dt);this.updateMinimap(dt);
@@ -3297,8 +3447,8 @@
                 
                 this.camera.layers.set(0);
                 this.renderer.clear();
-                this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.camera);
-                if (this.gameState.isPlaying && !this.cinematic && this.weaponModel.visible) {
+                this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
+                if (this.gameState.isPlaying && !this.cinematic && !this.hero.challenge && this.weaponModel.visible) {
                     const background = this.scene.background;
                     this.scene.background = null;
                     this.renderer.clearDepth();
