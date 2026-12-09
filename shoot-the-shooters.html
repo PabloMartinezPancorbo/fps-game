@@ -427,6 +427,7 @@
             #boostButton { bottom: max(218px, calc(env(safe-area-inset-bottom) + 208px)); }
         }
         #weakPointCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:120;pointer-events:auto;background:rgba(9,12,25,.13);} #weakPointCanvas[hidden]{display:none;} #ultimateButton:not(:disabled){border-color:#ffb058;color:#ffe4b6;box-shadow:0 0 10px #ff753b;} #gameContainer.ultimate-active #crosshair{filter:drop-shadow(0 0 8px #bda4ff);} #ultimateLabel{display:block;color:#ffd29b;font-size:10px;}
+        #gameContainer.crimson-siege::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:82;box-shadow:inset 0 0 90px #a5002b66;background:rgba(155,0,22,.075)}
         #chapterName{display:block;color:#ffce86;padding:2px 1px 4px;font-size:8px;} #bossCinematic{position:absolute;inset:0;pointer-events:none;z-index:100;box-shadow:inset 0 36px #080b12,inset 0 -42px #080b12;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px;color:#ffe1a6;font-size:clamp(13px,3.5vw,26px);font-weight:bold;letter-spacing:2px;text-shadow:0 2px 6px #000;} #bossCinematic[hidden]{display:none;} 
         #mapPanel{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:104px;pointer-events:none;background:rgba(10,20,35,.78);border:1px solid #527b9a;border-radius:7px;overflow:hidden;text-align:center;color:#bde9ff;font-size:8px;font-weight:bold;} #cityMap{display:block;width:100%;height:auto;} #districtName{display:block;padding:4px 2px;} @media(max-width:380px){#mapPanel{width:82px;}} @media(max-height:420px){#mapPanel{width:80px;}} 
         #heroHUD { position:absolute; top:calc(100% + 40px); left:0; padding:5px 8px; color:#c9f6ff; background:rgba(0,0,0,.65); border:1px solid #4f8495; border-radius:8px; font-size:10px; pointer-events:none; }
@@ -514,9 +515,9 @@
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
                 <div class="stat-item score">⭐ <span id="score">0</span></div>
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
-                <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/50</span></div>
+                <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.3</span>
+                <span id="buildVersion">v2.4</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -529,21 +530,22 @@
             <p class="menu-kicker">NEON WARFRONT / CAMPAIGN</p>
             <h1>FPS ARENA</h1>
             <p class="menu-subtitle">COLOSSUS RISING</p>
-            <p class="menu-intro">50 waves. Five colossal bosses. One last guardian.</p>
+            <p class="menu-intro">51 waves. Six colossal bosses. One last guardian.</p>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
                 <div class="difficulty-options" style="grid-template-columns:repeat(2,1fr)">
-                    <label><input type="radio" name="gameMode" value="campaign" checked><span>Campaign · 50 waves</span></label>
-                    <label><input type="radio" name="gameMode" value="bossMob"><span>Boss Mob · 5 battles</span></label>
+                    <label><input type="radio" name="gameMode" value="campaign" checked><span>Campaign · 51 waves</span></label>
+                    <label><input type="radio" name="gameMode" value="bossMob"><span>Boss Mob · 6 battles</span></label>
                 </div>
                 <p id="bossTestOptions" hidden style="font-size:12px;margin:6px 0 0">Encounter:
                     <select id="bossTest" style="background:#17243b;color:white;border:1px solid #7186a2;border-radius:6px;padding:4px;max-width:100%">
-                        <option value="all">All five (ranked)</option>
+                        <option value="all">All six (ranked)</option>
                         <option value="10">Wave 10 only (practice)</option>
                         <option value="20">Wave 20 only (practice)</option>
                         <option value="30">Wave 30 only (practice)</option>
                         <option value="40">Wave 40 only (practice)</option>
                         <option value="50">Wave 50 only (practice)</option>
+                        <option value="51">Wave 51 — true final boss (practice)</option>
                     </select>
                 </p>
             </fieldset>
@@ -570,7 +572,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v2.3 · Colossus Rising</span><span class="build-label">50 WAVES / 5 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v2.4 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -663,11 +665,15 @@
             {name:'Serpent Wasteland',x:0,z:56,sky:0x332c24,light:0xffd7a6,ground:0x665745,accent:0xafd86e},
             {name:'Aegis Citadel',x:-56,z:0,sky:0x091b31,light:0xa6e9ff,ground:0x253e53,accent:0x5be5ff},
             {name:'Reaper Sanctum',x:0,z:-56,sky:0x210913,light:0xc899b6,ground:0x31232e,accent:0xff3e65},
-            {name:'Omega Throne',x:56,z:-56,sky:0x25150e,light:0xffd6a0,ground:0x493a30,accent:0xffce65}
+            {name:'Omega Throne',x:56,z:-56,sky:0x25150e,light:0xffd6a0,ground:0x493a30,accent:0xffce65},
+            {name:'Crimson Apocalypse',x:0,z:56,sky:0x390309,light:0xff363f,ground:0x4d151c,accent:0xff223c}
         ]);
-        const CAMPAIGN_WAVES=50;
-        const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe'];
-        const BOSS_LOADOUTS=['blaster','pistol','blaster','saber','blaster'];
+        const CAMPAIGN_WAVES=51;
+        const BOSS_WAVES=[10,20,30,40,50,51];
+        const SIEGE=Object.freeze({escorts:24,coreRadius:1.2,shieldOpen:7,shieldClosed:3.5,bladeRange:170,bladeSpeed:34,bladeInterval:2.1,burstInterval:.19,plasmaInterval:.72,missileInterval:1.3});
+        const REAPER=Object.freeze({throwRange:35,throwSpeed:26,returnSpeed:34,throwInterval:7.5,forceInterval:9,forceWindup:.65,forceSpeed:20});
+        const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator'];
+        const BOSS_LOADOUTS=['blaster','pistol','blaster','saber','blaster','blaster'];
         const BOSS_COMBAT=Object.freeze({respawnDelay:2.5,snakeSpeed:3.2,snakeDashSpeed:15,snakeDashInterval:10,snakeDashDuration:1.2,biteRange:3.6,biteDamage:32,biteWindup:.28,biteSnap:.16,biteRecovery:.35});
         const ENEMY_TYPES = Object.freeze({
             grunt: {name:'Sentinel', armor:0x405e73, accent:0xff5b62, width:1, height:1, speed:1, health:1, damage:1, cooldown:1, range:20, reward:100},
@@ -943,7 +949,7 @@
                 for(const z of [8,16])box(0,.025,z,12,.05,.14,pink);
             }
 
-            themeIndex(wave){return Math.min(5,Math.max(0,Math.floor(wave/10)));}
+            themeIndex(wave){return wave>=51?6:Math.min(5,Math.max(0,Math.floor(wave/10)));}
             applyCampaignTheme(wave,relocate=false){
                 const index=this.themeIndex(wave),theme=CAMPAIGN_THEMES[index],changed=this.activeTheme!==index;
                 if(changed){
@@ -1002,6 +1008,11 @@
                         slab(0,-24,14,6,4.2,0x685139);
                         add(0,12,-18,28,.9,2.5,0x786044,true);
                     }
+                    if(index===6){
+                        for(const q of [-1,1]){pillar(q*22,-14,14,4,0x3a1017);pillar(q*24,16,11,5,0x460d18);slab(q*19,0,5,14,4,0x471722);add(q*18,5,0,3.6,.4,13,0x6d202a,true);}
+                        for(let j=0;j<12;j++){const a=j*Math.PI/6;add(Math.cos(a)*12,.10,Math.sin(a)*12,3,.1,3,0xff1934,false,true);}
+                        for(const x of [-9,9])slab(x,-23,4,5,5,0x390b14);
+                    }
                     if(index>0)for(let j=0;j<8;j++){
                         const angle=j*Math.PI/4;add(Math.cos(angle)*10,.045,Math.sin(angle)*10,2,.04,2,a,false,true);
                     }
@@ -1015,7 +1026,7 @@
                 this.renderer.setClearColor(sky);
                 this.ground.material.color.setHex(theme.ground);
                 this.worldAmbient.color.setHex(theme.light);this.worldAmbient.intensity=.85-.13*progress;
-                this.worldSun.color.setHex(theme.light);
+                this.worldSun.color.setHex(theme.light);document.getElementById('gameContainer').classList.toggle('crimson-siege',index===6);
                 if(relocate||changed&&!this.checkPlayerCollision(this.camera.position)){
                     // Encounter starts in the themed district, with a safe road-cell fallback.
                     const p=new THREE.Vector3(theme.x,this.playerHeight,theme.z);
@@ -1185,7 +1196,8 @@
                 return order[index%order.length];
             }
             bossSpec(wave){
-                const tier=wave/10;
+                const tier=BOSS_WAVES.indexOf(wave)+1;
+                if(tier===6)return {name:BOSS_NAMES[5],health:95,damage:1.05,cooldown:.45,reward:25000,armored:true,boss:true,tier:6,width:12,height:6,speed:0,armor:0x42131f,accent:0xff2546,static:true};
                 const configs=[
                     {width:3.0,height:2.55,speed:.68,armor:0x435b71,accent:0xff9a44},
                     {width:1.9,height:1.25,speed:2.15,armor:0x355b4a,accent:0x9bff65},
@@ -1199,7 +1211,8 @@
             damageEnemy(enemy,damage,lethal=false,part=null){
                 const d=enemy.userData;
                 if(d.panicked)return false;
-                if(d.spec.tier===3&&d.shieldUp){d.shieldFlash=1;return false;}
+                if((d.spec.tier===3||d.spec.tier===6)&&d.shieldUp){d.shieldFlash=1;return false;}
+                if(d.spec.tier===6&&part!=='core'){d.shieldFlash=.5;return false;}
                 if(d.spec.tier===2&&part==='body')return false;
                 const amount=(lethal?(d.spec.armored?(d.spec.boss?300:240)*(1+ARSENAL.damageStep*this.arsenalTier()):d.health):damage)*(this.hero?.berserk>0?RAGE.damage:1);
                 const before=d.health;d.health=Math.max(0,d.health-amount);d.hit=1;this.chargeRage(before-d.health);return true;
@@ -1207,10 +1220,10 @@
             spawnModeWave(){this.spawnCampaignWave(this.gameState.wave);}
             spawnCampaignWave(wave){
                 const n=Math.min(24,this.difficulty.enemies+(wave-1)*this.difficulty.growth);
-                const boss=wave%10===0;
+                const tier=BOSS_WAVES.indexOf(wave),boss=tier>=0;
                 this.escortRespawns=[];
-                if(boss)this.spawnEnemy('boss',BOSS_LOADOUTS[wave/10-1]);
-                const escorts=boss?Math.min(8,2+wave/10):n;
+                if(boss)this.spawnEnemy('boss',BOSS_LOADOUTS[tier]);
+                const escorts=wave===51?SIEGE.escorts:boss?Math.min(8,3+tier):n;
                 for(let i=0;i<escorts;i++){
                     const e=this.spawnEnemy(this.chooseEnemyType(i,wave),this.chooseEnemyLoadout(i,wave));
                     if(boss)e.userData.escortSlot=i;
@@ -1220,7 +1233,7 @@
             queueEscort(enemy){
                 const d=enemy.userData;
                 if(d.escortSlot===undefined||!this.livingBoss())return;
-                this.escortRespawns.push({slot:d.escortSlot,remaining:BOSS_COMBAT.respawnDelay});
+                this.escortRespawns.push({slot:d.escortSlot,remaining:this.gameState.wave===51?1.8:BOSS_COMBAT.respawnDelay});
             }
             updateEscortRespawns(dt){
                 if(!this.livingBoss()){this.escortRespawns=[];return;}
@@ -1354,6 +1367,7 @@
                     armor,glow,phase:Math.random()*Math.PI*2,stride:0,recoil:0,hit:0,death:0,dying:false,avoid:Math.random()<.5?-1:1
                 };
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
+                if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
                 if(spec.boss)this.buildBossDetails(enemy);
                 this.scene.add(enemy); this.enemies.push(enemy); this.updateEnemyCount();
                 return enemy;
@@ -1373,6 +1387,23 @@
                     const aura=mesh(parent,0,0,-.98,.16,.16,1.30,new THREE.MeshBasicMaterial({color:0xff304e,transparent:true,opacity:.36,depthWrite:false}));
                     aura.raycast=()=>{};
                 };
+                if(t===6){
+                    enemy.remove(rig);const gs=new Set(),ms=new Set();rig.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
+                    const fortress=group(enemy);d.rig=fortress;d.glow=glow;d.flash=group(fortress);d.flash.visible=false;
+                    mesh(fortress,0,.6,0,11,1.2,10,dark);mesh(fortress,0,2.7,0,8.4,3.2,7.8,metal);
+                    mesh(fortress,0,5.4,1.2,6.2,2.4,4.8,dark);
+                    for(const x of [-4.7,4.7]){mesh(fortress,x,2.5,.3,2.1,4.2,7.5,metal);mesh(fortress,x,4.65,.3,2.2,.14,7.5,glow);}
+                    for(const z of [-3.8,3.8])for(const x of [-3,3])mesh(fortress,x,3.4,z,1.2,2.5,1.1,dark);
+                    const core=new THREE.Mesh(new THREE.SphereGeometry(SIEGE.coreRadius,24,16),new THREE.MeshBasicMaterial({color:0xffe1ab}));core.position.set(0,3.25,-4.45);core.userData.bossPart='core';fortress.add(core);d.siegeCore=core;
+                    const collar=new THREE.Mesh(new THREE.TorusGeometry(1.32,.18,8,24),glow);collar.position.copy(core.position);collar.position.z+=.25;fortress.add(collar);
+                    d.siegeTurrets=[];
+                    for(const [x,y,z] of [[-4.6,5.1,0],[4.6,5.1,0],[-2.5,6.8,1.2],[2.5,6.8,1.2],[0,7.4,1.5]]){
+                        const turret=group(fortress,x,y,z);mesh(turret,0,0,0,1.15,.85,1.1,dark);mesh(turret,0,0,1.3,.55,.55,2.7,metal);mesh(turret,0,0,2.65,.65,.65,.16,glow);const muzzle=group(turret,0,0,2.85);d.siegeTurrets.push({turret,muzzle});
+                    }
+                    const shield=group(fortress,0,3.6,0);shield.add(new THREE.Mesh(new THREE.SphereGeometry(7.5,24,16),new THREE.MeshBasicMaterial({color:0xff203b,transparent:true,opacity:.10,side:THREE.DoubleSide,depthWrite:false})),new THREE.Mesh(new THREE.IcosahedronGeometry(7.52,2),new THREE.MeshBasicMaterial({color:0xff5366,transparent:true,opacity:.22,wireframe:true,depthWrite:false})));shield.traverse(o=>o.raycast=()=>{});shield.visible=false;d.bossShield=shield;
+                    d.shieldUp=false;d.shieldTimer=SIEGE.shieldOpen;d.shieldFlash=0;d.siegeBurst=.2;d.siegePlasma=.6;d.siegeMissile=1.2;d.siegeBlade=2;d.siegeIndex=0;d.radius=5.6;
+                    return;
+                }
                 if(t===1){
                     for(const x of [-.48,.48]){
                         mesh(d.torso,x,.51,.06,.35,.32,.52,metal);
@@ -1439,7 +1470,7 @@
                     d.secondBlade=group(d.torso,-.43,.24,-.30);blade(d.secondBlade);
                     mesh(d.torso,0,.31,.34,.69,.80,.13,dark);
                     mesh(d.head,0,.31,.03,.48,.19,.41,dark);
-                    d.weapon={...d.weapon,range:5.2};d.bossClock=3.5;
+                    d.weapon={...d.weapon,range:5.2};d.bossClock=3.5;d.reaperThrow=4;d.reaperForce=6;d.reaperBlades=0;d.reaperGrab=null;
                 }
                 if(t===5){
                     // Two existing humanoid arms plus two additional articulated weapon arms.
@@ -1540,7 +1571,7 @@
             }
             resolvePlayerSaber(enemy,origin,center){
                 const d=enemy.userData;
-                if(!(this.hero?.ultimateFreeze>0)&&this.hasSaber(enemy)&&d.saberRecovery<=0&&(d.saberGuard>0||d.saberWindup>0||d.saberSwing>.1||d.parryCd<=0)){
+                if(!(this.hero?.ultimateFreeze>0)&&this.hasSaber(enemy)&&!d.reaperBlades&&d.saberRecovery<=0&&(d.saberGuard>0||d.saberWindup>0||d.saberSwing>.1||d.parryCd<=0)){
                     d.parryCd=d.spec.boss?.32:.48;d.saberParries++;
                     if(d.saberParries>=(d.spec.boss?4:2)){d.saberParries=0;d.saberRecovery=d.spec.boss?.50:.65;}
                     this.duelClash(enemy,origin.clone().addScaledVector(center.clone().sub(origin),.55));
@@ -1732,10 +1763,100 @@
                     }
                 }
             }
+            siegeShot(enemy,turret,kind,spread=0){
+                if(this.bullets.length>=220)return;
+                const d=enemy.userData,p=turret.muzzle.getWorldPosition(new THREE.Vector3()),to=this.camera.position.clone().sub(p);
+                const dist=to.length();if(dist<.1||this.firstSolidHit(p,to.clone().normalize(),dist,.10))return;
+                to.normalize();if(spread){const x=to.x,z=to.z;to.x=x*Math.cos(spread)-z*Math.sin(spread);to.z=x*Math.sin(spread)+z*Math.cos(spread);}
+                const heavy=kind==='plasma'||kind==='missile';
+                const b=heavy?this.makePlasmaBolt():new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:0xff6a52}));
+                if(heavy){b.material.color.setHex(0xffe3b0);b.children[0].material.color.setHex(kind==='missile'?0xff073c:0xff4a32);b.children[1].material.color.setHex(0xff493c);b.lookAt(p.clone().add(to));b.scale.setScalar(kind==='missile'?1.6:1.25);}
+                b.position.copy(p);b.userData={velocity:to.multiplyScalar(kind==='missile'?19:heavy?30:55),damage:Math.max(1,Math.round(this.difficulty.damage*(kind==='missile'?1.7:heavy?1.2:.55))),isPlayerBullet:false,shooter:enemy,plasma:heavy,radius:heavy?.22:.095,unreturnable:heavy};
+                this.scene.add(b);this.bullets.push(b);
+            }
+            launchBossBlade(enemy,origin,dir,returning,side=0){
+                if(this.bullets.length>=220)return false;
+                const b=this.createSaberVisual(false,0xff314f);b.scale.setScalar(returning?1.55:2.6);b.position.copy(origin);
+                b.userData={bossBlade:true,shooter:enemy,velocity:dir.clone().normalize().multiplyScalar(returning?REAPER.throwSpeed:SIEGE.bladeSpeed),isPlayerBullet:false,returningBlade:returning,returning:false,travel:0,age:0,range:returning?REAPER.throwRange:SIEGE.bladeRange,damage:Math.max(1,Math.round(this.difficulty.damage*(returning?1.35:1.9))),radius:returning?.65:1.0,legHit:false,side};
+                this.scene.add(b);this.bullets.push(b);return true;
+            }
+            finishBossBlade(b){
+                const d=b.userData.shooter.userData;
+                if(b.userData.returningBlade){d.reaperBlades=Math.max(0,(d.reaperBlades||0)-1);if(d.reaperBlades===0){d.gunGroup.visible=true;d.secondBlade.visible=true;}}
+                this.disposeEffectObject(b);
+            }
+            updateBossBlade(b,dt){
+                const d=b.userData,e=d.shooter,p=b.position;d.age+=dt;
+                if(e.userData.health<=0||d.age>12)return true;
+                let dir=d.velocity.clone().normalize();
+                if(d.returning){const to=this.enemyAimPoint(e).sub(p);if(to.length()<1.1)return true;dir=to.normalize();}
+                const step=dt*(d.returning?REAPER.returnSpeed:d.velocity.length()),hit=this.firstSolidHit(p,dir,step,d.radius*.35),travel=hit?Math.max(0,hit.distance-.07):step;
+                const toPlayer=this.camera.position.clone().sub(p),along=Math.max(0,Math.min(travel,toPlayer.dot(dir))),near=p.clone().addScaledVector(dir,along);
+                if(!d.legHit&&this.camera.position.distanceTo(near)<d.radius+.65){
+                    d.legHit=true;const guarded=this.weaponKey==='saber'&&!this.hero.thrown&&this.guardHeld&&this.hero.energy>=DUEL.guardCost;
+                    if(guarded){this.hero.energy=Math.max(0,this.hero.energy-DUEL.guardCost);this.energyBurst(near,1.2,0xffe6a1,.3);this.hero.feedback='BLADE BLOCKED';this.hero.feedbackTime=.6;}
+                    else if(this.hero.shield>0)this.hero.shieldFlash=1;
+                    else this.takeDamage(d.damage);
+                    if(!this.gameState.isPlaying)return false;
+                }
+                p.addScaledVector(dir,travel);b.rotation.x+=dt*17;b.rotation.z+=dt*22;d.travel+=travel;
+                if(d.returningBlade&&!d.returning&&(hit||d.travel>=d.range)){d.returning=true;d.legHit=false;}
+                else if(hit||(!d.returningBlade&&d.travel>=d.range))return true;
+                return Math.abs(p.x)>CITY.half+5||Math.abs(p.z)>CITY.half+5||p.y<0||p.y>100;
+            }
+            updateSiege(enemy,dt){
+                const d=enemy.userData;d.shieldTimer-=dt;
+                if(d.shieldTimer<=0){d.shieldUp=!d.shieldUp;d.shieldTimer=d.shieldUp?SIEGE.shieldClosed:SIEGE.shieldOpen;d.bossShield.visible=d.shieldUp;this.energyBurst(this.enemyAimPoint(enemy),2.6,0xff334b,.4);}
+                d.shieldFlash=Math.max(0,d.shieldFlash-dt*3);d.siegeCore.material.color.setHex(d.shieldUp?0x7e2534:0xfff0b0);
+                d.bossShield.rotation.y+=dt*.24;d.bossShield.children[0].material.opacity=.10+d.shieldFlash*.18;
+                for(const t of d.siegeTurrets){t.turret.lookAt(this.camera.position);t.turret.updateMatrixWorld(true);}
+                const t=d.siegeTurrets,boost=d.health<d.maxHealth*.3?.75:1;
+                d.siegeBurst-=dt;d.siegePlasma-=dt;d.siegeMissile-=dt;d.siegeBlade-=dt;
+                if(d.siegeBurst<=0){this.siegeShot(enemy,t[d.siegeIndex++%t.length],'rapid');d.siegeBurst=SIEGE.burstInterval*boost;}
+                if(d.siegePlasma<=0){this.siegeShot(enemy,t[d.siegeIndex++%t.length],'plasma');d.siegePlasma=SIEGE.plasmaInterval*boost;}
+                if(d.siegeMissile<=0){this.siegeShot(enemy,t[4],'missile');d.siegeMissile=SIEGE.missileInterval*boost;}
+                if(d.siegeBlade<=0){for(const side of [-1,1]){const origin=t[side<0?0:1].muzzle.getWorldPosition(new THREE.Vector3()),dir=this.camera.position.clone().sub(origin);if(dir.length()>.1&&!this.firstSolidHit(origin,dir.clone().normalize(),dir.length(),.15))this.launchBossBlade(enemy,origin,dir,false,side);}d.siegeBlade=SIEGE.bladeInterval*boost;}
+            }
+            updateReaperSpecials(enemy,dt){
+                const d=enemy.userData,center=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(center),dist=to.length();
+                d.reaperThrow-=dt;d.reaperForce-=dt;
+                if(d.reaperThrow<=0&&d.reaperBlades===0&&dist>5&&dist<=REAPER.throwRange&& !this.firstSolidHit(center,to.clone().normalize(),dist,.12)){
+                    this.scene.updateMatrixWorld(true);
+                    for(const [side,blade] of [[-1,d.secondBlade],[1,d.gunGroup]]){
+                        const origin=blade.getWorldPosition(new THREE.Vector3()),dir=this.camera.position.clone().sub(origin);dir.x+=side*.55;
+                        if(this.launchBossBlade(enemy,origin,dir,true,side))d.reaperBlades++;
+                    }
+                    if(d.reaperBlades){d.gunGroup.visible=false;d.secondBlade.visible=false;d.saberWindup=0;d.saberSwing=0;d.saberGuard=0;d.reaperThrow=REAPER.throwInterval;}
+                }
+                if(d.reaperGrab){
+                    const g=d.reaperGrab,e=g.enemy;g.time-=dt;
+                    if(e.userData.health<=0||e.userData.panicked||!this.enemies.includes(e)){e.userData.reaperHeld=false;d.reaperGrab=null;return;}
+                    const target=e.position.clone();target.y=Math.min(3.2,target.y+dt*4);
+                    if(this.canEnemyMove(e,target.x,target.z,target.y))e.position.copy(target);
+                    if(g.time<=0){
+                        e.userData.reaperHeld=false;d.reaperGrab=null;
+                        const dir=this.camera.position.clone().sub(this.enemyAimPoint(e)),len=dir.length();
+                        if(len>.1&&!this.firstSolidHit(this.enemyAimPoint(e),dir.clone().normalize(),len,.2)){dir.normalize();e.userData.reaperThrown={velocity:dir.multiplyScalar(REAPER.forceSpeed),time:2.6};e.userData.jumpV=0;this.energyBurst(this.enemyAimPoint(e),1.4,0xd86bff,.35);}
+                    }
+                }else if(d.reaperForce<=0){
+                    const escort=this.enemies.find(e=>e!==enemy&&!e.userData.spec.boss&&!e.userData.panicked&&!e.userData.forceHeld&&!e.userData.reaperHeld&&!e.userData.reaperThrown&&e.userData.health>0&&e.position.distanceTo(enemy.position)<16);
+                    if(escort){escort.userData.reaperHeld=true;escort.userData.saberWindup=0;escort.userData.burstRemaining=0;d.reaperGrab={enemy:escort,time:REAPER.forceWindup};this.energyBurst(this.enemyAimPoint(escort),1.4,0xb46aff,.65);d.reaperForce=REAPER.forceInterval;}
+                }
+            }
+            updateReaperThrown(enemy,dt){
+                const d=enemy.userData,t=d.reaperThrown,p=enemy.position;
+                t.time-=dt;const step=t.velocity.clone().multiplyScalar(dt),next=p.clone().add(step),start=this.enemyAimPoint(enemy),dir=step.clone().normalize(),len=step.length();
+                const to=this.camera.position.clone().sub(start),near=start.clone().addScaledVector(dir,Math.max(0,Math.min(len,to.dot(dir))));
+                if(this.camera.position.distanceTo(near)<d.radius+.8){if(this.hero.shield>0)this.hero.shieldFlash=1;else this.takeDamage(Math.round(this.difficulty.damage*1.6));d.reaperThrown=null;this.damageEnemy(enemy,55);return;}
+                if(!this.canEnemyMove(enemy,next.x,next.z,Math.max(0,next.y))||this.firstSolidHit(start,dir,len,.15)){d.reaperThrown=null;this.damageEnemy(enemy,85);this.energyBurst(start,1.1,0xb46aff,.3);return;}
+                p.copy(next);p.y=Math.max(0,p.y);d.rig.rotation.z+=dt*8;if(t.time<=0){d.reaperThrown=null;d.rig.rotation.z=0;}
+            }
             updateBoss(enemy,dt){
                 const d=enemy.userData;
                 if(!d.spec.boss)return;
+                if(d.spec.tier===6){this.updateSiege(enemy,dt);return;}
                 if(d.spec.tier===5){this.updateOmega(enemy,dt);return;}
+                if(d.spec.tier===4)this.updateReaperSpecials(enemy,dt);
                 if(d.spec.tier===3){
                     d.shieldTimer-=dt;
                     if(d.shieldTimer<=0){
@@ -1770,7 +1891,7 @@
                 const hud=document.getElementById('bossHUD');hud.hidden=!boss;
                 if(!boss)return;
                 const d=boss.userData;
-                document.getElementById('bossName').textContent=d.spec.name.toUpperCase()+(d.shieldUp?' · SHIELDED':d.serpent?(d.biteState==='opening'||d.biteState==='snapping'?' · BITE!':d.snakeDashTime>0?' · CHARGE!':' · RECOVERING · AIM AT HEAD'):d.hookKind==='player'?' · HOOK LOCK':d.hookKind==='wall'?' · WALL GRAPPLE':d.bossCharge>0?' · CHARGING!':'');
+                document.getElementById('bossName').textContent=d.spec.name.toUpperCase()+(d.spec.tier===6?(d.shieldUp?' · CORE SHIELDED':' · TARGET GLOWING CORE'):d.shieldUp?' · SHIELDED':d.serpent?(d.biteState==='opening'||d.biteState==='snapping'?' · BITE!':d.snakeDashTime>0?' · CHARGE!':' · RECOVERING · AIM AT HEAD'):d.hookKind==='player'?' · HOOK LOCK':d.hookKind==='wall'?' · WALL GRAPPLE':d.bossCharge>0?' · CHARGING!':'');
                 document.getElementById('bossFill').style.width=Math.max(0,100*d.health/d.maxHealth)+'%';
                 document.getElementById('bossHP').textContent=Math.ceil(d.health)+' / '+d.maxHealth+' HP';
             }
@@ -2022,7 +2143,7 @@
             }
 
             activeScores(){return this.gameMode==='bossMob'?this.bossScores:this.bestScores;}
-            modeWaveLabel(){return this.gameMode==='bossMob'?(this.bossTest==='all'?`${this.bossIndex+1}/5 · B${this.gameState.wave}`:`Practice B${this.gameState.wave}`):`${this.gameState.wave}/50`;}
+            modeWaveLabel(){return this.gameMode==='bossMob'?(this.bossTest==='all'?`${this.bossIndex+1}/${BOSS_WAVES.length} · B${this.gameState.wave}`:`Practice B${this.gameState.wave}`):`${this.gameState.wave}/${CAMPAIGN_WAVES}`;}
             updateMenu() {
                 const key = document.querySelector('input[name="difficulty"]:checked').value;
                 const w = WEAPONS[document.querySelector('input[name="startingWeapon"]:checked').value];
@@ -2631,7 +2752,7 @@
                 const d=challenge.boss.userData,cam=challenge.camera,c=this.enemyAimPoint(challenge.boss),cv=document.getElementById('weakPointCanvas');
                 const right=new THREE.Vector3(1,0,0).applyQuaternion(cam.quaternion),up=new THREE.Vector3(0,1,0);
                 // Serpent targets all sit around its vulnerable head, not its body.
-                const w=d.serpent?.7:d.spec.width*.39,v=d.serpent?.45:d.spec.height*.57;
+                const w=d.spec.tier===6?.65:d.serpent?.7:d.spec.width*.39,v=d.spec.tier===6?.65:d.serpent?.45:d.spec.height*.57;
                 return [[0,1],[-1,.28],[1,.28],[-.65,-.65],[.65,-.65]].map(([x,y])=>{
                     const p=c.clone().addScaledVector(right,x*w).addScaledVector(up,y*v).project(cam);
                     return {x:Math.max(36,Math.min(cv.width-36,(p.x*.5+.5)*cv.width)),y:Math.max(66,Math.min(cv.height-40,(-p.y*.5+.5)*cv.height))};
@@ -2674,7 +2795,7 @@
                 const d=q.boss.userData,fraction=ULTIMATE.maxDamage*q.hits/ULTIMATE.points;
                 // The finisher removes exactly the earned fraction of max HP; Berserk does not multiply this percentage.
                 if(d.health>0&&fraction>0){
-                    this.damageEnemy(q.boss,d.maxHealth*fraction/(h.berserk>0?RAGE.damage:1),false,d.serpent?'head':null);
+                    this.damageEnemy(q.boss,d.maxHealth*fraction/(h.berserk>0?RAGE.damage:1),false,d.serpent?'head':d.spec.tier===6?'core':null);
                     this.energyBurst(this.enemyAimPoint(q.boss),3.8,0xffd479,.6);
                 }
                 h.feedback=q.hits===ULTIMATE.points?'PERFECT FINISHER · 50% MAX HP':q.hits+'/'+ULTIMATE.points+' WEAK POINTS';h.feedbackTime=2;
@@ -2692,7 +2813,7 @@
             }
             beginForceGrab(){
                 const h=this.hero,ray=this.aimRay();ray.far=FORCE_GRAB.range;
-                const enemy=this.enemyFromHit(this.firstShotHit(ray,true));if(!enemy||enemy.userData.panicked||enemy.userData.shieldUp){h.feedback='AIM AT A VULNERABLE ROBOT';h.feedbackTime=1;return false;}
+                const enemy=this.enemyFromHit(this.firstShotHit(ray,true));if(!enemy||enemy.userData.spec.static||enemy.userData.reaperHeld||enemy.userData.panicked||enemy.userData.shieldUp){h.feedback='AIM AT A VULNERABLE ROBOT';h.feedbackTime=1;return false;}
                 const strength=this.forceSusceptibility(enemy);
                 h.forceGrab={enemy,strength,time:FORCE_GRAB.hold*Math.min(1,.30+strength)};
                 enemy.userData.forceHeld=true;enemy.userData.saberWindup=0;enemy.userData.burstRemaining=0;enemy.userData.dashTime=0;
@@ -2753,7 +2874,8 @@
                     const center=this.enemyAimPoint(e),v=center.clone().sub(p),along=Math.max(0,Math.min(travel,v.dot(dir)));
                     const near=p.clone().addScaledVector(dir,along);
                     if(center.distanceTo(near)>(t.mode==='single'?1.1:1.65)||this.firstSolidHit(near,center.clone().sub(near).normalize(),center.distanceTo(near),.02))continue;
-                    t.hit.add(e);this.damageEnemy(e,SABER_UPGRADE.throwDamage*(t.mode==='single'?1:1.35)*(1+ARSENAL.damageStep*this.arsenalTier()));this.energyBurst(center,.65,0x6cecff,.18);
+                    if(e.userData.spec.tier===6&&center.distanceTo(near)>SIEGE.coreRadius)continue;
+                    t.hit.add(e);this.damageEnemy(e,SABER_UPGRADE.throwDamage*(t.mode==='single'?1:1.35)*(1+ARSENAL.damageStep*this.arsenalTier()),false,e.userData.spec.tier===6?'core':null);this.energyBurst(center,.65,0x6cecff,.18);
                 }
                 p.addScaledVector(dir,travel);t.model.rotation.z+=dt*19;t.model.rotation.y+=dt*12;t.distance+=travel;
                 if(!t.returning&&(wall||t.distance>=SABER_UPGRADE.throwRange)){t.returning=true;t.hit.clear();}
@@ -2814,6 +2936,7 @@
                     const center=this.enemyAimPoint(e);
                     const to=center.clone().sub(origin),dist=to.length();
                     if(dist>range||dist<1e-6||to.normalize().dot(forward)<cone||this.firstSolidHit(origin,to,dist,.03))continue;
+                    if(e.userData.spec.tier===6){const hit=this.firstShotHit(aim,true);if(this.enemyFromHit(hit)===e&&hit.object.userData.bossPart==='core')this.damageEnemy(e,0,true,'core');continue;}
                     if(this.resolvePlayerSaber(e,origin,center)){this.createParticles(center,0x6cecff,5);if(mode==='dual'&&h.combo===3&&dist<2.8){this.energyBurst(center,.85,0xcda5ff,.25);if(e.userData.health>0)this.damageEnemy(e,180);if(e.userData.health<=0)this.detachRobotHead(e);}}
                 }
             }
@@ -2826,7 +2949,7 @@
                 part.userData={velocity:new THREE.Vector3((Math.random()-.5)*4,5,(Math.random()-.5)*4),lifetime:.85,spin:true};
                 this.scene.add(part);this.particles.push(part);
             }
-            enemyAimPoint(enemy){return enemy.position.clone().add(new THREE.Vector3(0,enemy.userData.serpent?1.25:1.13*enemy.userData.spec.height,0));}
+            enemyAimPoint(enemy){const d=enemy.userData;if(d.siegeCore){enemy.updateMatrixWorld(true);return d.siegeCore.getWorldPosition(new THREE.Vector3());}return enemy.position.clone().add(new THREE.Vector3(0,d.serpent?1.25:1.13*d.spec.height,0));}
             enemyFromHit(hit){
                 let e=hit&&!hit.solid&&hit.object;
                 while(e&&e.userData.type!=='enemy')e=e.parent;
@@ -3070,7 +3193,7 @@
                 const center=this.enemyAimPoint(enemy);
                 const away=this.camera.position.clone().sub(center);away.y=0;if(away.length()<.1)away.set(0,0,1);away.normalize();
                 // A separate spectator camera leaves the actual player position untouched.
-                this.cinematic={enemy,camera,center,away,elapsed:0,duration:2.8,lastBurst:-1};
+                this.cinematic={enemy,camera,center,away,elapsed:0,duration:d.spec.tier===6?4.5:2.8,lastBurst:-1};
                 if(this.weaponModel)this.weaponModel.visible=false;
                 if(this.saberTrail)this.saberTrail.visible=false;
                 const overlay=document.getElementById('bossCinematic');overlay.hidden=false;overlay.textContent=d.spec.name.toUpperCase()+' DEFEATED';
@@ -3078,7 +3201,7 @@
             }
             panicEscort(enemy){
                 const d=enemy.userData;if(d.panicked)return;
-                d.panicked=true;d.panicTime=0;d.saberWindup=0;d.saberSwing=0;d.dashTime=0;d.burstRemaining=0;
+                d.panicked=true;d.forceHeld=false;d.reaperHeld=false;d.reaperThrown=null;d.panicTime=0;d.saberWindup=0;d.saberSwing=0;d.dashTime=0;d.burstRemaining=0;
                 if(d.gunGroup){
                     this.scene.updateMatrixWorld(true);
                     const dropped=d.gunGroup.clone(true);
@@ -3107,7 +3230,8 @@
                 const e=c.enemy,d=e.userData,t=Math.min(1,(c.elapsed+=dt)/c.duration);
                 const tier=d.spec.tier;
                 // Each boss has a distinct mechanical shutdown.
-                if(tier===2){
+                if(tier===6){d.bossShield.visible=false;d.rig.position.y=-2.5*t*t;d.rig.rotation.z=.16*t*t;d.siegeCore.material.color.setHex(t>.65?0x26040c:0xffe5ae);d.siegeTurrets.forEach((p,i)=>{p.turret.rotation.z=t*(i%2?1:-1);});}
+                else if(tier===2){
                     d.head.rotation.x=-.45*Math.sin(t*Math.PI*5)*(1-t);d.head.position.y=1.25*(1-t);
                     d.snakeJaw.rotation.x=-.65*(1-t);
                     d.segments.forEach((seg,i)=>{seg.mesh.position.y=.65*(1-Math.min(1,Math.max(0,t*1.7-i*.045)));seg.mesh.rotation.z=Math.sin(t*12+i)*.2*(1-t);});
@@ -3120,7 +3244,7 @@
                 }
                 if(d.hookLine)d.hookLine.visible=false;
                 const phase=Math.floor(t*5);
-                if(phase!==c.lastBurst){c.lastBurst=phase;const point=this.enemyAimPoint(e);this.energyBurst(point,phase===5?5.5:1.1+phase*.55,d.spec.accent,.42);this.createParticles(point,0xffd49a,10);}
+                if(phase!==c.lastBurst){c.lastBurst=phase;const point=this.enemyAimPoint(e);this.energyBurst(point,tier===6?2.5+phase*2:phase===5?5.5:1.1+phase*.55,d.spec.accent,.42);this.createParticles(point,0xffd49a,10);}
                 d.glow.color.setHex(t>.6?0x202020:d.spec.accent);
                 const center=this.enemyAimPoint(e),a=t*.85-.35,dir=c.away.clone();
                 const x=dir.x*Math.cos(a)-dir.z*Math.sin(a),z=dir.x*Math.sin(a)+dir.z*Math.cos(a);
@@ -3142,7 +3266,7 @@
                 if(deadBoss){this.startBossCinematic(deadBoss);return;}
                 for(let index=this.enemies.length-1;index>=0;index--) {
                     const enemy=this.enemies[index], d=enemy.userData;
-                    if(d.forceHeld&&d.health>0)continue;
+                    if((d.forceHeld||d.reaperHeld)&&d.health>0&&!d.panicked)continue;
                     if(d.panicked){if(this.updatePanicEscort(enemy,dt)){this.disposeEnemy(enemy);this.enemies.splice(index,1);this.updateEnemyCount();}continue;}
                     if(d.health<=0) {
                         if(!d.dying) {
@@ -3164,6 +3288,8 @@
                         }
                         continue;
                     }
+                    if(d.spec.static){this.updateSiege(enemy,dt);continue;}
+                    if(d.reaperThrown){this.updateReaperThrown(enemy,dt);if(!this.gameState.isPlaying)return;continue;}
                     const dir=new THREE.Vector3().subVectors(this.camera.position,enemy.position);
                     dir.y=0; const distance=dir.length(); dir.normalize();
                     const route=this.navigationDirection(enemy,dir,distance);
@@ -3216,7 +3342,7 @@
 
                 const center=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(center),distance=to.length();
                 if(d.knockback&&d.knockback.time>0){d.saberWindup=0;d.burstRemaining=0;return;}
-                if(d.loadout==='saber'){this.updateSaberMelee(enemy,dt,d.weapon.range);return;}
+                if(d.loadout==='saber'){if(!d.reaperBlades)this.updateSaberMelee(enemy,dt,d.weapon.range);return;}
                 if(d.burstRemaining>0){
                     d.burstClock-=dt;
                     if(d.burstClock<=0){this.enemyShoot(enemy);d.burstRemaining--;d.burstClock=.15;}
@@ -3262,7 +3388,7 @@
                 const d=enemy.userData,b=bullet.userData;
                 if(this.hero?.ultimateFreeze>0)return null;
                 const sithReturn=d.spec.tier===4&&!b.plasma;
-                if(!this.hasSaber(enemy)||d.health<=0||d.forceHeld||d.saberStagger>0||(!sithReturn&&(d.parryCd>0||d.saberRecovery>0)))return null;
+                if(!this.hasSaber(enemy)||d.health<=0||d.forceHeld||d.reaperBlades||d.saberStagger>0||(!sithReturn&&(d.parryCd>0||d.saberRecovery>0)))return null;
                 // Sith conventional fire uses a 35% quota instead of the general parry cooldown.
                 const to=this.camera.position.clone().sub(point);
                 if(to.length()<.01)return null;
@@ -3300,6 +3426,7 @@
                     if(this.enemies.some(e=>e.userData.spec.boss&&e.userData.health<=0))return;
                     const bullet = this.bullets[i];
                     if(this.hero.ultimateFreeze>0&&!bullet.userData.isPlayerBullet)continue;
+                    if(bullet.userData.bossBlade){const finished=this.updateBossBlade(bullet,delta*(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1));if(!this.gameState.isPlaying)return;if(finished){this.bullets.splice(i,1);this.finishBossBlade(bullet);}continue;}
                     if(bullet.userData.grenade){if(this.updateGrenade(bullet,delta)){this.bullets.splice(i,1);this.disposeEffectObject(bullet);}continue;}
                     if(bullet.userData.reflectionTarget)this.steerReflectedBullet(bullet);
                     if(bullet.userData.plasma)bullet.lookAt(bullet.position.clone().add(bullet.userData.velocity));
@@ -3393,8 +3520,8 @@
             nextWave() {
                 const previousWave=this.gameState.wave;
                 if(this.gameMode==='bossMob'){
-                    if(this.bossTest!=='all'||this.bossIndex>=4){if(this.bossTest==='all')this.gameState.score+=25000;this.gameOver(true);return;}
-                    this.bossIndex++;this.gameState.wave=(this.bossIndex+1)*10;
+                    if(this.bossTest!=='all'||this.bossIndex>=BOSS_WAVES.length-1){if(this.bossTest==='all')this.gameState.score+=25000;this.gameOver(true);return;}
+                    this.bossIndex++;this.gameState.wave=BOSS_WAVES[this.bossIndex];
                     this.bullets.forEach(b=>this.disposeEffectObject(b));this.bullets=[];
                     this.cancelReload();this.gameState.health=100;this.weaponAmmo=Object.fromEntries(WEAPON_KEYS.map(k=>[k,WEAPONS[k].magazine]));this.gameState.ammo=this.weaponAmmo[this.weaponKey];
                     const rage=this.hero.rage,berserk=this.hero.berserk,count=this.hero.berserkCount;this.resetHero();this.hero.rage=rage;this.hero.berserk=berserk;this.hero.berserkCount=count;this.resetJetpack();this.updateJetpackHUD();
@@ -3418,8 +3545,8 @@
                 waveMsg.style.pointerEvents = 'none';
                 waveMsg.style.zIndex = '110';
                 const wave=this.gameState.wave;
-                const unlock=wave%10===0?'BOSS: '+BOSS_NAMES[wave/10-1].toUpperCase():({3:'MACHINE GUNNERS',4:'SKY RAIDERS',5:'PLASMA CANNONS',7:'SABER DUELISTS',9:'PHANTOMS',16:'JUGGERNAUTS',26:'COLOSSI'}[wave]);
-                waveMsg.textContent=(this.gameMode==='bossMob'?`BOSS ${this.bossIndex+1}/5`:`WAVE ${this.gameState.wave}`)+(unlock?' · '+unlock:'');
+                const unlock=BOSS_WAVES.includes(wave)?'BOSS: '+BOSS_NAMES[BOSS_WAVES.indexOf(wave)].toUpperCase():({3:'MACHINE GUNNERS',4:'SKY RAIDERS',5:'PLASMA CANNONS',7:'SABER DUELISTS',9:'PHANTOMS',16:'JUGGERNAUTS',26:'COLOSSI'}[wave]);
+                waveMsg.textContent=(this.gameMode==='bossMob'?`BOSS ${this.bossIndex+1}/${BOSS_WAVES.length}`:`WAVE ${this.gameState.wave}`)+(unlock?' · '+unlock:'');
                 waveMsg.style.fontSize='clamp(20px,5vw,40px)';waveMsg.style.textAlign='center';waveMsg.style.width='90%';
                 document.getElementById('gameContainer').appendChild(waveMsg);
                 
