@@ -75,4 +75,23 @@ enemy=duelist();g.hero.slash=0;assert.equal(g.resolvePlayerSaber(enemy,g.camera.
 assert.equal(enemy.userData.health,1000);enemy.userData.saberRecovery=.5;
 assert(g.resolvePlayerSaber(enemy,g.camera.position,g.enemyAimPoint(enemy)));assert.equal(enemy.userData.health,0);
 assert(script.includes("if(parry==='destroyed'){this.bullets.splice(i,1);this.disposeEffectObject(bullet);continue;}"));
-console.log('All boss and saber duel smoke assertions passed.');
+// Saber upgrades, wall climbing, returning throw and Berserk.
+Object.assign(g,{gameState:{wave:1,isPlaying:true},hero:{rage:0,berserk:0},saberMode:'single',weaponKey:'saber',guardHeld:true,playerRadius:.4,playerHeight:1.8,aimRay(){return {ray:{direction:new V(0,0,-1)}}},makeWeapon(){},updateUI(){},updateHeroHUD(){}});
+assert.deepEqual(g.saberStyles(10),['single']);assert.deepEqual(g.saberStyles(11),['single','dual']);assert.deepEqual(g.saberStyles(21),['single','dual','staff']);
+g.gameState.wave=11;g.saberUnlock(10);assert.equal(g.saberMode,'dual');
+g.gameState.wave=21;g.saberUnlock(20);assert.equal(g.saberMode,'staff');g.cycleSaberMode();assert.equal(g.saberMode,'single');
+enemy={userData:{spec:{},health:1000}};g.damageEnemy(enemy,399);assert.equal(g.hero.rage,399);assert.equal(g.hero.berserk,0);
+g.damageEnemy(enemy,1);assert.equal(g.hero.berserk,7);assert.equal(g.hero.rage,0);
+g.damageEnemy(enemy,100);assert.equal(enemy.userData.health,450);assert.equal(g.hero.rage,150);
+g.damageEnemy({userData:{spec:{},health:10}},100);assert.equal(g.hero.rage,160);
+g.camera.position.set(0,1.8,0);g.saberMode='dual';g.hero.energy=1;
+g.collisionBoxes=[{min:new V(-2,0,-1),max:new V(2,4,-.5)}];assert(g.canSaberClimb());g.hero.thrown={};assert(!g.canSaberClimb());g.switchWeapon('rifle');assert.equal(g.weaponKey,'saber');
+assert(script.includes('boostRequested&&!this.hero.thrown&&!climbing'));
+g.hero={rage:0,berserk:0};g.collisionBoxes=[];
+const target={position:new V(0,0,-2),userData:{spec:{height:1},health:1000}};g.enemies=[target];g.camera.position.set(0,1.13,0);
+g.hero.thrown={model:{position:new V(0,1.13,-.7),rotation:{y:0,z:0}},dir:new V(0,0,-1),distance:0,returning:false,age:0,hit:new Set(),mode:'single'};
+g.updateSaberThrow(.1);assert.equal(target.userData.health,820);g.updateSaberThrow(.01);assert.equal(target.userData.health,820);
+g.hero.thrown.distance=24;g.updateSaberThrow(.01);assert(g.hero.thrown.returning);
+g.hero.thrown.model.position.set(0,1.13,-3);g.updateSaberThrow(.05);assert.equal(target.userData.health,640);
+g.disposeEffectObject=()=>{};g.weaponModel={visible:false};g.hero.thrown.model.position.copy(g.camera.position);g.updateSaberThrow(.01);assert.equal(g.hero.thrown,null);assert(g.weaponModel.visible);
+console.log('All boss, saber duel, progression, throw and Berserk smoke assertions passed.');
