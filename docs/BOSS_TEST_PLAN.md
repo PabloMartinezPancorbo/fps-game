@@ -83,6 +83,11 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Verify strengthened Force Push, wall collision damage and smaller displacement for large robots.
 - Test on a real mobile device; the mock suite does not validate WebGL rendering, touch gesture quality, performance or balance.
 
+## Sith reflection rate (v2.2)
+
+- In wave 40 practice, test pistol and machine gun against Sith Reaper. Approximately 35% of eligible conventional impacts should be redirected towards the player; the automated test checks exactly 70 out of 200.
+- Check that heavy plasma is destroyed rather than returned, and that ultimate stasis, Force Grab and saber-clash openings still prevent reflection.
+
 ## Automated logic smoke checks
 
 Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses the inline script and checks the boss roster, escorts, head-only hit rules, shield phase and damage immunity, force push and the presence of Omega's four weapon states, unlimited boss firing distance, bite-cycle damage, and escort reinforcement lifecycle. It uses minimal mock vectors, not WebGL. Visuals, animation timing on hardware and complete gameplay are outside its coverage.
