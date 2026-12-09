@@ -430,6 +430,8 @@
         .hero-controls { position:absolute; left:max(22px,env(safe-area-inset-left)); bottom:260px; display:flex; flex-wrap:wrap; max-width:176px; gap:5px; z-index:4; pointer-events:none; }
         .hero-controls button { pointer-events:auto; touch-action:none; background:rgba(22,42,62,.92); border:1px solid #8bd8ff; border-radius:9px; color:white; font-size:10px; font-weight:bold; padding:10px 7px; cursor:pointer; }
         .hero-controls button:disabled { opacity:.5; }
+        #saberFeedback { position:absolute; top:calc(100% + 67px); left:0; color:#b9f8ff; font-weight:bold; font-size:12px; text-shadow:0 1px 5px #001b2a; pointer-events:none; }
+        #gameContainer.reflect-flash #crosshair::before, #gameContainer.reflect-flash #crosshair::after { background:#76efff; box-shadow:0 0 12px #5eeaff; }
         #heroHUD.active { color:#fce29c; border-color:#fce29c; }
         #gameContainer.time-active #crosshair { filter:drop-shadow(0 0 5px #b38aff); }
         #gameContainer.shield-active::after { content:''; position:absolute; inset:0; border:5px solid rgba(88,221,255,.65); box-shadow:inset 0 0 35px rgba(88,221,255,.35); pointer-events:none; z-index:85; }
@@ -474,7 +476,8 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Rifle</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v0.8</span>
+                <span id="buildVersion">v0.9</span>
+                <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off">GUARD 100% · DASH READY · TIME READY</div>
                 <div id="jetpackHUD" role="meter" aria-label="Jetpack fuel" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><span>BOOST</span><div class="fuel-track"><div id="fuelFill"></div></div><span id="fuelText">100%</span></div>
             </div>
@@ -506,7 +509,7 @@
             </fieldset>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <span class="build-label">v0.8 · Hero combat</span>
+            <span class="build-label">v0.9 · Saber mastery</span>
             <p style="font-size: 14px; margin-top: 20px; opacity: 0.8;">
                 Mobile: hold BOOST to fly · DASH · cycle special with ↻ and USE · saber: FIRE slash, R becomes GUARD<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–4 weapon
             </p>
@@ -572,8 +575,10 @@
             saber: { name:'Laser Saber', magazine:1, damage:0, interval:450, speed:0, reload:0, color:0x55dfff, length:.95 }
         });
         const WEAPON_KEYS = Object.keys(WEAPONS);
-        const HERO = Object.freeze({guardDrain:.22, reflectionCost:.12, guardRecharge:.30, parryWindow:.22, slashRange:3.1, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:2.5, shieldCooldown:9, pulseRange:7, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
+        const HERO = Object.freeze({guardDrain:.075, reflectionCost:.055, guardRecharge:.40, parryWindow:.35, slashRange:3.6, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:2.5, shieldCooldown:9, pulseRange:7, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
         const ABILITIES=['TIME','SHIELD','PULSE','HOOK'];
+        const SABER_MOVES=['Forward cleave','Reverse slash','Spinning flourish','Lunging thrust'];
+        const SABER=Object.freeze({swingTime:.39,guardRadius:2.8,slashRadius:2.35,assistCone:Math.cos(36*Math.PI/180),assistRange:65,reflectSpeed:80});
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
         const ENEMY_TYPES = Object.freeze({
             grunt: {name:'Sentinel', armor:0x405e73, accent:0xff5b62, width:1, height:1, speed:1, health:1, damage:1, cooldown:1, range:20, reward:100},
@@ -1150,13 +1155,14 @@
                 const w = WEAPONS[document.querySelector('input[name="startingWeapon"]:checked').value];
                 const d = DIFFICULTIES[key];
                 document.getElementById('difficultyDescription').textContent = d.enemies + ' starting enemies · speed ' + d.speed + ' · damage ' + d.damage;
-                document.getElementById('weaponDescription').textContent = w===WEAPONS.saber?'Infinite blade · instant melee kills · aim and hold GUARD to reflect':w.magazine + ' rounds · ' + w.damage + ' damage · ' + w.reload + 's reload';
+                document.getElementById('weaponDescription').textContent = w===WEAPONS.saber?'Four-move combo · SLASH or hold GUARD to reflect · return-shot aim assist':w.magazine + ' rounds · ' + w.damage + ' damage · ' + w.reload + 's reload';
                 document.getElementById('bestScore').textContent = this.bestScores[key];
                 document.getElementById('bestDifficulty').textContent = d.name;
                 document.getElementById('allTimeBest').textContent = Math.max(...Object.values(this.bestScores));
             }
 
             makeWeapon() {
+                if(this.saberTrail){this.camera.remove(this.saberTrail);this.saberTrail.geometry.dispose();this.saberTrail.material.dispose();this.saberTrail=null;this.saberSamples=[];}
                 if (this.weaponModel) {
                     this.camera.remove(this.weaponModel);
                     this.weaponModel.traverse(obj => {
@@ -1181,7 +1187,15 @@
                     glow.position.y=.72;model.add(glow);
                     this.muzzle=new THREE.Object3D();model.add(this.muzzle);
                     this.weaponModel=model;model.traverse(obj=>{obj.layers.set(1);if(obj.material)obj.material.fog=false;});
-                    this.camera.add(model);this.layoutWeapon();model.visible=this.gameState.isPlaying;return;
+                    this.camera.add(model);
+                    // Dynamic camera-space ribbon following actual blade movement.
+                    const geometry=new THREE.BufferGeometry();
+                    geometry.setAttribute('position',new THREE.BufferAttribute(new Float32Array(8*18),3));
+                    geometry.setDrawRange(0,0);
+                    this.saberTrail=new THREE.Mesh(geometry,new THREE.MeshBasicMaterial({color:0x65deff,transparent:true,opacity:.32,side:THREE.DoubleSide,depthWrite:false,fog:false}));
+                    this.saberTrail.layers.set(1);this.saberTrail.frustumCulled=false;this.saberTrail.visible=false;
+                    this.camera.add(this.saberTrail);this.saberSamples=[];
+                    this.layoutWeapon();model.visible=this.gameState.isPlaying;return;
                 }
                 const pistol = this.weaponKey === 'pistol', heavy = this.weaponKey === 'blaster';
                 const width = pistol ? .105 : heavy ? .23 : .15;
@@ -1213,7 +1227,7 @@
                 this.weaponAmmo[this.weaponKey] = this.gameState.ammo;
                 this.cancelReload();
                 this.weaponKey = key;
-                this.guardHeld=false;this.hero.slash=0;
+                this.guardHeld=false;this.hero.slash=0;this.hero.combo=-1;this.hero.comboClock=0;
                 this.gameState.maxAmmo = WEAPONS[key].magazine;
                 this.gameState.ammo = this.weaponAmmo[key];
                 this.nextShotAt = Math.max(this.nextShotAt, performance.now()+180);
@@ -1290,6 +1304,7 @@
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
                 this.weaponModel.visible = false;
+                if(this.saberTrail)this.saberTrail.visible=false;
                 this.resetInput();
                 this.resetHero();this.updateHeroHUD();
                 if (document.pointerLockElement === this.canvas) document.exitPointerLock();
@@ -1421,7 +1436,11 @@
                 const scale = Math.min(1, aspect * 1.1);
                 this.weaponModel.scale.setScalar(scale);
                 this.weaponModel.position.set(Math.min(.26, halfWidth*.25), -.37+bob, -depth+this.recoil);
-                if(this.weaponKey==='saber') { const swing=this.hero.slash>0?Math.sin(this.hero.slash*Math.PI)*1.6:0;this.weaponModel.rotation.set(-.24,0,this.guardHeld?.85:-.40+swing,'XYZ'); }
+                if(this.weaponKey==='saber') {
+                    const pose=this.saberPose();
+                    this.weaponModel.position.set(Math.min(.26,halfWidth*.25)+pose.x*scale,-.37+bob+pose.y*scale,-depth+pose.z*scale);
+                    this.weaponModel.rotation.set(pose.rx,pose.ry,pose.rz,'XYZ');
+                }
             }
 
             updateWeapon(delta) {
@@ -1429,6 +1448,7 @@
                 const moving = this.mobileControls.moveJoystick.active || this.keys.size > 0;
                 const bob = moving ? Math.sin(performance.now()*.009)*.008 : 0;
                 this.layoutWeapon(bob);
+                if(this.weaponKey==='saber')this.updateSaberTrail();
             }
 
             createParticles(position, color, count = 10) {
@@ -1454,7 +1474,7 @@
             }
             
             resetHero() {
-                this.guardHeld=false;this.hero={energy:1,guardAge:0,slash:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0],grapple:null,grappleTime:0};
+                this.guardHeld=false;this.hero={energy:1,guardAge:0,slash:0,combo:-1,comboClock:0,saberClock:0,reflectFlash:0,feedback:'',feedbackTime:0,reflections:0,dash:0,dashCd:0,dashX:0,dashZ:0,slow:0,shield:0,ability:0,cooldowns:[0,0,0,0],grapple:null,grappleTime:0};
                 this.heroHUDCache='';
             }
             beginGuard(){if(this.gameState.isPlaying&&this.weaponKey==='saber'&&!this.guardHeld){this.guardHeld=true;this.hero.guardAge=0;}}
@@ -1489,7 +1509,8 @@
             updateHero(dt){
                 const h=this.hero;
                 for(const k of ['dash','dashCd','slow','shield','grappleTime'])h[k]=Math.max(0,h[k]-dt);
-                h.cooldowns=h.cooldowns.map(t=>Math.max(0,t-dt));h.slash=Math.max(0,h.slash-dt/.3);
+                h.cooldowns=h.cooldowns.map(t=>Math.max(0,t-dt));h.slash=Math.max(0,h.slash-dt/SABER.swingTime);
+                h.saberClock+=dt;h.comboClock=Math.max(0,h.comboClock-dt);h.reflectFlash=Math.max(0,h.reflectFlash-dt);h.feedbackTime=Math.max(0,h.feedbackTime-dt);
                 if(h.grappleTime===0)h.grapple=null;
                 if(this.guardHeld&&this.weaponKey==='saber'){h.guardAge+=dt;h.energy=Math.max(0,h.energy-dt*HERO.guardDrain);}else h.energy=Math.min(1,h.energy+dt*HERO.guardRecharge);
                 this.updateHeroHUD();
@@ -1497,56 +1518,145 @@
             updateHeroHUD(){
                 const h=this.hero,i=h.ability,cd=t=>t>0?Math.ceil(t)+'s':'READY';
                 const str='GUARD '+Math.round(h.energy*100)+'% · DASH '+cd(h.dashCd)+' · '+ABILITIES[i]+' '+cd(h.cooldowns[i]);
-                const cache=str+'|'+(h.slow>0)+'|'+(h.shield>0)+'|'+this.guardHeld;
+                const cache=str+'|'+(h.slow>0)+'|'+(h.shield>0)+'|'+this.guardHeld+'|'+(h.reflectFlash>0)+'|'+(h.feedbackTime>0?h.feedback:'');
                 if(cache===this.heroHUDCache)return;this.heroHUDCache=cache;
                 const hud=document.getElementById('heroHUD');hud.textContent=str;hud.classList.toggle('active',h.slow>0||h.shield>0);
                 document.getElementById('abilityMode').textContent=ABILITIES[i]+' ↻';
                 document.getElementById('abilityButton').textContent=h.cooldowns[i]>0?cd(h.cooldowns[i]):'USE';
                 document.getElementById('dashButton').textContent=h.dashCd>0?cd(h.dashCd):'DASH';
                 const c=document.getElementById('gameContainer');c.classList.toggle('time-active',h.slow>0);c.classList.toggle('shield-active',h.shield>0);c.classList.toggle('guard-active',this.guardHeld&&h.energy>=HERO.reflectionCost);
+                c.classList.toggle('reflect-flash',h.reflectFlash>0);
+                document.getElementById('saberFeedback').textContent=h.feedbackTime>0?h.feedback:'';
+            }
+            saberPose(){
+                const h=this.hero,pose={x:0,y:0,z:0,rx:-.40,ry:0,rz:-.32};
+                if(this.guardHeld&&h.energy>=HERO.reflectionCost){
+                    // Figure-eight blade path with forward pitch, not a flat lateral swipe.
+                    const t=h.saberClock*11;
+                    return {x:-.07+.09*Math.sin(t),y:.045+.035*Math.cos(2*t),z:-.10-.09*Math.abs(Math.sin(t)),rx:-.80-.45*Math.cos(t),ry:.28*Math.sin(t),rz:1.1*Math.sin(t)};
+                }
+                if(h.slash<=0)return pose;
+                const p=1-h.slash,arc=Math.sin(Math.PI*p),sweep=Math.sin(2*Math.PI*p);
+                switch(h.combo){
+                    case 0:return {x:-.12*arc,y:.08*arc,z:-.33*arc,rx:-.40-1.65*arc,ry:.22*sweep,rz:-.32+.48*sweep};
+                    case 1:return {x:-.13*arc,y:.035*arc,z:-.29*arc,rx:-.40-1.15*arc,ry:-.55*sweep,rz:-.32-1.15*sweep};
+                    case 2:return {x:-.13*arc,y:.07*arc,z:-.20*arc,rx:-.40-1.35*arc,ry:.4*Math.sin(4*Math.PI*p),rz:-.32+2*Math.PI*p};
+                    default:return {x:-.18*arc,y:.09*arc,z:-.49*arc,rx:-.40-1.25*arc,ry:0,rz:-.32*(1-arc)};
+                }
+            }
+            updateSaberTrail(){
+                if(!this.saberTrail||!this.weaponModel)return;
+                const h=this.hero,active=h.slash>0||(this.guardHeld&&h.energy>=HERO.reflectionCost)||h.reflectFlash>0;
+                const trail=this.saberTrail;
+                if(!active){this.saberSamples=[];trail.visible=false;trail.geometry.setDrawRange(0,0);return;}
+                this.weaponModel.updateMatrix();
+                const base=new THREE.Vector3(0,.25,0).applyMatrix4(this.weaponModel.matrix);
+                const tip=new THREE.Vector3(0,1.19,0).applyMatrix4(this.weaponModel.matrix);
+                const samples=this.saberSamples;samples.push({base,tip});
+                if(samples.length>9)samples.shift();
+                const attr=trail.geometry.attributes.position;
+                let count=0;
+                for(let i=1;i<samples.length;i++){
+                    const a=samples[i-1],b=samples[i];
+                    for(const v of [a.base,a.tip,b.tip,a.base,b.tip,b.base])attr.setXYZ(count++,v.x,v.y,v.z);
+                }
+                attr.needsUpdate=true;trail.geometry.setDrawRange(0,count);trail.visible=count>0;
             }
             saberSlash(){
                 if(!this.gameState.isPlaying||this.guardHeld||performance.now()<this.nextShotAt)return;
-                this.nextShotAt=performance.now()+WEAPONS.saber.interval;this.hero.slash=1;
+                const h=this.hero;this.nextShotAt=performance.now()+WEAPONS.saber.interval;
+                h.combo=h.comboClock>0?(h.combo+1)%SABER_MOVES.length:0;
+                h.comboClock=1.15;h.slash=1;h.feedback=SABER_MOVES[h.combo].toUpperCase();h.feedbackTime=.55;
                 const aim=this.aimRay(),origin=aim.ray.origin,forward=aim.ray.direction;
+                const range=HERO.slashRange+(h.combo===3?.6:0),cone=h.combo===2?.05:.35;
                 for(const e of this.enemies){
                     if(e.userData.health<=0)continue;
-                    const center=e.position.clone().add(new THREE.Vector3(0,1.1*e.userData.spec.height,0));
+                    const center=this.enemyAimPoint(e);
                     const to=center.clone().sub(origin),dist=to.length();
-                    if(dist>HERO.slashRange||dist<1e-6||to.normalize().dot(forward)<.48||this.firstSolidHit(origin,to,dist,.03))continue;
+                    if(dist>range||dist<1e-6||to.normalize().dot(forward)<cone||this.firstSolidHit(origin,to,dist,.03))continue;
                     e.userData.health=0;e.userData.hit=1;this.createParticles(center,0x6cecff,5);
                 }
             }
+            enemyAimPoint(enemy){return enemy.position.clone().add(new THREE.Vector3(0,1.13*enemy.userData.spec.height,0));}
+            enemyFromHit(hit){
+                let e=hit&&!hit.solid&&hit.object;
+                while(e&&e.userData.type!=='enemy')e=e.parent;
+                return e&&e.userData.health>0?e:null;
+            }
+            visibleReflectionTarget(enemy,point){
+                if(!enemy||enemy.userData.health<=0||!this.enemies.includes(enemy))return null;
+                const target=this.enemyAimPoint(enemy),to=target.clone().sub(point),d=to.length();
+                if(d<.1||d>SABER.assistRange||this.firstSolidHit(point,to.normalize(),d,.045))return null;
+                return target;
+            }
+            selectReflectionTarget(bullet,point,aim){
+                // Respect an actual crosshair hit first, then assist nearby aimed targets.
+                const direct=this.enemyFromHit(this.firstShotHit(aim,true));
+                if(this.visibleReflectionTarget(direct,point))return direct;
+                let best=null,score=-Infinity;
+                for(const enemy of this.enemies){
+                    const target=this.visibleReflectionTarget(enemy,point);
+                    if(!target)continue;
+                    const to=target.clone().sub(aim.ray.origin),d=to.length();
+                    if(d<.1)continue;
+                    const alignment=to.normalize().dot(aim.ray.direction);
+                    if(alignment<SABER.assistCone)continue;
+                    const rank=alignment-.0015*d;
+                    if(rank>score){best=enemy;score=rank;}
+                }
+                if(best)return best;
+                // Return to the original shooter when nothing is close to the reticle.
+                if(this.visibleReflectionTarget(bullet.userData.shooter,point))return bullet.userData.shooter;
+                return null;
+            }
             redirectBullet(bullet,point,instant=true){
                 const aim=this.aimRay();aim.far=100;
-                const hit=this.firstShotHit(aim,true),target=hit?hit.point:aim.ray.at(100,new THREE.Vector3());
+                const locked=this.selectReflectionTarget(bullet,point,aim);
+                const hit=this.firstShotHit(aim,true);
+                const target=locked?this.enemyAimPoint(locked):(hit?hit.point:aim.ray.at(100,new THREE.Vector3()));
                 const dir=target.clone().sub(point);
                 if(dir.length()<.05)dir.copy(aim.ray.direction);
                 dir.normalize();
                 bullet.position.copy(point);bullet.userData.isPlayerBullet=true;bullet.userData.instantKill=instant;
-                bullet.userData.velocity.copy(dir.multiplyScalar(65));bullet.userData.damage=100;bullet.material.color.setHex(0x6cecff);
-                this.createParticles(point,0x6cecff,3);
+                bullet.userData.reflectionTarget=locked;bullet.userData.velocity.copy(dir.multiplyScalar(SABER.reflectSpeed));
+                bullet.userData.damage=100;bullet.material.color.setHex(0x6cecff);
+                this.createParticles(point,0x6cecff,4);
+                this.hero.reflections++;this.hero.reflectFlash=.18;this.hero.feedbackTime=.85;
+                this.hero.feedback=locked?'REFLECTED · '+locked.userData.spec.name.toUpperCase():'REFLECTED · AIM';
             }
             defendBullet(bullet,ray,distance,cover){
-                const h=this.hero,guard=this.weaponKey==='saber'&&this.guardHeld&&h.energy>=HERO.reflectionCost;
-                if(!guard&&h.shield<=0)return null;
-                const origin=this.camera.position;
-                const p=ray.ray.intersectSphere(new THREE.Sphere(origin,guard?1.65:1.2),new THREE.Vector3());
+                const h=this.hero,armed=this.weaponKey==='saber';
+                const guard=armed&&this.guardHeld&&h.energy>=HERO.reflectionCost;
+                const slash=armed&&h.slash>.10&&h.energy>=HERO.reflectionCost;
+                if(!guard&&!slash&&h.shield<=0)return null;
+                const origin=this.camera.position,radius=guard?SABER.guardRadius:slash?SABER.slashRadius:1.2;
+                // Ray-sphere gives the exit point when already inside; catch that projectile now.
+                const offset=bullet.position.clone().sub(origin),inside=offset.length()<=radius;
+                const p=inside?bullet.position.clone():ray.ray.intersectSphere(new THREE.Sphere(origin,radius),new THREE.Vector3());
                 if(!p)return null;
                 const d=p.distanceTo(bullet.position);
                 if(d>distance||(cover&&cover.distance<=d))return null;
-                if(guard){
-                    const forward=this.aimRay().ray.direction;
-                    const incoming=bullet.userData.velocity.clone().normalize();
-                    if(incoming.dot(forward)<-.32){
-                        h.energy=Math.max(0,h.energy-HERO.reflectionCost);
-                        // Every successful saber reflection kills on impact; perfect timing is cheaper.
-                        if(h.guardAge<=HERO.parryWindow)h.energy=Math.min(1,h.energy+HERO.reflectionCost*.5);
-                        this.redirectBullet(bullet,p,true);return 'reflected';
-                    }
+                const to=p.clone().sub(origin),range=to.length();
+                // No intercept through a wall between the blade and the shot.
+                if(range>.01&&this.firstSolidHit(origin,to.normalize(),range,.02))return null;
+                if(guard||slash){
+                    const perfect=guard&&h.guardAge<=HERO.parryWindow;
+                    h.energy=Math.max(0,h.energy-HERO.reflectionCost*(perfect?.5:1));
+                    this.redirectBullet(bullet,p,true);
+                    if(perfect){h.feedback='PERFECT PARRY · '+h.feedback.replace('REFLECTED · ','');}
+                    return 'reflected';
                 }
                 if(h.shield>0){this.createParticles(p,0x6cecff,3);return 'absorbed';}
                 return null;
+            }
+            steerReflectedBullet(bullet){
+                const target=bullet.userData.reflectionTarget;
+                if(!target)return;
+                const point=this.visibleReflectionTarget(target,bullet.position);
+                if(!point){bullet.userData.reflectionTarget=null;return;}
+                // Aim assistance follows a moving target, but cannot turn through cover.
+                const direction=point.sub(bullet.position).normalize();
+                bullet.userData.velocity.copy(direction.multiplyScalar(SABER.reflectSpeed));
             }
             forcePulse(){
                 const origin=this.camera.position;
@@ -1731,7 +1841,7 @@
                 const direction=this.camera.position.clone().sub(muzzle).normalize();
                 const bullet=new THREE.Mesh(new THREE.SphereGeometry(.1,8,8),new THREE.MeshBasicMaterial({color:d.spec.accent}));
                 bullet.position.copy(muzzle);
-                bullet.userData={velocity:direction.multiplyScalar(20),damage:d.damage,isPlayerBullet:false,radius:.1};
+                bullet.userData={velocity:direction.multiplyScalar(20),damage:d.damage,isPlayerBullet:false,radius:.1,shooter:enemy};
                 this.scene.add(bullet);this.bullets.push(bullet);
                 d.recoil=1;d.flash.visible=true;
             }
@@ -1740,6 +1850,7 @@
                 this.scene.updateMatrixWorld(true);
                 for (let i = this.bullets.length - 1; i >= 0; i--) {
                     const bullet = this.bullets[i];
+                    if(bullet.userData.reflectionTarget)this.steerReflectedBullet(bullet);
                     const scale=!bullet.userData.isPlayerBullet&&this.hero.slow>0?HERO.slowFactor:1;
                     const step = bullet.userData.velocity.clone().multiplyScalar(delta*scale);
                     const distance = step.length();
