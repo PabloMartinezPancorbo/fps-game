@@ -517,7 +517,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v2.5</span>
+                <span id="buildVersion">v2.6</span>
                 <div id="bossHUD" hidden><span id="bossName"></span><div id="bossTrack"><div id="bossFill"></div></div><span id="bossHP"></span></div>
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -572,7 +572,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v2.5 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v2.6 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -1368,7 +1368,7 @@
                 };
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
-                if(spec.boss)this.buildBossDetails(enemy);
+                if(spec.boss){this.buildBossDetails(enemy);this.refineBossVisuals(enemy);}
                 this.scene.add(enemy); this.enemies.push(enemy); this.updateEnemyCount();
                 return enemy;
             }
@@ -1496,6 +1496,188 @@
                     d.attackIndex=0;d.attackTimer=2;d.hookTime=0;d.hookKind='';d.wallAnchor=null;d.bossClock=99;
                 }
             }
+            // Hand-authored low-poly hard-surface art. Detail meshes are cosmetic:
+            // existing combat meshes, vulnerable core/head tags, muzzle positions and collision radii remain authoritative.
+            refineBossVisuals(enemy){
+                const d=enemy.userData,t=d.spec.tier;
+                const M=(color,emissive=0,metalness=.78,roughness=.38)=>new THREE.MeshStandardMaterial({color,emissive,metalness,roughness});
+                const steel=M(0x78889f),gunmetal=M(0x344153),black=M(0x161c2a),silver=M(0xa9b6cb),gold=M(0xb78b45,0x211205,.82,.31);
+                const neon=(color)=>new THREE.MeshBasicMaterial({color});
+                const red=neon(0xff2446),amber=neon(0xffad55),blue=neon(0x76eaff),violet=neon(0xa879ff),white=neon(0xfff0d5);
+                const add=(p,g,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{
+                    const a=new THREE.Mesh(g,m);a.position.set(x,y,z);a.rotation.set(rx,ry,rz);
+                    a.userData.bossArt=true;a.raycast=()=>{};p.add(a);return a;
+                };
+                const box=(p,x,y,z,w,h,l,m,rx=0,ry=0,rz=0)=>add(p,new THREE.BoxGeometry(w,h,l),m,x,y,z,rx,ry,rz);
+                const cyl=(p,x,y,z,r1,r2,h,m,rx=0,ry=0,rz=0,n=8)=>add(p,new THREE.CylinderGeometry(r1,r2,h,n,1),m,x,y,z,rx,ry,rz);
+                const ring=(p,x,y,z,r,w,m,rx=0,ry=0,rz=0)=>add(p,new THREE.TorusGeometry(r,w,6,32),m,x,y,z,rx,ry,rz);
+                const sphere=(p,x,y,z,r,m,sx=1,sy=1,sz=1)=>{const a=add(p,new THREE.SphereGeometry(r,12,8),m,x,y,z);a.scale.set(sx,sy,sz);return a;};
+                // Bevelled polygon panels avoid the toy-like cube silhouette without requiring external models.
+                const plate=(p,x,y,z,w,h,depth,m,rx=0,ry=0,rz=0)=>{
+                    const sh=new THREE.Shape(),a=w/2,b=h/2,k=Math.min(w,h)*.17;
+                    sh.moveTo(-a+k,-b);sh.lineTo(a-k,-b);sh.lineTo(a,-b+k);sh.lineTo(a,b-k);sh.lineTo(a-k,b);sh.lineTo(-a+k,b);sh.lineTo(-a,b-k);sh.lineTo(-a,-b+k);sh.closePath();
+                    const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:1,steps:1,bevelSize:k*.28,bevelThickness:k*.22,curveSegments:1});g.translate(0,0,-depth/2);
+                    return add(p,g,m,x,y,z,rx,ry,rz);
+                };
+                const trim=(p,x,y,z,w,h,l,m)=>box(p,x,y,z,w,h,l,m);
+                const piston=(p,x,y,z,h,r,m)=>{cyl(p,x,y,z,r,r,h,m);cyl(p,x,y+h*.12,z,r*.60,r*.60,h*.95,silver);};
+                const group=(p,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);p.add(g);return g;};
+                const recolor=(p,from,to)=>p.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===from)o.material.color.setHex(to);});
+                const title=['','TITAN HEAVY WALKER','SERPENT / CRIMSON DRAGON','AEGIS / ENERGY KNIGHT','REAPER / DARK DUELIST','OMEGA / GOLDEN GODFRAME','ANNIHILATOR / SIEGE CITADEL'][t];
+                d.artDesign=title;d.artPivots=[];
+                if(t===1||t===3||t===4||t===5){
+                    // Existing articulated limbs remain in use; layered shells follow their movement.
+                    const main=t===4?black:t===5?gold:t===3?steel:gunmetal;
+                    const detail=t===5?steel:t===4?gunmetal:silver,light=t===4?red:t===5?amber:t===3?blue:amber;
+                    plate(d.torso,0,.34,-.445,.52,.44,.065,main);
+                    for(const q of [-1,1]){
+                        plate(d.torso,q*.255,.34,-.405,.19,.38,.12,detail,0,q*.21,q*.14);
+                        trim(d.torso,q*.25,.32,-.49,.04,.22,.018,light);
+                        plate(d.torso,q*.30,.57,.0,.23,.23,.48,main,0,0,q*.17);
+                    }
+                    for(let i=0;i<2;i++){
+                        const q=i===0?-1:1,arm=d.arms[i],leg=d.legs[i],knee=d.knees[i];
+                        sphere(arm,0,0,0,.13,darkMaterial(main),1,.85,1);
+                        plate(arm,0,-.12,-.13,.21,.25,.08,main,0,0,q*.08);
+                        plate(arm,0,-.30,-.20,.22,.18,.20,detail);
+                        plate(leg,0,-.18,-.135,.21,.30,.075,main);
+                        cyl(knee,0,0,0,.105,.105,.22,detail,0,0,Math.PI/2);
+                        plate(knee,0,-.15,-.13,.21,.28,.065,main);
+                        trim(knee,0,-.14,-.176,.034,.16,.016,light);
+                        plate(knee,0,-.36,-.10,.26,.13,.33,main);
+                    }
+                }
+                function darkMaterial(m){return m===black?gunmetal:black;}
+                if(t===1){
+                    // Artwork: a broad armoured heavy walker, twin boxy shoulder cannons and hydraulics.
+                    for(const q of [-1,1]){
+                        const pod=group(d.torso,q*.51,.58,.025);
+                        plate(pod,0,0,-.02,.39,.32,.56,gunmetal);
+                        plate(pod,0,0,-.34,.31,.24,.075,steel);
+                        for(const dx of [-.085,.085])cyl(pod,dx,0,-.43,.054,.07,.25,black,Math.PI/2);
+                        trim(pod,0,.11,-.39,.26,.032,.018,amber);
+                        piston(d.knees[q<0?0:1],q*.11,-.16,.025,.31,.045,gunmetal);
+                        const rear=group(d.rig,q*.24,.76,.21);
+                        plate(rear,0,-.18,.06,.19,.34,.20,gunmetal,-.25);
+                        const shin=group(rear,0,-.33,.10);plate(shin,0,-.17,-.04,.17,.36,.18,steel,.35);
+                        box(shin,0,-.30,-.06,.22,.10,.32,black);d.artPivots.push({node:rear,kind:'walker',side:q});
+                    }
+                    plate(d.head,0,.09,-.23,.45,.26,.12,black);trim(d.head,0,.11,-.305,.31,.055,.025,red);
+                    ring(d.torso,0,.34,-.64,.126,.023,amber);
+                    plate(d.gunGroup,0,0,-.55,.42,.30,.46,gunmetal);
+                    for(const q of [-1,1])trim(d.gunGroup,q*.20,.02,-.59,.025,.065,.46,amber);
+                }else if(t===2){
+                    // Artwork: dark metallic dragon head, swept horns, crimson sensors, overlapping violet dorsal armour.
+                    recolor(d.rig,d.spec.armor,0x343447);recolor(d.rig,d.spec.accent,0xff283e);
+                    const h=d.head;
+                    plate(h,0,.24,-.79,1.37,.52,.30,gunmetal,-.14);
+                    for(const q of [-1,1]){
+                        plate(h,q*.65,.23,-.48,.43,.53,.63,steel,0,q*.22,q*.25);
+                        plate(h,q*.42,.40,-.92,.42,.14,.12,black,0,q*.20,q*.17);
+                        plate(h,q*.42,.40,-.995,.31,.075,.025,red,0,q*.20,q*.17);
+                        const horn=cyl(h,q*.62,.75,.27,.025,.17,.83,gunmetal,-.78,0,q*.40,5);
+                        plate(h,q*.72,.20,.18,.19,.36,.70,gunmetal,0,q*.1,q*.28);
+                        ring(h,q*.76,-.19,.38,.19,.035,silver,0,Math.PI/2);
+                        plate(d.snakeJaw,q*.55,-.11,-.78,.23,.22,1.17,gunmetal,0,0,q*.14);
+                    }
+                    plate(h,0,.63,-.18,.42,.17,.97,steel,-.12);
+                    for(let i=0;i<d.segments.length;i++){
+                        const seg=d.segments[i].mesh,k=1-i*.024;
+                        const ridge=plate(seg,0,.54*k,.12,.90*k,.18*k,1.1*k,gunmetal,-.14);
+                        for(const q of [-1,1]){
+                            plate(seg,q*.48*k,.16*k,0,.23*k,.42*k,.99*k,steel,0,0,q*.31);
+                            trim(seg,q*.59*k,.17*k,-.15*k,.04,.05,.50*k,red);
+                        }
+                        cyl(seg,0,.76*k,.12,.025,.14*k,.30*k,violet,-.45,0,0,5);
+                        if(i%3===0)ring(seg,0,0,-.50*k,.49*k,.035,black,0);
+                    }
+                    // Original segment/head meshes stay tagged; new purely visual plating cannot steal ray hits.
+                }else if(t===3){
+                    // Aegis is not explicitly pictured: matching futuristic blue/silver knight with reactor shield emitters.
+                    for(const q of [-1,1]){
+                        const p=group(d.torso,q*.48,.50,-.09);
+                        plate(p,0,0,0,.33,.43,.24,steel,0,0,q*.25);
+                        ring(p,0,0,-.17,.135,.027,blue);sphere(p,0,0,-.16,.083,white);
+                        plate(d.head,q*.19,.15,0,.14,.36,.36,silver,0,0,q*.11);
+                    }
+                    plate(d.head,0,.12,-.24,.37,.34,.085,steel);
+                    trim(d.head,0,.12,-.31,.27,.055,.025,blue);
+                    ring(d.torso,0,.35,-.55,.18,.036,blue);sphere(d.torso,0,.35,-.56,.115,white,1,1,.5);
+                    const halo=ring(d.head,0,.36,.12,.31,.025,blue,Math.PI/2);d.artPivots.push({node:halo,kind:'halo'});
+                }else if(t===4){
+                    // Artwork: black angular masked knight, flared shoulder armour and flowing split cloak.
+                    plate(d.head,0,.10,-.235,.44,.40,.13,black);
+                    plate(d.head,0,.09,-.33,.24,.24,.05,gunmetal);
+                    for(const q of [-1,1]){
+                        plate(d.head,q*.13,.13,-.365,.14,.055,.018,red,0,0,-q*.18);
+                        cyl(d.head,q*.18,.36,.04,.018,.09,.30,black,0,0,q*.30,5);
+                        plate(d.torso,q*.46,.54,0,.34,.22,.39,black,0,0,q*.25);
+                        const cape=group(d.torso,q*.16,.53,.29);
+                        const shape=new THREE.Shape();shape.moveTo(-.18,0);shape.lineTo(.18,0);shape.lineTo(q*.25+.32,-.84);shape.lineTo(q*.25,-.98);shape.lineTo(q*.25-.33,-.84);shape.closePath();
+                        const cloth=M(0x171220,0x040108,.05,.82);cloth.side=THREE.DoubleSide;
+                        add(cape,new THREE.ShapeGeometry(shape),cloth,0,0,0);cape.rotation.x=-.12;
+                        d.artPivots.push({node:cape,kind:'cape',side:q});
+                    }
+                    plate(d.torso,0,.34,-.52,.20,.26,.05,black);trim(d.torso,0,.34,-.56,.055,.20,.02,red);
+                    for(const blade of [d.gunGroup,d.secondBlade]){
+                        cyl(blade,0,0,-.10,.083,.083,.24,silver,Math.PI/2);
+                        ring(blade,0,0,-.26,.104,.021,red);
+                        // Thin bright cores and luminous edges sit inside the existing saber reach.
+                        box(blade,0,0,-.91,.032,.032,1.15,white);
+                    }
+                }else if(t===5){
+                    // Artwork: blue metallic face, towering gold crown, concentric celestial rings and incandescent chest.
+                    plate(d.head,0,.08,-.24,.39,.37,.10,steel);
+                    plate(d.head,0,-.04,-.31,.23,.15,.065,silver);
+                    plate(d.head,0,.10,-.32,.07,.15,.055,steel);
+                    for(const q of [-1,1]){
+                        plate(d.head,q*.13,.15,-.33,.12,.052,.024,blue,0,0,-q*.10);
+                        plate(d.head,q*.23,.22,.01,.14,.44,.41,gold,0,0,q*.12);
+                        cyl(d.head,q*.21,.48,.09,.018,.09,.49,gold,0,0,q*.13,5);
+                        plate(d.torso,q*.37,.48,-.12,.27,.38,.24,gold,0,0,q*.23);
+                    }
+                    cyl(d.head,0,.65,.07,.016,.087,.60,gold,0,0,0,5);
+                    for(const [y,r,angle] of [[.63,.52,Math.PI/2],[.76,.70,Math.PI/2-.16],[.88,.84,Math.PI/2+.15]]){
+                        const halo=ring(d.head,0,y,.05,r,.018,amber,angle);d.artPivots.push({node:halo,kind:'halo'});
+                    }
+                    ring(d.torso,0,.35,-.59,.20,.035,gold);ring(d.torso,0,.35,-.635,.15,.026,amber);
+                    sphere(d.torso,0,.35,-.64,.105,white,1,1,.55);trim(d.torso,0,.10,-.44,.045,.36,.035,amber);
+                    plate(d.machineArm,0,0,-.29,.25,.20,.53,steel);
+                    for(const q of [-1,1])trim(d.machineArm,q*.11,.03,-.49,.025,.06,.33,amber);
+                    plate(d.hookArm,0,0,-.18,.29,.23,.27,gold);ring(d.hookArm,0,0,-.34,.13,.025,amber);
+                    plate(d.gunGroup,0,0,-.58,.47,.32,.51,gold);for(const q of [-1,1])trim(d.gunGroup,q*.23,.04,-.59,.027,.08,.42,amber);
+                }else if(t===6){
+                    // No wave-51 design in the original illustration: extrapolate its monumental architecture into a crimson fortress.
+                    const p=d.rig;
+                    for(const q of [-1,1]){
+                        plate(p,q*4.7,2.5,-2.95,1.60,3.6,.50,gunmetal,0,0,q*.11);
+                        plate(p,q*3.0,2.55,-4.0,1.65,2.4,.36,steel,0,0,-q*.10);
+                        trim(p,q*3.0,2.6,-4.24,.11,1.8,.06,red);
+                        for(const z of [-2,2]){
+                            const spire=cyl(p,q*4.9,5.25,z,.09,.55,2.3,gunmetal,0,0,0,6);
+                            ring(p,q*4.9,4.8,z,.39,.065,red,Math.PI/2);
+                        }
+                    }
+                    ring(p,0,3.25,-4.31,1.57,.10,gold);
+                    ring(p,0,3.25,-4.27,1.47,.045,red);
+                    for(let i=0;i<8;i++){const a=i*Math.PI/4;const x=1.76*Math.cos(a),y=3.25+1.76*Math.sin(a);plate(p,x,y,-4.13,.30,.24,.12,steel,0,0,a);}
+                    for(const u of d.siegeTurrets){
+                        plate(u.turret,0,0,.5,1.16,.78,1.35,gunmetal);
+                        for(const q of [-1,1])trim(u.turret,q*.34,.12,1.62,.08,.10,1.5,red);
+                        ring(u.turret,0,0,2.69,.35,.048,amber);
+                    }
+                    for(const y of [5.9,6.25]){const halo=ring(p,0,y,1.1,2.65,.035,red,Math.PI/2);d.artPivots.push({node:halo,kind:'halo'});}
+                }
+                const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of [steel,gunmetal,black,silver,gold,red,amber,blue,violet,white])if(!used.has(m))m.dispose();
+            }
+            animateBossArt(d,dt){
+                if(!d.artPivots)return;
+                for(const p of d.artPivots){
+                    if(p.kind==='walker')p.node.rotation.x=-Math.sin(d.phase)*.32*d.stride*p.side;
+                    else if(p.kind==='cape'){p.node.rotation.x=-.18-.16*d.stride+.09*Math.sin(d.phase*.8+p.side);p.node.rotation.y=p.side*(.08+.12*Math.sin(d.phase*.55));}
+                    else if(p.kind==='halo')p.node.rotation.z+=dt*.35;
+                }
+            }
             disposeEnemy(enemy) {
                 const materials=new Set(),geometries=new Set();
                 enemy.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)materials.add(obj.material);});
@@ -1526,6 +1708,7 @@
                 if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 d.armor.emissive.setHex(d.hit>0?0x8e2020:0x000000);
                 d.armor.emissiveIntensity=d.hit;
+                this.animateBossArt(d,delta);
             }
 
             hasSaber(enemy){const d=enemy.userData;return d.loadout==='saber'||d.spec.tier===5;}
@@ -1805,7 +1988,7 @@
                 return Math.abs(p.x)>CITY.half+5||Math.abs(p.z)>CITY.half+5||p.y<0||p.y>100;
             }
             updateSiege(enemy,dt){
-                const d=enemy.userData;d.shieldTimer-=dt;
+                const d=enemy.userData;this.animateBossArt(d,dt);d.shieldTimer-=dt;
                 if(d.shieldTimer<=0){d.shieldUp=!d.shieldUp;d.shieldTimer=d.shieldUp?SIEGE.shieldClosed:SIEGE.shieldOpen;d.bossShield.visible=d.shieldUp;this.energyBurst(this.enemyAimPoint(enemy),2.6,0xff334b,.4);}
                 d.shieldFlash=Math.max(0,d.shieldFlash-dt*3);d.siegeCore.material.color.setHex(d.shieldUp?0x7e2534:0xfff0b0);
                 d.bossShield.rotation.y+=dt*.24;d.bossShield.children[0].material.opacity=.10+d.shieldFlash*.18;
