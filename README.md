@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.7
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.8
 
 ## Game modes
 
@@ -21,7 +21,7 @@ A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML 
 | Reload / saber guard | R / hold GUARD | R |
 | Jetpack | Hold BOOST | Space / J |
 | Dash | DASH | Shift |
-| Change weapon | WEAPON | 1–4 |
+| Change weapon | WEAPON | 1–6 |
 | Select special ability | Ability cycle button | E |
 | Activate ability | USE | Q |
 | Change saber style | SINGLE / DUAL / STAFF | C |
@@ -35,6 +35,8 @@ A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML 
 | Pistol | 12 | 40 | Semi-automatic |
 | Machine Gun | 30 | 30 | Rapid fire |
 | Heavy Blaster | 6 | 160 | Plasma bolt, 3.8-unit blast radius, up to 95 splash damage |
+| Laser Cannon (wave 21) | 4 | 310 base | Fast violet energy bolt and enhanced splash |
+| Energy Grenades (wave 6) | 3 | 210 base | Arcing explosive projectile, cover-aware area damage |
 | Laser Saber | Unlimited | Special | Four forward slash/spin/thrust animations; blocks and reflects hostile projectiles |
 
 Saber guard intercepts projectiles within 2.8 units in all directions. Slashes also intercept shots during the active swing. Reflected shots aim towards the crosshair, use a 36-degree aim-assist cone, or return to their original shooter when unobstructed. Reflected shots track their selected target, but collide with solid cover. Ordinary enemies die from melee or reflected hits; Juggernauts and Colossi take 240 damage, bosses take 300. Aegis immunity and serpent head-only rules override these attacks. Saber-equipped enemies can parry both normal and previously reflected bullets, shatter plasma without splash damage, and block player saber strikes. Guard or an active player swing produces a blade clash instead of taking enemy melee damage, provided guard energy remains.
@@ -83,6 +85,14 @@ Applies to ordinary saber holders, Sith Reaper and Omega Godframe. Enemy blades 
 - Berserk activates automatically for 7 seconds per 400 cumulative HP actually removed from enemies (not overkill or shield-blocked damage). Red tint and charge/timer HUD identify the state. During Berserk, outgoing damage is multiplied by 1.5, incoming damage by 0.6, normal movement speed by 1.35 and hostile simulation/projectile speed by 0.65. Additional 400-damage thresholds refresh the timer; fractional progress carries over. Progress persists across Boss Mob encounters, resetting for a new run.
 - Boss practice grants the styles that would normally have been unlocked before the selected encounter.
 
+## Arsenal evolution (v1.8)
+
+All weapon types scale automatically at waves 11, 21, 31 and 41 (MK II–V). At each tier above MK I, add 22% of base damage, subtract 9% of base firing interval, add 6% of base projectile speed, subtract 6% of base reload time and add 11% of base effect scale. Saber damage against armoured targets, throw damage, attack cadence, reach and guard radius evolve too. The saber's instant-kill rule for ordinary enemies remains unchanged.
+
+Energy Grenades unlock at wave 6; select them via the WEAPON cycle or key 6 and use FIRE. Laser Cannon unlocks at wave 21 (key 5), with a distinct violet model and projectile, boosted blast radius and splash. Campaign and Boss Mob practice use the same unlock thresholds; locked weapons are skipped when cycling. Base weapon values in the table are MK I reference values; newly unlocked weapons receive the tier applicable to their wave.
+
+Titan Mecha (wave 10) and Aegis Warden (wave 30) fire non-returnable mega plasma blasts. Saber guard/slash destroys the projectile without damaging the boss. Force Push also destroys these blasts rather than reflecting them. Other hostile projectiles retain their existing reflection behavior.
+
 ## Environment and rendering
 
 Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable warehouses, four raised platforms, neon strips and solid collision volumes. Weapon models render in a foreground pass. Vertical movement uses gravity and collision-aware substeps; the jetpack supports rooftop landings. Particle and temporary effect counts are capped and their resources disposed after use.
@@ -112,6 +122,8 @@ Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable war
 - v1.6: shared saber duels, enemy return shots, plasma shattering, four attack animations and clash effects.
 
 - v1.7: dual and double-ended saber progression, scissor finishers, wall climbing, returning throws and Berserk.
+
+- v1.8: evolving arsenal, unlockable laser cannon and grenades, non-returnable boss mega blasts.
 
 ## Current limitations
 
