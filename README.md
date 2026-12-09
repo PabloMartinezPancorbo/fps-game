@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.1
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=2.2
 
 ## Game modes
 
@@ -171,6 +171,12 @@ Otherwise the ultimate freezes enemies and hostile projectiles for four seconds 
 | Saber (distant target) | Saber Stasis | 0.65x attack interval |
 
 Cycle powers to GRAB, aim at a visible robot within 18 units and press USE/Q to suspend it. Aim and press THROW/Q again, or wait for automatic release (up to 2.5 seconds). Cooldown is six seconds. Lift, hold duration, throw speed and damage scale with robot volume and boss resistance; collision with solid geometry deals additional damage. Shielded Aegis cannot be grabbed. Serpent cannot be lifted. Force Push is also substantially stronger, using the same mass-based resistance.
+
+## Sith Reaper reflection balance (v2.2)
+
+Wave 40 Sith Reaper returns seven of every twenty eligible conventional projectile impacts (35%). Rapid machine-gun fire uses the same quota as pistol shots; its ordinary parry cooldown does not reduce this quota. Heavy plasma still uses its separate destruction-only rules. Attacks during ultimate stasis, a Force Grab, saber-clash stagger or an exposed windup cannot be reflected. Returned projectiles travel towards the player and can be dodged or parried again. The 35% target applies to eligible hits, not missed or obstructed shots.
+
+- v2.2: Sith Reaper's conventional projectile return rate tuned to 35%.
 
 ## Current limitations
 
