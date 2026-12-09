@@ -135,3 +135,12 @@ Run `node tests/boss-smoke.test.cjs`. The suite reads the HTML directly, parses 
 - Reaper: wait 120 active gameplay seconds, verify one translucent clone with weaker attacks and independent health; check 30-second timeout, early kill, no duplicate boss bar/score/respawn and immediate cleanup on boss victory.
 - Omega: leave the fixed orbital warning zone before impact; compare remaining inside, overhead cover and shield. Check slow time and stasis.
 - Annihilator: observe warning and nine-shot fan alongside normal barrage; verify cover and projectile limits. Profile mobile performance.
+
+
+## World art overhaul (v3.0)
+
+- Load the game in portrait and landscape; check startup, procedural textures, floor panels and roughness, wall UV density, illuminated skyline, sky gradient and moon. Look for texture seams, excessively dark metal, stretched UVs and z-fighting.
+- Explore all districts, including city edges. Check soft contact shadows and moving directional shadow coverage, confirm decorative geometry does not obstruct navigation, bullets, or force abilities.
+- Inspect each of the six player weapons in the separate camera render layer; confirm textured materials remain lit, muzzle origin and crosshair alignment are unchanged, and saber glow, throws, guard and weapon switching remain functional.
+- Inspect standard enemies and all six bosses. Check armour texture, flashes, animated joints, serpent custom skin, Aegis rolling sphere, clone transparency, death and retreat. Verify soft shadow planes are not hit by raycasts.
+- Monitor frame rate and memory during wave 51 and repeated restarts; verify shared maps remain available after enemies and weapon materials are disposed. Compare adaptive render resolution on desktop and lower-end phones. No full-screen bloom is present; glow is local.
