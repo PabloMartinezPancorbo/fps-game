@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.6
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=1.7
 
 ## Game modes
 
@@ -24,6 +24,9 @@ A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML 
 | Change weapon | WEAPON | 1–4 |
 | Select special ability | Ability cycle button | E |
 | Activate ability | USE | Q |
+| Change saber style | SINGLE / DUAL / STAFF | C |
+| Throw saber | THROW | T |
+| Climb walls with dual/staff saber | Aim at wall, hold GUARD + BOOST | R + Space |
 
 ## Player weapons and powers
 
@@ -71,6 +74,15 @@ Ranged boss attacks aim at the player's current position without random spread, 
 
 Applies to ordinary saber holders, Sith Reaper and Omega Godframe. Enemy blades cycle through four slash, reverse sweep, spin and thrust animations, with visible guard poses. Incoming pistol and machine-gun shots can be redirected at the player's current position at 42 units/s; heavy plasma is destroyed, not returned. Returned shots can be parried again, with a six-return cap. Enemy parries have 0.18 s (ordinary) / 0.11 s (boss) minimum cooldowns and short recovery openings after repeated blocks. Guarding or actively slashing with the player saber can block a close-range enemy swing; blade clashes produce bright sparks, energy rings, a brief stagger and consume 3.5% guard energy. A player strike during an enemy recovery window can damage the enemy. The player energy shield also blocks melee. The duel logic uses distance, line of sight and combat timing, not exact mesh-on-mesh blade physics.
 
+## Saber progression and Berserk (v1.7)
+
+- Wave 1–10: single saber.
+- After clearing wave 10: dual sabers unlock, with independent visible blades, mirrored animations, a close-range scissor finisher and wider guard (3.7 units).
+- After clearing wave 20: double-ended staff saber unlocks, with spinning attacks and a 3.4-unit guard. Cycle between all unlocked styles. Both upgraded styles reduce guard energy consumption by 35% and permit wall climbing. Aim at a nearby wall and hold GUARD + BOOST; climb uses guard energy rather than jetpack fuel, with existing height and collision limits.
+- THROW launches the currently equipped saber style on a spinning outbound path, returning after 24 units or contact with cover. Damage is 180 per enemy per outbound/return leg (243 with dual or staff). The player cannot switch weapons/styles, slash, guard, boost, dash or activate powers until the saber returns. A return obstructed by cover recalls after a short grace period. Throws remain available with the single saber.
+- Berserk activates automatically for 7 seconds per 400 cumulative HP actually removed from enemies (not overkill or shield-blocked damage). Red tint and charge/timer HUD identify the state. During Berserk, outgoing damage is multiplied by 1.5, incoming damage by 0.6, normal movement speed by 1.35 and hostile simulation/projectile speed by 0.65. Additional 400-damage thresholds refresh the timer; fractional progress carries over. Progress persists across Boss Mob encounters, resetting for a new run.
+- Boss practice grants the styles that would normally have been unlocked before the selected encounter.
+
 ## Environment and rendering
 
 Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable warehouses, four raised platforms, neon strips and solid collision volumes. Weapon models render in a foreground pass. Vertical movement uses gravity and collision-aware substeps; the jetpack supports rooftop landings. Particle and temporary effect counts are capped and their resources disposed after use.
@@ -98,6 +110,8 @@ Procedural neon city: stars, ringed planet, 36 skyline towers, two enterable war
 - v1.5: aggressive bosses, arena-wide ranged targeting, serpent dash and animated bite, independent Omega firing, faster Sith/Omega pursuit, and continuously respawning escorts until boss death.
 
 - v1.6: shared saber duels, enemy return shots, plasma shattering, four attack animations and clash effects.
+
+- v1.7: dual and double-ended saber progression, scissor finishers, wall climbing, returning throws and Berserk.
 
 ## Current limitations
 
