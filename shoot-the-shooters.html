@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.4</span>
+                <span id="buildVersion">v5.5</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.4 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.5 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -1966,12 +1966,9 @@
                 const gunWidth=loadout==='blaster'?.30:loadout==='rifle'?.16:.12;
                 let muzzle,flash;
                 if(loadout==='saber'){
-                    const bladeMat=new THREE.MeshBasicMaterial({color:0xff5544});
                     box(gunGroup,0,0,-.13,.13,.14,.26,dark);
                     box(gunGroup,0,0,-.28,.25,.08,.07,light);
-                    box(gunGroup,0,0,-.88,.075,.075,1.18,bladeMat);
-                    const aura=new THREE.MeshBasicMaterial({color:0xff372e,transparent:true,opacity:.32,depthWrite:false});
-                    box(gunGroup,0,0,-.88,.17,.17,1.22,aura).raycast=()=>{};
+                    this.addSaberEnergy(gunGroup,0xff372e,1.18,.035,0,0,-.88,Math.PI/2);
                     muzzle=pivot(gunGroup,0,0,-1.47);
                 }else{
                     box(gunGroup,0,0,-.17,gunWidth,.17,.34,dark);
@@ -2176,9 +2173,7 @@
                 const blade=(parent)=>{
                     mesh(parent,0,0,-.16,.13,.13,.32,dark);
                     mesh(parent,0,0,-.32,.24,.10,.09,metal);
-                    mesh(parent,0,0,-.98,.075,.075,1.26,new THREE.MeshBasicMaterial({color:0xffe7e5}));
-                    const aura=mesh(parent,0,0,-.98,.16,.16,1.30,new THREE.MeshBasicMaterial({color:0xff304e,transparent:true,opacity:.36,depthWrite:false}));
-                    aura.raycast=()=>{};
+                    this.addSaberEnergy(parent,0xff304e,1.26,.035,0,0,-.98,Math.PI/2);
                 };
                 if(t===6){
                     enemy.remove(rig);const gs=new Set(),ms=new Set();rig.traverse(o=>{if(o.geometry)gs.add(o.geometry);if(o.material)ms.add(o.material);});gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());
@@ -2399,10 +2394,7 @@
                     wrist.add(blade);blade.position.set(0,-.052,-.025);
                     const hilt=part(blade,new THREE.CylinderGeometry(.048,.043,.25,16),trim,0,0,-.12,null,1,false);hilt.rotation.x=Math.PI/2;
                     const emitter=part(blade,new THREE.CylinderGeometry(.067,.054,.075,16),black,0,0,-.26,null,1,false);emitter.rotation.x=Math.PI/2;
-                    for(const [radius,color,opacity] of [[.027,0xfff2f4,1],[.048,0xff1744,.85],[.085,0xff1644,.23],[.13,0xff1744,.075]]){
-                        const mat=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});if(opacity<1)mat.blending=THREE.AdditiveBlending;
-                        const beam=part(blade,new THREE.CylinderGeometry(radius*.65,radius,1.20,20),mat,0,0,-.88,null,1,false);beam.rotation.x=Math.PI/2;
-                    }
+                    this.addSaberEnergy(blade,0xff1744,1.20,.027,0,0,-.88,Math.PI/2);
                     d.reaperElbows.push(elbow);
                 }
                 d.reaperAnatomy=true;for(const m of [black,trim,joint])m.envMapIntensity=.36;d.reaperCapeMaterial=metal(0x222635,.88);d.reaperCapeMaterial.metalness=0;d.reaperCapeMaterial.envMapIntensity=.22;d.reaperCapeMaterial.side=THREE.DoubleSide;
@@ -2802,8 +2794,7 @@
                     for(const blade of [d.gunGroup,d.secondBlade]){
                         cyl(blade,0,0,-.10,.083,.083,.24,silver,Math.PI/2);
                         ring(blade,0,0,-.26,.104,.021,red);
-                        // Thin bright cores and luminous edges sit inside the existing saber reach.
-                        box(blade,0,0,-.91,.032,.032,1.15,white);
+                        // The shared energy blade already supplies the white core and corona.
                     }
                 }else if(t===5){
                     // Artwork: blue metallic face, towering gold crown, concentric celestial rings and incandescent chest.
@@ -3844,15 +3835,73 @@
                 this.updateUI();
             }
 
+            saberGlowProfile(distance){
+                // Reference radial profile used by the shader: bright near-field and diffuse halo.
+                const d=Math.max(0,distance),t=Math.max(0,Math.min(1,(d-.72)/.28)),edge=1-t*t*(3-2*t);
+                return (.80*Math.exp(-22*d*d)+.34*Math.exp(-5.8*d*d))*edge;
+            }
+            addSaberEnergy(parent,color,length,radius,x=0,y=0,z=0,rotationX=0){
+                // Physical white core provides reliable depth occlusion. One camera-facing
+                // capsule shader supplies the continuously fading corona, not stacked tubes.
+                const half=Math.max(.001,length*.5-radius),haloRadius=radius*5.2;
+                const put=(g,m,offset=0)=>{
+                    const o=new THREE.Mesh(g,m);
+                    o.position.set(x,y+Math.cos(rotationX)*offset,z+Math.sin(rotationX)*offset);
+                    o.rotation.x=rotationX;o.raycast=()=>{};o.userData.saberEnergy=true;parent.add(o);return o;
+                };
+                const coreMat=new THREE.MeshBasicMaterial({color:0xfffaff,toneMapped:false,fog:false});
+                const core=put(new THREE.CylinderGeometry(radius,radius,half*2,24),coreMat);
+                // Independent materials retain compatibility with the game's mesh disposal.
+                for(const end of [-1,1])put(new THREE.SphereGeometry(radius,16,12),new THREE.MeshBasicMaterial({color:0xfffaff,toneMapped:false,fog:false}),end*half);
+                if(!THREE.ShaderMaterial||!THREE.PlaneGeometry)return core;
+                const glowMat=new THREE.ShaderMaterial({
+                    uniforms:{bladeColor:{value:new THREE.Color(color)},halfLength:{value:half},haloRadius:{value:haloRadius}},
+                    vertexShader:`
+                        uniform float halfLength;uniform float haloRadius;
+                        varying vec2 vCapsule;
+                        void main(){
+                            vec3 center=(modelViewMatrix*vec4(0.,0.,0.,1.)).xyz;
+                            vec3 axis=modelViewMatrix[1].xyz;
+                            float axialScale=max(length(axis),.0001);axis/=axialScale;
+                            float radialScale=max(.0001,(length(modelViewMatrix[0].xyz)+length(modelViewMatrix[2].xyz))*.5);
+                            vec3 eye=normalize(-center+vec3(0.,0.,.00001));
+                            vec3 flat=axis-eye*dot(axis,eye);
+                            if(length(flat)<.002)flat=vec3(0.,1.,0.)-eye*dot(vec3(0.,1.,0.),eye);
+                            if(length(flat)<.002)flat=vec3(1.,0.,0.)-eye*dot(vec3(1.,0.,0.),eye);
+                            flat=normalize(flat);vec3 right=normalize(cross(flat,eye));
+                            float across=(uv.x*2.-1.)*haloRadius;
+                            float along=(uv.y*2.-1.)*(halfLength+haloRadius);
+                            float middle=clamp(along,-halfLength,halfLength);
+                            vec3 p=center+axis*middle*axialScale+(right*across+flat*(along-middle))*radialScale;
+                            vCapsule=vec2(across,along);
+                            gl_Position=projectionMatrix*vec4(p,1.);
+                        }`,
+                    fragmentShader:`
+                        uniform vec3 bladeColor;uniform float halfLength;uniform float haloRadius;
+                        varying vec2 vCapsule;
+                        void main(){
+                            float cap=max(0.,abs(vCapsule.y)-halfLength);
+                            float d=length(vec2(vCapsule.x,cap))/haloRadius;
+                            float edge=1.-smoothstep(.72,1.,d);
+                            float energy=(.80*exp(-22.*d*d)+.34*exp(-5.8*d*d))*edge;
+                            vec3 tint=mix(bladeColor,vec3(1.),.68*exp(-48.*d*d));
+                            gl_FragColor=vec4(tint,clamp(energy,0.,1.));
+                            #include <encodings_fragment>
+                        }`,
+                    transparent:true,depthWrite:false,depthTest:true,side:THREE.DoubleSide,
+                    blending:THREE.AdditiveBlending,toneMapped:false,fog:false
+                });
+                const glow=put(new THREE.PlaneGeometry(2,2),glowMat);
+                glow.frustumCulled=false;glow.userData.saberHalo=true;
+                return core;
+            }
             createSaberVisual(staff=false,color=0x42d9ff){
                 const g=new THREE.Group(),hilt=new THREE.Mesh(new THREE.CylinderGeometry(.055,.07,staff?.44:.32,24),this.surfaceMaterial('grip',0x9aabba));
                 g.add(hilt);
                 for(const y of [-.10,0,.10]){const ring=new THREE.Mesh(new THREE.TorusGeometry(.066,.008,8,24),this.surfaceMaterial('weapon',0xa9bcd1));ring.rotation.x=Math.PI/2;ring.position.y=y;g.add(ring);}
                 for(const side of staff?[1,-1]:[1]){
                     const guard=new THREE.Mesh(new THREE.BoxGeometry(.19,.06,.12),this.surfaceMaterial('weapon',0x64758a));guard.position.y=.22*side;g.add(guard);
-                    const blade=new THREE.Mesh(new THREE.CylinderGeometry(.026,.035,.93,24),new THREE.MeshBasicMaterial({color:0xe6ffff,toneMapped:false}));blade.position.y=.72*side;g.add(blade);
-                    const glow=new THREE.Mesh(new THREE.CylinderGeometry(.058,.068,.97,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.36,depthWrite:false,toneMapped:false}));glow.position.y=.72*side;g.add(glow);
-                    const halo=new THREE.Mesh(new THREE.CylinderGeometry(.091,.104,.99,24),new THREE.MeshBasicMaterial({color,transparent:true,opacity:.105,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));halo.position.y=.72*side;g.add(halo);
+                    this.addSaberEnergy(g,color,.99,.029,0,.72*side,0);
                 }
                 return g;
             }
