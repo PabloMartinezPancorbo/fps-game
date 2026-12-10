@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v6.1</span>
+                <span id="buildVersion">v6.2</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v6.1 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v6.2 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -2403,15 +2403,15 @@
             }
             omegaFacePoint(u,v){
                 // A continuous blue-metal mask: cheekbones, eye sockets, nose, lips and chin.
-                const x=u*.127*(.64+.36*Math.sin(Math.PI*Math.pow(v,.75))),y=-.142+v*.294;
+                const x=u*.127*(.72+.28*Math.sin(Math.PI*Math.pow(v,.82))),y=-.142+v*.294;
                 const a=Math.abs(u),G=(x,c,w)=>Math.exp(-Math.pow((x-c)/w,2));
                 const base=.067+.079*Math.sqrt(Math.max(0,1-u*u))*Math.sin(Math.PI*(.12+.78*v));
-                const brow=.012*G(v,.69,.07)*G(a,.43,.40);
-                const socket=-.015*G(v,.60,.075)*G(a,.43,.22);
-                const cheek=.012*G(v,.44,.13)*G(a,.62,.25);
+                const brow=.014*G(v,.69,.065)*G(a,.43,.32);
+                const socket=-.019*G(v,.60,.065)*G(a,.43,.23);
+                const cheek=.019*G(v,.46,.12)*G(a,.62,.25)-.006*G(v,.32,.12)*G(a,.66,.23);
                 const nose=.044*G(u,0,.16)*G(v,.47,.13)+.022*G(u,0,.10)*G(v,.62,.16)+.009*G(a,.16,.08)*G(v,.405,.038);
                 const lips=.012*G(v,.28,.035)*G(u,0,.38)+.014*G(v,.215,.035)*G(u,0,.40)-.009*G(v,.247,.012)*G(u,0,.45);
-                const chin=.018*G(v,.075,.07)*G(u,0,.55),nostril=-.008*G(a,.13,.055)*G(v,.385,.024);
+                const chin=.023*G(v,.095,.08)*G(u,0,.50),nostril=-.010*G(a,.15,.055)*G(v,.385,.024);
                 return [x,y,-(base+brow+socket+cheek+nose+lips+chin+nostril)];
             }
             omegaSurface(point,nx=32,ny=32){
@@ -2446,14 +2446,24 @@
                 g.attributes.position.needsUpdate=true;g.computeVertexNormals();g.computeBoundingSphere();return g;
             }
             omegaLightningPoints(seed,time,charge=0){
-                // Deterministic fractal-like jagged arcs around the silhouette, in torso coordinates.
-                const a=seed*2.399963+time*.28,r=.58+charge*.18,p=[];
+                const epoch=Math.floor(time*13),hash=n=>{const v=Math.sin(n*127.1+seed*311.7+epoch*74.7)*43758.5453;return v-Math.floor(v);};
+                const a=seed*2.399963+time*.16,center=.20-(seed%3)*.43+(hash(0)-.5)*.32,span=.38+.35*hash(1)+charge*.25,r=.46+charge*.17,p=[];
                 for(let i=0;i<=12;i++){
-                    const v=i/12,env=Math.sin(Math.PI*v),angle=a+v*(.8+.25*Math.sin(seed)),j=Math.sin(seed*73.13+i*13.37+time*19)*.10*env;
-                    const radius=r+.16*Math.sin(Math.PI*v)+j;
-                    p.push([Math.cos(angle)*radius+j,.62-v*1.24+.055*Math.sin(i*17+seed*3+time*15)*env,Math.sin(angle)*radius]);
-                }
-                return p;
+                    const v=i/12,env=Math.sin(Math.PI*v),angle=a+v*(.35+.35*hash(2))+(hash(i+3)-.5)*.38*env;
+                    const radius=r+.15*env+(hash(i+20)-.5)*.24*env;
+                    p.push([Math.cos(angle)*radius,center+span*(.5-v)+(hash(i+40)-.5)*.16*env,Math.sin(angle)*radius]);
+                }return p;
+            }
+            omegaLightningBranches(points,seed,time){
+                const epoch=Math.floor(time*13),out=[];
+                for(const [branch,start] of [[0,3],[1,7]]){
+                    const p=points[start],a=Math.atan2(p[2],p[0])+(branch===0?.55:-.62),len=.18+.14*(.5+.5*Math.sin(seed*3+epoch*7+branch)),b=[p.slice()];
+                    for(let i=1;i<=4;i++){const t=i/4,j=Math.sin(i*24+seed*17+epoch)*.045*Math.sin(Math.PI*t);b.push([p[0]+Math.cos(a)*len*t+j,p[1]+(branch===0?.23:-.25)*t+j,p[2]+Math.sin(a)*len*t-j]);}out.push(b);
+                }return out;
+            }
+            omegaBranchedArcVertices(seed,time,charge,width){
+                const main=this.omegaLightningPoints(seed,time,charge);
+                return this.omegaArcVertices(main,width).concat(...this.omegaLightningBranches(main,seed,time).map(p=>this.omegaArcVertices(p,width*.53)));
             }
             omegaArcVertices(points,width){
                 // Two perpendicular strips, so the arc stays visible at any view angle.
@@ -2475,17 +2485,30 @@
                 for(let i=0;i<6;i++){
                     const layers=[];
                     for(const [width,color,opacity] of [[.019,0xff9b32,.25],[.007,0x86caff,.52],[.0027,0xfff5d2,1]]){
-                        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.omegaArcVertices(this.omegaLightningPoints(i,0),width),3));
+                        const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(this.omegaBranchedArcVertices(i,0,0,width),3));
                         const m=new THREE.MeshBasicMaterial({color,opacity,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false});
                         layers.push({mesh:effect(g,m),width,opacity});
                     }
                     d.omegaArcs.push(layers);
                 }
-                if(THREE.ShaderMaterial){
-                    const m=new THREE.ShaderMaterial({uniforms:{time:{value:0},power:{value:.35}},vertexShader:`varying vec3 vNormal;varying vec3 vView;varying vec3 vLocal;void main(){vLocal=position;vec4 mv=modelViewMatrix*vec4(position,1.);vNormal=normalize(normalMatrix*normal);vView=normalize(-mv.xyz);gl_Position=projectionMatrix*mv;}`,fragmentShader:`uniform float time;uniform float power;varying vec3 vNormal;varying vec3 vView;varying vec3 vLocal;void main(){float f=pow(1.-abs(dot(normalize(vNormal),normalize(vView))),3.0);float w=.48+.52*sin(vLocal.y*27.-time*3.+sin(vLocal.x*9.+time)*1.9);float a=f*(.045+.11*w)*power;vec3 c=mix(vec3(.13,.38,1.),vec3(1.,.45,.08),w);gl_FragColor=vec4(c,a);
-                    #include <encodings_fragment>
-                    }`,transparent:true,depthWrite:false,side:THREE.FrontSide,blending:THREE.AdditiveBlending,toneMapped:false});
-                    const aura=effect(new THREE.SphereGeometry(1,32,24),m);aura.scale.set(.81,1.03,.66);aura.position.y=-.12;d.omegaAura=aura;
+                if(THREE.ShaderMaterial&&THREE.PlaneGeometry){
+                    // Soft turbulent energy field with no enclosing spherical surface.
+                    const m=new THREE.ShaderMaterial({uniforms:{time:{value:0},power:{value:.35}},vertexShader:`
+                        varying vec2 vUv;void main(){vUv=uv;vec4 center=modelViewMatrix*vec4(0.,0.,0.,1.);
+                        float sx=length(modelViewMatrix[0].xyz),sy=length(modelViewMatrix[1].xyz);
+                        center.xy+=position.xy*vec2(sx,sy);gl_Position=projectionMatrix*center;}`,fragmentShader:`
+                        uniform float time;uniform float power;varying vec2 vUv;
+                        float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+                        float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.,1.)),f.x),f.y);}
+                        void main(){vec2 p=vUv*2.-1.;float n=noise(vec2(p.x*8.,p.y*5.-time*2.2));
+                        float n2=noise(vec2(p.x*16.+n*3.,p.y*9.-time*3.8));
+                        float envelope=(1.-smoothstep(.44,.98,abs(p.x)))*(1.-smoothstep(.40,.98,abs(p.y)));
+                        float wisps=pow(clamp(n*.65+n2*.35,0.,1.),3.);float alpha=envelope*wisps*(.10+.16*power);
+                        vec3 color=mix(vec3(.09,.29,1.),vec3(1.,.55,.12),smoothstep(.43,.78,n));
+                        gl_FragColor=vec4(color,alpha);
+                        #include <encodings_fragment>
+                        }`,transparent:true,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,toneMapped:false});
+                    const aura=effect(new THREE.PlaneGeometry(2,2),m);aura.scale.set(.92,1.18,1);aura.position.y=-.15;d.omegaAura=aura;
                 }
             }
             updateOmegaPower(d,dt){
@@ -2496,10 +2519,10 @@
                 for(const h of d.omegaHalos)if(h.userData.haloUniforms){h.userData.haloUniforms.time.value=time;h.userData.haloUniforms.power.value=power;}
                 d.omegaArcClock-=dt;if(d.omegaArcClock>0)return;d.omegaArcClock=1/12;
                 for(let i=0;i<d.omegaArcs.length;i++){
-                    const p=this.omegaLightningPoints(i,time,charge),active=charge>0||i<4||Math.sin(time*3+i*2)>0;
+                    const active=charge>0||Math.sin(time*9+i*2.4)>.05||i===Math.floor(time*6)%6;
                     for(const l of d.omegaArcs[i]){
                         l.mesh.visible=active;l.mesh.material.opacity=Math.min(1,l.opacity*power);
-                        const a=l.mesh.geometry.attributes.position;a.array.set?a.array.set(this.omegaArcVertices(p,l.width)):a.array=this.omegaArcVertices(p,l.width);a.needsUpdate=true;
+                        const a=l.mesh.geometry.attributes.position;const vertices=this.omegaBranchedArcVertices(i,time,charge,l.width);a.array.set?a.array.set(vertices):a.array=vertices;a.needsUpdate=true;
                     }
                 }
             }
@@ -2518,18 +2541,18 @@
                 // Remove generic robot armour; retain all four weapon groups, muzzles and hook line.
                 for(const node of [d.torso,d.head,...d.legs,...d.knees,...d.arms,...lower])for(const o of [...node.children])if(o.isMesh){node.remove(o);o.geometry.dispose();retired.add(o.material);}
                 const metal=(color,roughness=.47,metalness=.68)=>{const m=new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.65});m.userData={noHDArmour:true};return m;};
-                const gold=metal(0x976124,.40,.79),pale=metal(0xc58e40,.34,.78),blue=metal(0x233b60,.40,.72),dark=metal(0x0d1729,.56,.56),face=metal(0x42658e,.39,.66);
+                const gold=metal(0x976124,.40,.79),pale=metal(0xc58e40,.34,.78),blue=metal(0x142942,.43,.81),dark=metal(0x101e31,.51,.66),face=metal(0x335474,.43,.72);
                 for(const m of [gold,pale,blue,dark,face]){m.envMapIntensity=.58;m.normalMap=this.surfaceLibrary?.elite?.normalMap||null;if(m.normalScale?.set)m.normalScale.set(.24,.24);}
                 const light=new THREE.MeshBasicMaterial({color:0xffa943,toneMapped:false,side:THREE.DoubleSide}),white=new THREE.MeshBasicMaterial({color:0xfff4ce,toneMapped:false}),eye=new THREE.MeshBasicMaterial({color:0xffe7a8,toneMapped:false});
                 const mesh=(parent,g,m,x,y,z,keep=false)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;o.userData.omegaPlate=keep;parent.add(o);return o;};
                 const shell=(parent,x,y,z,w,h,l,role,m=gold,keep=false)=>mesh(parent,['upperArm','forearm','thigh','shin'].includes(role)?this.omegaMuscleGeometry(w,h,l,role):this.sculptArmourGeometry(w,h,l,role,4),m,x,y,z,keep);
-                const joint=(parent,x,y,z,r)=>mesh(parent,new THREE.SphereGeometry(r,20,16),dark,x,y,z);
+                const joint=(parent,x,y,z,r)=>{const o=mesh(parent,new THREE.SphereGeometry(r,24,18),blue,x,y,z,true);o.userData.omegaJoint=true;return o;};
                 const pivot=(parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;};
                 const ring=(parent,x,y,z,r,w,m,rx=0)=>{const o=mesh(parent,new THREE.TorusGeometry(r,w,10,48),m,x,y,z,true);o.rotation.x=rx;o.raycast=()=>{};return o;};
                 d.torso.position.y=p.hip;d.torsoBaseY=p.hip;
                 shell(d.torso,0,.30,0,.80,.53,.38,'chest',blue,true);
-                shell(d.torso,0,.105,0,.37,.20,.25,'waist',dark);
-                shell(d.torso,0,-.06,0,.43,.21,.28,'pelvis',blue,true);
+                const waist=shell(d.torso,0,.085,0,.405,.34,.32,'waist',blue,true);waist.userData.omegaBridge=true;
+                shell(d.torso,0,-.065,0,.445,.245,.31,'pelvis',blue,true);
                 // A single angular cuirass with a tapered sternum and inset gold ribs.
                 const plateGeo=(points,depth=.025)=>{const sh=new THREE.Shape();points.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.007,curveSegments:1});g.translate(0,0,-depth/2);return g;};
                 const breast=mesh(d.torso,this.omegaSurface((u,v)=>this.omegaChestPoint(u,v),40,32),blue,0,0,0,true);breast.userData.omegaCuirass=true;
@@ -2549,7 +2572,7 @@
                 const reactor=mesh(d.torso,new THREE.SphereGeometry(.096,40,24),new THREE.MeshBasicMaterial({color:0xffd477,toneMapped:false}),0,.32,-.293,true);reactor.scale.set(1,1,.65);reactor.userData.bossPart='core';d.omegaCore=reactor;
                 d.omegaCoreMuzzle=pivot(d.torso,0,.32,-.365);d.omegaCoreClock=3;d.omegaCoreCharge=0;
                 d.omegaCoreRim=ring(d.torso,0,.32,-.301,.118,.004,light);
-                joint(d.torso,0,.57,0,.080);
+                const neck=shell(d.torso,0,.595,0,.175,.27,.18,'waist',blue,true);neck.userData.omegaBridge=true;
                 d.head.position.set(0,p.headCenter-p.hip+.025,0);
                 shell(d.head,0,0,.012,.276,.31,.26,'helmet',dark,true);
                 const mask=mesh(d.head,this.omegaSurface((u,v)=>this.omegaFacePoint(u,v),56,64),face,0,0,-.045,true);mask.userData.omegaFace=true;
@@ -2590,27 +2613,27 @@
                 for(let i=0;i<2;i++){
                     const q=i===0?-1:1,hip=d.legs[i],knee=d.knees[i],arm=d.arms[i];
                     hip.position.set(q*.125,p.hip,0);knee.position.set(0,p.knee-p.hip,0);
-                    joint(hip,0,-.035,0,.087);shell(hip,0,-.24,0,.207,.42,.24,'thigh',blue);
+                    joint(hip,0,-.035,0,.105);const thighBody=shell(hip,0,-.255,0,.218,.54,.245,'thigh',blue,true);thighBody.userData.omegaBridge=true;
                     const thigh=shell(hip,0,-.21,-.06,.195,.34,.17,'thigh',blue,true);
-                    joint(knee,0,0,0,.078);shell(knee,0,-.17,0,.185,.37,.21,'shin',blue,true);
+                    joint(knee,0,0,0,.087);shell(knee,0,-.205,0,.19,.455,.218,'shin',blue,true);
                     shell(knee,0,-.025,-.068,.154,.126,.10,'detail',gold,true);
                     ribbon(knee,[[0,-.055,-.116],[0,-.31,-.115]],light,.003);
-                    shell(knee,0,-.405,-.055,.181,.108,.29,'boot',blue,true);
-                    arm.position.set(q*.40,.49,0);joint(arm,0,0,0,.090);
+                    const ankle=pivot(knee,0,-.405,0);joint(ankle,0,0,0,.064);const boot=shell(ankle,0,-.045,-.065,.15,.105,.245,'boot',blue,true);ankle.rotation.x=-.72;boot.userData.omegaFoot=true;
+                    arm.position.set(q*.40,.49,0);joint(arm,0,0,0,.113);const shoulderBridge=joint(d.torso,q*.32,.47,0,.124);shoulderBridge.scale.set(1.08,.83,.95);
                     const pauldron=mesh(arm,this.reaperPauldronGeometry(q,0),blue,0,0,0,true);pauldron.scale.set(1.28,1.05,1.32);
                     const shoulderTrim=mesh(arm,plateGeo([[q*.01,.035],[q*.16,.019],[q*.22,-.055],[q*.17,-.064],[q*.07,.005]],.015),gold,0,0,-.11,true);shoulderTrim.raycast=()=>{};
-                    shell(arm,0,-.13,0,.16,.26,.18,'upperArm',blue,true);
-                    const elbow=pivot(arm,0,-p.upperArm,0);joint(elbow,0,0,0,.061);
-                    shell(elbow,0,-.12,0,.165,.24,.18,'forearm',blue,true);
+                    shell(arm,0,-.137,0,.175,.325,.192,'upperArm',blue,true);
+                    const elbow=pivot(arm,0,-p.upperArm,0);joint(elbow,0,0,0,.078);
+                    shell(elbow,0,-.133,0,.165,.295,.18,'forearm',blue,true);
                     ribbon(elbow,[[0,-.035,-.094],[0,-.22,-.096]],light,.003);
                     const wrist=pivot(elbow,0,-p.forearm,0);joint(wrist,0,0,0,.047);shell(wrist,0,-.045,0,.105,.10,.12,'detail',dark,true);
                     const weapon=i===0?d.secondBlade:d.gunGroup;
                     wrist.add(weapon);weapon.position.set(0,-.055,-.025);
                     // The secondary arms are additional anatomical limbs, not floating guns.
-                    const aux=lower[i];aux.position.set(q*.35,.22,.04);joint(aux,0,0,0,.074);
-                    shell(aux,q*.035,-.11,0,.145,.24,.16,'upperArm',blue,true);
-                    const ae=pivot(aux,q*.045,-.235,0);joint(ae,0,0,0,.058);
-                    shell(ae,0,-.105,0,.155,.22,.17,'forearm',blue,true);
+                    const aux=lower[i];aux.position.set(q*.35,.22,.04);joint(aux,0,0,0,.091);joint(d.torso,q*.28,.22,.04,.105);
+                    shell(aux,q*.035,-.115,0,.153,.29,.17,'upperArm',blue,true);
+                    const ae=pivot(aux,q*.045,-.235,0);joint(ae,0,0,0,.072);
+                    shell(ae,0,-.115,0,.155,.26,.17,'forearm',blue,true);
                     ribbon(ae,[[0,-.025,-.089],[0,-.20,-.089]],light,.003);
                     const aw=pivot(ae,0,-.225,0);joint(aw,0,0,0,.046);shell(aw,0,-.038,0,.095,.09,.105,'detail',dark,true);
                     const device=i===0?d.hookArm:d.machineArm;aw.add(device);device.position.set(0,-.045,-.028);
