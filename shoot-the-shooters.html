@@ -835,9 +835,9 @@
                 // Start button
                 document.getElementById('startButton').addEventListener('click', () => this.startGame());
                 document.getElementById('restartButton').addEventListener('click', () => this.restartGame());
-                document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) this.gameOver(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
+                document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) this.gameOver(); this.resetAssistant(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
                 document.getElementById('menuButton').addEventListener('click', () => {
-                    document.getElementById('gameOverScreen').style.display = 'none';
+                    this.resetAssistant();document.getElementById('gameOverScreen').style.display = 'none';
                     document.getElementById('startScreen').style.display = 'flex';
                     this.updateMenu();
                 });
@@ -3754,7 +3754,7 @@
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 let el=document.getElementById('assistantCaption');
                 if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20e8;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
-                el.textContent='AURA · '+line;el.hidden=false;a.captionUntil=a.elapsed+duration+1;
+                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';el.textContent='AURA · '+line;el.hidden=false;a.captionUntil=a.elapsed+duration+1;
                 const valid=()=>this.assistantState===a&&a.serial===serial;
                 let fellBack=false;
                 const fallback=()=>{if(!valid()||fellBack)return;fellBack=true;if(this.assistantAudio)this.assistantAudio.pause();
