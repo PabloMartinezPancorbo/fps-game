@@ -932,10 +932,10 @@
             prepareSurfaceLibrary(){
                 this.surfaceLibrary={};
                 for(const kind of ['floor','road','wall','cover','facade','ruin','armor','elite','weapon','grip']){
-                    const p=this.surfaceProfile(kind),size=256,rnd=this.surfaceRandom(p.seed);
+                    const p=this.surfaceProfile(kind),size=256,rnd=this.surfaceRandom(p.seed),hd=['floor','road','wall','cover','facade','ruin'].includes(kind)?2:1;
                     const canvas=document.createElement('canvas'),relief=document.createElement('canvas'),rough=document.createElement('canvas'),emit=document.createElement('canvas');
-                    for(const c of [canvas,relief,rough,emit])c.width=c.height=size;
-                    const a=canvas.getContext('2d'),h=relief.getContext('2d'),q=rough.getContext('2d'),e=emit.getContext('2d');if(!a||!h||!q||!e)continue;
+                    for(const c of [canvas,relief,rough,emit])c.width=c.height=size*hd;
+                    const a=canvas.getContext('2d'),h=relief.getContext('2d'),q=rough.getContext('2d'),e=emit.getContext('2d');if(!a||!h||!q||!e)continue;for(const c of [a,h,q,e])c.scale(hd,hd);
                     const base=kind==='road'?152:kind==='grip'?172:214;
                     a.fillStyle='rgb('+base+','+base+','+base+')';a.fillRect(0,0,size,size);
                     h.fillStyle='#888';h.fillRect(0,0,size,size);
@@ -944,10 +944,10 @@
                     // Broad gradients imitate recessed panels and ambient occlusion at joints.
                     const panel=(x,y,w,l)=>{
                         const gr=a.createLinearGradient(x,y,x+w,y+l);
-                        gr.addColorStop(0,'#f4f5f8');gr.addColorStop(.055,'#d4d9e1');gr.addColorStop(.25,'#c1c7d0');gr.addColorStop(.79,'#a9b1bd');gr.addColorStop(1,'#747d8b');
-                        a.fillStyle='#515a67';a.fillRect(x,y,w,l);
+                        gr.addColorStop(0,'#dbe0e6');gr.addColorStop(.055,'#c4cbd4');gr.addColorStop(.25,'#b5bdc8');gr.addColorStop(.79,'#8b96a6');gr.addColorStop(1,'#596575');
+                        a.fillStyle='#28323e';a.fillRect(x,y,w,l);
                         a.fillStyle=gr;a.fillRect(x+3,y+3,w-6,l-6);
-                        a.strokeStyle='#e2e7ed';a.lineWidth=1;a.strokeRect(x+4.5,y+4.5,w-9,l-9);
+                        a.strokeStyle='#b7c0cd';a.lineWidth=1;a.strokeRect(x+4.5,y+4.5,w-9,l-9);a.fillStyle='rgba(8,15,27,.30)';a.fillRect(x+5,y+l-9,w-10,4);a.fillRect(x+w-9,y+5,4,l-10);
                         h.fillStyle='#424242';h.fillRect(x,y,w,l);h.fillStyle='#b8b8b8';h.fillRect(x+4,y+4,w-8,l-8);
                         q.fillStyle='rgba(45,45,45,.12)';q.fillRect(x+5,y+5,w-10,l-10);
                         for(const [bx,by] of [[x+9,y+9],[x+w-9,y+l-9]]){
@@ -982,8 +982,10 @@
                     // Fine grain and scratches: one baked texture, no per-detail geometry.
                     const count=kind==='road'||kind==='ruin'?6500:2600;
                     for(let i=0;i<count;i++){const x=rnd()*size,y=rnd()*size;const bright=rnd()>.5;a.fillStyle=bright?'rgba(255,255,255,.095)':'rgba(18,24,32,.12)';a.fillRect(x,y,1+rnd()*(kind==='weapon'?7:3),1);if(i%3===0){h.fillStyle=bright?'rgba(255,255,255,.08)':'rgba(0,0,0,.10)';h.fillRect(x,y,2,1);q.fillStyle=bright?'rgba(255,255,255,.12)':'rgba(0,0,0,.10)';q.fillRect(x,y,2,1);}}
+                    const ao=document.createElement('canvas');ao.width=ao.height=size*hd;const ac=ao.getContext('2d');ac.scale(hd,hd);ac.fillStyle='#fff';ac.fillRect(0,0,size,size);
+                    if(['floor','wall','cover','facade','ruin'].includes(kind)){const nx=kind==='facade'?3:kind==='floor'||kind==='wall'?2:1,ny=kind==='facade'?4:nx;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*size/nx,y=j*size/ny,w=size/nx,l=size/ny;ac.fillStyle='#3b3b3b';ac.fillRect(x,y,w,l);ac.fillStyle='#a2a2a2';ac.fillRect(x+3,y+3,w-6,l-6);ac.fillStyle='#fff';ac.fillRect(x+8,y+8,w-16,l-16);if(kind==='facade'){ac.fillStyle='#888';ac.fillRect(x+10,y+10,65,42);}}}
                     const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
-                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null};
+                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null,aoMap:hd===2?texture(ao,false):null};
                 }
                 const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');
                 if(ctx){const g=ctx.createRadialGradient(64,64,4,64,64,63);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.40,'rgba(0,0,0,.42)');g.addColorStop(.72,'rgba(0,0,0,.19)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);this.contactTexture=new THREE.CanvasTexture(cv);}
@@ -1001,7 +1003,7 @@
                 for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*dims[f][0]/tile,uv.getY(j)*dims[f][1]/tile);}uv.needsUpdate=true;
                 return geometry;
             }
-            worldBox(w,h,l,kind){return this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);}
+            worldBox(w,h,l,kind){const g=this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);g.setAttribute('uv2',g.attributes.uv.clone());return g;}
             createAtmosphericSky(){
                 const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const ctx=cv.getContext('2d');if(!ctx)return;
                 this.skyCanvas=cv;this.skyTexture=new THREE.CanvasTexture(cv);this.skyTexture.encoding=THREE.sRGBEncoding;
@@ -1216,7 +1218,7 @@
                 // Ground
                 const groundGeometry = new THREE.PlaneGeometry(CITY.half*2,CITY.half*2);
                 const groundMaterial=this.surfaceMaterial('floor',0x687281,{envMapIntensity:.45});
-                const guv=groundGeometry.attributes.uv;for(let i=0;i<guv.count;i++)guv.setXY(i,guv.getX(i)*CITY.half/2,guv.getY(i)*CITY.half/2);guv.needsUpdate=true;
+                const guv=groundGeometry.attributes.uv;for(let i=0;i<guv.count;i++)guv.setXY(i,guv.getX(i)*CITY.half/2,guv.getY(i)*CITY.half/2);guv.needsUpdate=true;groundGeometry.setAttribute('uv2',guv.clone());
                 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
                 ground.rotation.x = -Math.PI / 2;
                 ground.receiveShadow = true;
@@ -1226,7 +1228,7 @@
                 // Walls
                 this.createWalls();
                 this.createNeonCity();
-                this.createDistricts();this.createAtmosphericSky();
+                this.createDistricts();this.createAtmosphericSky();this.captureCityMaterials();
                 // Actual pavement grain and road markings replace the debug grid.
                 this.solidObjects = this.scene.children.filter(obj => obj.userData.isCover || obj.userData.isWall);
                 this.collisionBoxes = this.solidObjects.map(obj => new THREE.Box3().setFromObject(obj));
@@ -1239,10 +1241,10 @@
                 const directionalLight = new THREE.DirectionalLight(0x9cc8ff, 1.1);
                 directionalLight.position.set(10, 20, 5);
                 directionalLight.castShadow = true;
-                directionalLight.shadow.camera.left = -50;
-                directionalLight.shadow.camera.right = 50;
-                directionalLight.shadow.camera.top = 50;
-                directionalLight.shadow.camera.bottom = -50;
+                directionalLight.shadow.bias=-.00015;directionalLight.shadow.normalBias=.035;directionalLight.shadow.radius=2.4;directionalLight.shadow.camera.left = -38;
+                directionalLight.shadow.camera.right = 38;
+                directionalLight.shadow.camera.top = 38;
+                directionalLight.shadow.camera.bottom = -38;
                 directionalLight.shadow.mapSize.width = 2048;
                 directionalLight.shadow.mapSize.height = 2048;
                 this.scene.add(directionalLight);this.scene.add(directionalLight.target);this.worldSun=directionalLight;this.shadowFocus=new THREE.Vector3(0,0,0);
@@ -1315,21 +1317,35 @@
                 moon.position.set(-105,83,-125);moon.scale.setScalar(1.85);this.scene.add(moon);this.cityMoon=moon;
                 const ring=new THREE.Mesh(new THREE.RingGeometry(16,23,48),new THREE.MeshBasicMaterial({color:0x7695bf,transparent:true,opacity:.4,side:THREE.DoubleSide,fog:false}));
                 ring.position.copy(moon.position);ring.rotation.set(1.1,.3,.35);this.scene.add(ring);this.cityMoonRing=ring;ring.visible=false;
-                for(let side=0;side<4;side++){
-                    for(let i=0;i<9;i++){
-                        const along=-110+i*27+rnd()*5,outer=137+rnd()*22,h=18+rnd()*48,w=9+rnd()*9;
-                        const x=side<2?along:(side===2?-outer:outer),z=side<2?(side===0?-outer:outer):along;
-                        box(x,h/2,z,w,h,w,facade);
-                        box(x,h*.70,z,w*1.035,.45,w*1.035,steel);
-                        if(i%3===0)box(x,h+1.8,z,w*.58,3.2,w*.58,facade);
-                        box(x,h+.25,z,w*.82,.5,w*.82,i%3===0?pink:cyan);
-                        box(x,h+2.5,z,.25,5,.25,steel);
-                        // Glowing window rows face the arena.
-                        for(let y=5;y<h-1;y+=5){
-                            if(side<2)box(x,y,z+(side===0?1:-1)*(w/2+.04),w*.66,.55,.08,i%3===0?pink:amber);
-                            else box(x+(side===2?1:-1)*(w/2+.04),y,z,.08,.55,w*.66,i%3===0?pink:cyan);
-                        }
-                    }
+                // Tall layered skyline: stepped towers, glass cores, fins, spires and neon.
+                const towerMat=this.surfaceMaterial('facade',0x65758a,{metalness:.38,emissiveIntensity:.55,aoMap:this.surfaceLibrary.facade.aoMap,aoMapIntensity:.85,fog:false});
+                const ribMat=new THREE.MeshStandardMaterial({color:0x334455,metalness:.55,roughness:.44,fog:false});
+                const glassMat=new THREE.MeshStandardMaterial({color:0x345a73,metalness:.62,roughness:.27,emissive:0x163653,emissiveIntensity:.35,fog:false});
+                const neon=color=>new THREE.MeshBasicMaterial({color,toneMapped:false,transparent:true,opacity:0,depthWrite:false,fog:false});
+                const foliage=new THREE.MeshStandardMaterial({color:0x477b48,roughness:.95}),solar=new THREE.MeshStandardMaterial({color:0x23566a,roughness:.35,metalness:.55});
+                const lists={tower:[],rib:[],glass:[],cyan:[],pink:[],amber:[],green:[],solar:[],spire:[],trees:[]};
+                const put=(kind,x,y,z,w,h,d,ry=0,rx=0)=>lists[kind].push([x,y,z,w,h,d,ry,rx]);
+                for(let side=0;side<4;side++)for(let i=0;i<13;i++){
+                    const along=-157+i*26+rnd()*10,outer=139+rnd()*35,h=27+rnd()*65,w=7+rnd()*10;
+                    const x=side<2?along:(side===2?-outer:outer),z=side<2?(side===0?-outer:outer):along,sgn=side===0||side===2?1:-1;
+                    const front=(kind,offset,y,width,height,thick=.16,shift=0)=>{if(side<2)put(kind,x+shift,y,z+sgn*offset*.86,width,height,thick);else put(kind,x+sgn*offset,y,z+shift,thick,height,width);};
+                    put('tower',x,h*.42,z,w,h*.84,w*.86);put('tower',x,h*.89,z,w*.70,h*.20,w*.66);put('rib',x,h*.995,z,w*.77,.8,w*.73);
+                    if(i%3!==1){put('glass',x,h*1.065,z,w*.48,h*.13,w*.45);put('spire',x,h*1.21,z,w*.18,h*.18,w*.18);}else put('spire',x,h*1.10,z,w*.10,h*.22,w*.10);
+                    for(const q of [-1,1]){front('rib',w*.51,h*.42,w*.055,h*.84,.35,q*w*.37);front(i%3===0?'pink':'cyan',w*.52,h*.43,.16,h*.70,.20,q*w*.33);}
+                    front('glass',w*.51,h*.40,w*.42,h*.70,.16);
+                    for(let y=6;y<h*.82;y+=7)front(i%4===0?'amber':i%3===0?'pink':'cyan',w*.52,y,w*.57,.18,.12);
+                    front(i%3===0?'pink':'cyan',w*.53,h*.58,w*.20,h*.24,.26,w*.27);
+                    for(let j=0;j<4;j++)front('amber',w*.55,h*.48+j*h*.048,w*.13,.25,.25,w*.27);
+                    if(i%2===0){put('green',x,h*.84+.8,z,w*.82,1.4,w*.78);put('solar',x,h*.86+1.2,z,w*.58,.2,w*.55,0,.16);}
+                }
+                for(const [x,z,h] of [[-13,25,3.5],[13,-25,6.2],[-31,-16,4.6],[31,16,5.8]]){put('green',x,h+.37,z,5.3,.12,5.3);for(const q of [-1,1]){put('green',x+q*2,h+.85,z,1.2,.85,4.7);put('solar',x+q*1.4,h+.65,z,1.4,.12,3,0,.15);}}
+                for(const [x,z] of [[-11,12],[11,12],[-11,-12],[11,-12],[-42,42],[42,42],[-42,-42],[42,-42]]){put('green',x,.13,z,3.6,.22,2.4);for(const q of [-1,1]){put('trees',x+q*.9,2.35,z,1.5,2.6,1.5);}put('solar',x,3.3,z,3.2,.15,1.8,0,.18);}
+                const materials={tower:towerMat,rib:ribMat,glass:glassMat,cyan:neon(0x36cfff),pink:neon(0xe84cff),amber:neon(0xffb363),green:foliage,solar,spire:ribMat,trees:foliage};this.cityArchitecture={materials,batches:{}};
+                for(const [kind,items] of Object.entries(lists)){
+                    const geo=kind==='spire'?new THREE.ConeGeometry(.5,1,5):kind==='trees'?new THREE.IcosahedronGeometry(.5,2):new THREE.BoxGeometry(1,1,1);
+                    if(kind==='tower'){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,uv.getY(i)*12);geo.setAttribute('uv2',uv.clone());}
+                    const batch=new THREE.InstancedMesh(geo,materials[kind],items.length),o=new THREE.Object3D();
+                    items.forEach(([x,y,z,w,h,d,ry,rx],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,0);o.updateMatrix();batch.setMatrixAt(i,o.matrix);});batch.instanceMatrix.needsUpdate=true;batch.frustumCulled=false;batch.raycast=()=>{};batch.receiveShadow=['green','solar','trees'].includes(kind);this.scene.add(batch);this.cityArchitecture.batches[kind]=batch;
                 }
                 // Accessible warehouse: independent walls and roof, never a filled collision box.
                 const warehouse=(x,z,mat)=>{
@@ -1354,6 +1370,16 @@
             }
 
             themeIndex(wave){return wave>=51?6:Math.min(5,Math.max(0,Math.floor(wave/10)));}
+            captureCityMaterials(){
+                const seen=new Set();this.cityBaseMaterials=[];
+                for(const o of this.scene.children){if(!o.isMesh||o===this.ground||o===this.skyDome||o===this.cityMoon||o===this.cityMoonRing||Object.values(this.cityArchitecture?.batches||{}).includes(o))continue;
+                    const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m))continue;seen.add(m);
+                    // Only world meshes use this material, and each receives compatible UV2.
+                    if(m.map){const kind=Object.keys(this.surfaceLibrary).find(k=>this.surfaceLibrary[k].map===m.map);if(kind&&this.surfaceLibrary[kind].aoMap){for(const mesh of this.scene.children)if(mesh.material===m&&mesh.geometry?.attributes?.uv&&!mesh.geometry.attributes.uv2)mesh.geometry.setAttribute('uv2',mesh.geometry.attributes.uv.clone());m.aoMap=this.surfaceLibrary[kind].aoMap;m.aoMapIntensity=.88;m.needsUpdate=true;}}
+                    this.cityBaseMaterials.push({m,color:m.color.clone(),metal:m.metalness});
+                }
+                this.ground.material.aoMap=this.surfaceLibrary.floor.aoMap;this.ground.material.aoMapIntensity=.85;this.ground.material.needsUpdate=true;
+            }
             cityEvolution(wave){return {decay:this.cityDecay(wave),night:Math.min(1,Math.max(0,(wave-2)/24)),neon:Math.min(1,Math.max(0,(wave-3)/15)),green:Math.max(0,1-wave/32),crimson:wave===51?1:0};}
             applyCityEvolution(wave){
                 const p=this.cityEvolution(wave),a=this.cityArchitecture;
@@ -1361,7 +1387,7 @@
                     m.tower.color.setHex(0xaeb8b5).lerp(new THREE.Color(p.crimson?0x2d111b:0x29384d),p.night);m.tower.emissiveIntensity=.15+1.15*p.neon;
                     m.rib.color.setHex(0x81968f).lerp(new THREE.Color(p.crimson?0x32131a:0x1e2537),p.night);
                     m.glass.color.setHex(0x5e9fbb).lerp(new THREE.Color(p.crimson?0x582133:0x17354c),p.night);m.glass.emissiveIntensity=.10+.75*p.neon;
-                    m.green.color.setHex(0x4e944d).lerp(new THREE.Color(0x3f302b),p.decay);a.batches.green.visible=p.green>.08;a.batches.solar.visible=wave<40;
+                    m.green.color.setHex(0x4e944d).lerp(new THREE.Color(0x3f302b),p.decay);a.batches.green.visible=p.green>.08;a.batches.trees.visible=p.green>.08;a.batches.solar.visible=wave<40;
                     for(const key of ['cyan','pink','amber'])m[key].opacity=.08+.92*p.neon;
                     m.cyan.color.setHex(p.crimson?0xff3447:0x36cfff);m.pink.color.setHex(p.crimson?0xff1835:0xe84cff);m.amber.color.setHex(p.crimson?0xff814d:0xffb363);
                 }
@@ -1403,7 +1429,7 @@
                             if(base.some(b=>b.intersectsBox(bounds)))return null;
                         }
                         const kind=index===2?'ruin':index===1||index===6?'cover':'wall';
-                        const o=new THREE.Mesh(this.worldBox(w,h,l,kind),glow?new THREE.MeshBasicMaterial({color}):this.surfaceMaterial(kind,color));
+                        const o=new THREE.Mesh(this.worldBox(w,h,l,kind),glow?new THREE.MeshBasicMaterial({color}):this.surfaceMaterial(kind,color,{aoMap:this.surfaceLibrary[kind].aoMap,aoMapIntensity:.85}));
                         o.position.set(x,y,z);o.userData.isCover=solid;o.receiveShadow=solid;o.castShadow=solid;this.scene.add(o);this.themeObjects.push(o);return o;
                     };
                     const dark=0x26303b,metal=0x4c5662,a=theme.accent;
@@ -3506,7 +3532,7 @@
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?7:0;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
-                if(peaceful)this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);else this.spawnModeWave();
+                if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);}else this.spawnModeWave();
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
