@@ -383,3 +383,23 @@ assert(Math.abs(ag.reaperGroundOffset(.105,false)+.1)<1e-9);
 assert.equal(ag.reaperGroundOffset(-.4,false),.2);assert.equal(ag.reaperGroundOffset(.3,true),0);assert.equal(ag.reaperGroundOffset(Infinity,false),0);
 assert(script.includes('data.body.boneTransform(i,v)'));assert(script.includes("'foot_'+q,'ball_'+q"));
 console.log('Reaper anatomical armour and grounded sole correction passed.');
+
+const slow=ag.reaperMotionProfile(1.2),fast=ag.reaperMotionProfile(9),stop=ag.reaperMotionProfile(0);
+assert.equal(stop.state,'idle');assert.equal(slow.state,'walk');assert.equal(fast.state,'run');assert(fast.step>slow.step);assert(fast.cadence>slow.cadence);assert(fast.cadence<=4.5);
+const shortGait=ag.reaperGait(Math.PI/2,1,false,false,0),longGait=ag.reaperGait(Math.PI/2,1,false,false,1);
+assert(longGait.hips[0]>shortGait.hips[0]);assert(longGait.knees[1]>shortGait.knees[1]);assert(longGait.lean<shortGait.lean);
+const mover={position:{x:0,z:0},rotation:{y:0},userData:{spec:{height:2.35},phase:0}};
+ag.updateReaperMotion(mover,.016,false);
+for(let i=0;i<120;i++){mover.position.z-=.016*1.2;ag.updateReaperMotion(mover,.016,true);}
+assert(Math.abs(mover.userData.reaperMotion.speed-1.2)<.01);assert(mover.userData.reaperMotion.phase>0);
+const stoppedPhase=mover.userData.reaperMotion.phase;
+for(let i=0;i<120;i++)ag.updateReaperMotion(mover,.016,false);
+assert.equal(mover.userData.reaperMotion.phase,stoppedPhase);assert(mover.userData.stride<.001);
+let clothState;for(let i=0;i<120;i++)clothState=ag.reaperClothStep(clothState,1/60,2,-10,1,0);
+assert(clothState.back[11]>.7);assert(clothState.side[11]<-.1);
+const flowing=ag.reaperCapeData(1,0,0,clothState);assert.equal(flowing.positions.length/3,91);assert(flowing.positions.every(Number.isFinite));
+assert(flowing.positions[90*3+2]>.7);
+for(let i=0;i<240;i++)clothState=ag.reaperClothStep(clothState,1/60,0,0,0,0);
+assert(Math.abs(clothState.back[11]-.13)<.01);assert(Math.abs(clothState.side[11])<.01);
+for(let i=0;i<80;i++){clothState=ag.reaperClothStep(clothState,.2,100,-100,100,-100);assert(clothState.back.every(v=>Number.isFinite(v)&&v>=.045&&v<=1.2));assert(clothState.side.every(v=>Math.abs(v)<=.65));}
+console.log('Speed-driven Reaper gait, stopping and spring cape stability passed.');
