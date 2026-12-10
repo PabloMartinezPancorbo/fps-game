@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.7
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.8
 
 ## Game modes
 
@@ -328,3 +328,8 @@ Adds anatomy-following armour colour zones and shallow vertex relief on the skin
 ## v3.7 — Speed-adaptive humanoid locomotion and spring cape
 
 Reaper measures actual frame-to-frame horizontal displacement, filters velocity and blends idle, walk, jog and run stride profiles. Step length scales with body size and speed; cadence is bounded at 4.5 steps/sec. The gait phase stops with movement, while the saber guard retains an independent clock. Running increases hip excursion, rearward knee flexion, arm counter-swing, elbow bend, torso lean and sway. Existing jump physics and combat parameters are unchanged. The existing skinned foot-height correction remains (not full foot-lock IK); exceptionally fast dashes may still exhibit sliding. The two cape panels now each use 12 bounded spring-damped links with fixed substeps reacting to local horizontal velocity, turning and vertical velocity; the cloth trails behind fast travel and settles when stationary. This is lightweight secondary motion, not collision-resolved cloth simulation. 2174 logic/mock assertions pass; actual gait, cape clipping, animation blending and performance require mobile/WebGL validation.
+
+
+## v3.8 — Scorched battlefield and cinematic lighting
+
+Player and enemy shots leave persistent blackened terrain decals, with larger marks for plasma and grenades. Held single, dual and staff sabers, enemy sabers and thrown blades sample actual blade paths against cover and floor; consecutive same-face contacts form directional cuts. Marks are instanced in batches of 512 and never age out during a run. Static-world marks survive wave/chapter transitions; marks belonging to temporary chapter structures are hidden when those structures are absent, then shown again if that theme returns. A new run clears all marks. No persistent browser storage or geometry destruction. Floor height uses the existing road layout approximation and cover marks use AABB faces, not arbitrary mesh-level collision. A shared procedural sprite texture provides muzzle, flight and impact smoke with bounded transient budgets (144 live sprites; up to 12 ordinary emissions between updates). Grenades add layered fire, expanding shockwave, lingering smoke, scorched surfaces and transient dynamic lighting; three pooled flash lights also illuminate plasma and saber contacts. All seven chapters have separate key/fill/rim colors, shadow direction, fog and exposure; the crimson stage retains readable contrast. Existing gameplay damage, AI and collision rules unchanged. 2196 logic/mock assertions pass, including simulated persistent batches and reset. Actual WebGL appearance, device performance and Pages deployment remain unverified.
