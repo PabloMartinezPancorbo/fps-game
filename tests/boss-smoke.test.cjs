@@ -442,3 +442,13 @@ fx.addScorch({point:new V(3,2,4),solid:true,box:wall},.2);
 assert.equal(fx.scorchBatches.at(-1).theme,4);
 fx.resetCombatMarks();assert.equal(fx.scorchBatches.length,0);
 console.log('Ground ray, nearest cover, persistent decal batching and explicit run reset passed.');
+
+const city=Object.create(FPSGame.prototype);
+assert.equal(city.cityDecay(0),0);assert.equal(city.cityDecay(51),1);
+for(let i=1;i<=51;i++){assert(city.cityDecay(i)>city.cityDecay(i-1));assert(city.skyPalette(i).top.every(v=>v>=0&&v<=255));}
+assert(city.cityEvolution(0).green>city.cityEvolution(40).green);assert(city.cityEvolution(35).neon>city.cityEvolution(1).neon);assert.equal(city.cityEvolution(51).crimson,1);
+assert(city.skyPalette(51).horizon[0]>city.skyPalette(51).horizon[2]*3);assert(city.openingLight(0).fill>city.openingLight(9).fill);
+assert.equal(city.skyNoise(3.2,8.7,5),city.skyNoise(3.2,8.7,5));assert(city.skyNoise(3.2,8.7,5)>=0&&city.skyNoise(3.2,8.7,5)<=1);
+let spawned=0;city.peacefulOpening=7;city.gameState={wave:1};city.applyCampaignTheme=()=>{};city.spawnModeWave=()=>spawned++;city.showOpeningMessage=()=>{};
+assert(city.updatePeacefulOpening(6));assert.equal(spawned,0);assert(city.updatePeacefulOpening(1));assert.equal(spawned,1);assert.equal(city.updatePeacefulOpening(1),false);assert.equal(spawned,1);
+console.log('Solaris opening, progressive city decay and cloud palette tests passed.');
