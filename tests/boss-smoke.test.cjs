@@ -357,3 +357,15 @@ assert.equal(rd.artPivots.filter(p=>p.kind==='reaperCloth').length,2);
 ag.animateDuelBlade(rd,rd.gunGroup,1);assert.equal(rd.gunGroup.position.y,-.052);assert(rd.arms[1].rotation.z>0);
 rd.saberGuard=1;ag.animateDuelBlade(rd,rd.secondBlade,-1);assert.equal(rd.secondBlade.position.y,-.052);
 console.log('Reaper rig assembly, weapon reparenting and idle/guard pose checks passed.');
+
+// Imported body palette and loader fallback (no external loader in the logic test).
+const imported=Object.create(FPSGame.prototype);
+const front=imported.reaperBodyColour(1.3,0,0,1),back=imported.reaperBodyColour(1.3,0,0,-1),jointColour=imported.reaperBodyColour(.53,0,0,1);
+assert.equal(front.length,3);assert(front.every(v=>Number.isFinite(v)&&v>=0&&v<=1));
+assert(front[0]>back[0]);assert(front[2]>front[0]);assert(jointColour[0]<front[0]);
+assert.equal(imported.installReaperModel({userData:{reaperAnatomy:true}}),false);
+imported.requestReaperModel({userData:{reaperAnatomy:true}});assert(!imported.reaperModelLoading);
+assert(script.includes("new THREE.GLTFLoader().load('reaper-base.glb'"));
+assert(script.includes('body.bind(new THREE.Skeleton(bones,'));
+assert(script.includes('o.material===d.reaperCapeMaterial||'));
+console.log('Imported humanoid palette, loader fallback and integration wiring passed.');
