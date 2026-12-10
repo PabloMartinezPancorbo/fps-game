@@ -452,3 +452,11 @@ assert.equal(city.skyNoise(3.2,8.7,5),city.skyNoise(3.2,8.7,5));assert(city.skyN
 let spawned=0;city.peacefulOpening=7;city.gameState={wave:1};city.applyCampaignTheme=()=>{};city.spawnModeWave=()=>spawned++;city.showOpeningMessage=()=>{};
 assert(city.updatePeacefulOpening(6));assert.equal(spawned,0);assert(city.updatePeacefulOpening(1));assert.equal(spawned,1);assert.equal(city.updatePeacefulOpening(1),false);assert.equal(spawned,1);
 console.log('Solaris opening, progressive city decay and cloud palette tests passed.');
+
+assert(script.includes("geo.setAttribute('uv2',uv.clone())"));
+assert(script.includes("a.batches.trees.visible=p.green>.08"));
+assert(script.includes("this.captureCityMaterials()"));
+assert(script.includes("this.ground.material.aoMap=this.surfaceLibrary.floor.aoMap"));
+assert(script.includes("cv.width=1024;cv.height=512"));
+assert(script.includes("this.cityArchitecture.batches[kind]=batch"));
+console.log('Instanced architecture, vegetation decay and UV occlusion wiring passed.');
