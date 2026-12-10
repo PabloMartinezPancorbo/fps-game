@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.3</span>
+                <span id="buildVersion">v5.4</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.3 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.4 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -1210,6 +1210,10 @@
                         for(const pts of red){pathLine(a,pts,'#100e17',10);pathLine(h,pts,'#484848',9);pathLine(a,pts,'#e91b3e',4);pathLine(e,pts,'#ff2448',5);}
                     }else{
                         for(let yy=0;yy<256;yy+=5){pathLine(a,[[0,yy],[256,yy]],'#222632',1);pathLine(h,[[0,yy],[256,yy]],'#929292',1);}
+                        if(role==='fabric'){
+                            for(const xx of [36,92,164,220]){const grad=a.createLinearGradient(xx-14,0,xx+14,0);grad.addColorStop(0,'#10121a');grad.addColorStop(.5,'#252a3a');grad.addColorStop(1,'#10121a');a.fillStyle=grad;a.fillRect(xx-14,0,28,256);}
+                            const seam=[[63,30],[66,94],[58,151],[44,218],[42,239]];pathLine(a,seam,'#361522',5);pathLine(a,seam,'#a62a40',2);pathLine(e,seam,'#a91b35',2);
+                        }
                     }
                     for(let n=0;n<850;n++){const xx=rnd()*256,yy=rnd()*256,len=1+rnd()*5;a.fillStyle=rnd()>.5?'#b9c9e00c':'#00000016';a.fillRect(xx,yy,len,1);if(n%4===0){h.fillStyle='#dddddd18';h.fillRect(xx,yy,len,1);}}
                     for(const ctx of [a,h,q,m,e])ctx.restore();
@@ -1312,6 +1316,8 @@
             applyArmourSkin(enemy,skin){
                 if(!skin?.ready||!this.surfaceLibrary)return;
                 const d=enemy.userData,seen=new Set(),base=this.surfaceLibrary;
+                // Separate non-metallic woven PBR material, using the fabric atlas region.
+                if(skin.reaperAtlas&&d.reaperCapeMaterial){const m=d.reaperCapeMaterial;m.map=skin.map;m.normalMap=skin.normalMap;m.roughnessMap=skin.roughnessMap;m.emissiveMap=skin.emissiveMap;m.color.setHex(d.shadowClone?0xbda1ff:0xffffff);m.emissive.setHex(d.shadowClone?0xbda1ff:0xffffff);m.emissiveIntensity=.72;m.roughness=1;m.metalness=0;m.needsUpdate=true;}
                 enemy.traverse(o=>{
                     const m=o.material;
                     if(!o.isMesh||!m?.isMeshStandardMaterial||m.userData?.noHDArmour||m.transparent&&!d.shadowClone)return;
@@ -2399,7 +2405,7 @@
                     }
                     d.reaperElbows.push(elbow);
                 }
-                d.reaperAnatomy=true;for(const m of [black,trim,joint])m.envMapIntensity=.36;d.reaperCapeMaterial=metal(0x080709,.97);d.reaperCapeMaterial.metalness=0;d.reaperCapeMaterial.envMapIntensity=.08;d.reaperCapeMaterial.side=THREE.DoubleSide;
+                d.reaperAnatomy=true;for(const m of [black,trim,joint])m.envMapIntensity=.36;d.reaperCapeMaterial=metal(0x222635,.88);d.reaperCapeMaterial.metalness=0;d.reaperCapeMaterial.envMapIntensity=.22;d.reaperCapeMaterial.side=THREE.DoubleSide;
                 const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of retired)if(!used.has(m)&&m!==d.armor&&m!==d.glow)m.dispose();
             }
             requestReaperModel(enemy){
@@ -2644,19 +2650,35 @@
                 }
                 return chain;
             }
-            reaperCapeData(side,phase=0,stride=0,cloth=null){
-                const positions=[],uv=[],indices=[],rows=12,cols=6;
-                let cx=0,cy=0,cz=.04;
+            reaperMantlePanels(){
+                return [{side:-1,kind:'rear'},{side:1,kind:'rear'},{side:-1,kind:'hip'},{side:1,kind:'hip'},{side:0,kind:'tabard'},{side:-1,kind:'ribbon'},{side:1,kind:'ribbon'}];
+            }
+            reaperCapeData(side,phase=0,stride=0,cloth=null,kind='rear'){
+                // Separate waist-mounted coat tails and narrow shoulder ribbons, never a full cloak.
+                const positions=[],uv=[],indices=[],rows=12,cols=6,q=side<0?-1:1;
+                const cfg={rear:{x:.100,y:.025,z:.145,len:.90,w:.120,flare:.13,back:.19},
+                    hip:{x:.183,y:-.025,z:.055,len:.78,w:.092,flare:.105,back:.12},
+                    tabard:{x:0,y:-.025,z:-.157,len:.58,w:.125,flare:0,back:0},
+                    ribbon:{x:.265,y:.48,z:.115,len:.87,w:.054,flare:.12,back:.36}}[kind];
+                let cx=0,cy=0,cz=0;
                 for(let j=0;j<=rows;j++){
                     const v=j/rows;
-                    if(j&&cloth){const back=cloth.back[j-1],lateral=cloth.side[j-1],len=1.29/rows;cx+=len*Math.sin(lateral)*Math.cos(back);cy-=len*Math.cos(lateral)*Math.cos(back);cz+=len*Math.sin(back);}
+                    if(j&&cloth){const a=cloth.back[j-1],l=cloth.side[j-1],len=cfg.len/rows;cx+=len*Math.sin(l)*Math.cos(a);cy-=len*Math.cos(l)*Math.cos(a);cz+=len*Math.sin(a);}
+                    const drift=cloth?cx:Math.sin(phase+q)*.035*stride*v*v;
                     for(let i=0;i<=cols;i++){
-                        const u=i/cols,spread=.105+.24*v;
-                        const fold=Math.sin(u*3*Math.PI+side*.6+(cloth?cloth.time*.9:phase*.8))*.045*v;
-                        positions.push(side*(.13+.19*v)+(u-.5)*spread*2+cx,
-                            (cloth?cy:-1.29*v)+.035*Math.sin(u*5+side)*v*v,
-                            cloth?Math.max(.04,cz+fold):.04+.19*v+fold+.14*stride*v*v+.045*Math.sin(phase+v*5)*v*v);
-                        uv.push(u,1-v);
+                        const u=i/cols,t=u-.5;
+                        const outline=kind==='ribbon'?(1-.73*Math.pow(v,1.6)):(.70+.66*Math.sin(Math.PI*v))*(1-.78*Math.pow(v,5));
+                        const width=cfg.w*outline;
+                        const pleat=Math.cos(u*4*Math.PI+q*.45)*(.008+.021*Math.sin(Math.PI*v))*Math.sin(Math.PI*v*.9);
+                        const hem=(kind==='tabard'?.11:.14)*Math.pow(v,5)*(Math.abs(t)*2)+.018*Math.sin(u*9+q)*Math.pow(v,4);
+                        let x=q*cfg.x+t*width*2+q*cfg.flare*v+drift*(kind==='tabard'?.12:.60)*v;
+                        let y=cfg.y+(cloth?cy:-cfg.len*v)+hem;
+                        let z=cfg.z+cfg.back*v+(cloth?cz*(kind==='ribbon'?1.15:.65):.10*stride*v*v)+pleat;
+                        if(kind==='tabard'){x=t*width*2+drift*.10*v;z=Math.min(-.148,-.157-(cloth?cz*.28:.04*stride*v)+pleat);}
+                        if(kind==='hip'){x=q*Math.max(.16,Math.abs(x));z=Math.max(.045,z);}
+                        if(kind==='rear')z=Math.max(.145,z);
+                        if(kind==='ribbon')z=Math.max(.12,z);
+                        positions.push(x,y,z);uv.push(u,1-v);
                     }
                 }
                 for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1;indices.push(a,c,b,b,c,c+1);}
@@ -2761,7 +2783,7 @@
                     ring(d.torso,0,.35,-.55,.18,.036,blue);sphere(d.torso,0,.35,-.56,.115,white,1,1,.5);
                     const halo=ring(d.head,0,.36,.12,.31,.025,blue,Math.PI/2);d.artPivots.push({node:halo,kind:'halo'});
                 }else if(t===4&&d.reaperAnatomy){
-                    for(const q of [-1,1]){const data=this.reaperCapeData(q),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(data.uv,2));geo.setIndex(data.indices);geo.computeVertexNormals();const cape=add(d.torso,geo,d.reaperCapeMaterial,0,.48,.145);cape.frustumCulled=false;d.artPivots.push({node:cape,kind:'reaperCloth',side:q});}
+                    for(const panel of this.reaperMantlePanels()){const q=panel.side,data=this.reaperCapeData(q,0,0,null,panel.kind),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));const uv=data.uv.slice();for(let i=0;i<uv.length;i+=2){const p=this.armourUV(uv[i],uv[i+1],'fabric',q,'reaper');uv[i]=p[0];uv[i+1]=p[1];}geo.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));geo.setIndex(data.indices);geo.computeVertexNormals();const cloth=add(d.torso,geo,d.reaperCapeMaterial);cloth.userData.armourRole='fabric';cloth.frustumCulled=false;d.artPivots.push({node:cloth,kind:'reaperCloth',side:q,panel:panel.kind});}
                 }else if(t===4){
                     // Artwork: black angular masked knight, flared shoulder armour and flowing split cloak.
                     const helmet=add(d.head,this.sculptArmourGeometry(.48,.43,.44,'helmet',4),black,0,.105,-.025);helmet.userData.armourRole='helmet';
@@ -2836,8 +2858,9 @@
                     else if(p.kind==='cape'){p.node.rotation.x=-.18-.16*d.stride+.09*Math.sin(d.phase*.8+p.side);p.node.rotation.y=p.side*(.08+.12*Math.sin(d.phase*.55));}
                     else if(p.kind==='reaperCloth'){
                         const m=d.reaperMotion||{};
-                        p.cloth=this.reaperClothStep(p.cloth,dt,m.vx||0,m.vz||0,m.turn||0,d.jumpV||0);
-                        const a=p.node.geometry.attributes.position,data=this.reaperCapeData(p.side,d.phase,d.stride,p.cloth);
+                        const k=p.panel==='ribbon'?1.25:p.panel==='tabard'?.32:p.panel==='hip'?.70:.90;
+                        p.cloth=this.reaperClothStep(p.cloth,dt,(m.vx||0)*k,(m.vz||0)*k,(m.turn||0)*k,d.jumpV||0);
+                        const a=p.node.geometry.attributes.position,data=this.reaperCapeData(p.side,d.phase,d.stride,p.cloth,p.panel);
                         a.array.set(data.positions);a.needsUpdate=true;p.node.geometry.computeVertexNormals();
                     }
                     else if(p.kind==='halo')p.node.rotation.z+=dt*.35;
