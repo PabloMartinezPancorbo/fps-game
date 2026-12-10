@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.0</span>
+                <span id="buildVersion">v4.1</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -598,7 +598,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v4.0 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v4.1 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -847,6 +847,8 @@
                 // Prevent context menu on right click
                 this.canvas.addEventListener('contextmenu', (e) => e.preventDefault());
                 
+                // Preload voice archives before the Start button is pressed.
+                this.prepareAuraAudio();
                 // Start render loop
                 this.animate();
                 
@@ -3009,7 +3011,7 @@
                         const origin=blade.getWorldPosition(new THREE.Vector3()),dir=this.camera.position.clone().sub(origin);dir.x+=side*.55;
                         if(this.launchBossBlade(enemy,origin,dir,true,side))d.reaperBlades++;
                     }
-                    if(d.reaperBlades){d.gunGroup.visible=false;d.secondBlade.visible=false;d.saberWindup=0;d.saberSwing=0;d.saberGuard=0;d.reaperThrow=REAPER.throwInterval;}
+                    if(d.reaperBlades){if(this.renderer)this.assistantSay('reaper_throw');d.gunGroup.visible=false;d.secondBlade.visible=false;d.saberWindup=0;d.saberSwing=0;d.saberGuard=0;d.reaperThrow=REAPER.throwInterval;}
                 }
                 if(d.reaperGrab){
                     const g=d.reaperGrab,e=g.enemy;g.time-=dt;
@@ -3093,7 +3095,7 @@
                 const boss=this.livingBoss();if(!boss||boss.userData.spec.tier!==4)return;
                 const d=boss.userData;d.encounterAge=(d.encounterAge||0)+dt;
                 if(!d.cloneSummoned&&d.encounterAge>=SIGNATURE.cloneAt&&this.hero.ultimateFreeze<=0){
-                    d.cloneSummoned=true;
+                    d.cloneSummoned=true;if(this.renderer)this.assistantSay('reaper_clone',true);
                     const clone=this.spawnEnemy('boss','saber'),c=clone.userData;
                     c.shadowClone=true;c.cloneLife=SIGNATURE.cloneLife+dt;c.reinforcement=true;c.spec={...c.spec,boss:false,name:'Shadow Reaper',reward:0};
                     c.health=c.maxHealth=Math.round(d.maxHealth*.28);c.damage=Math.max(1,Math.round(d.damage*.55));c.speed=d.speed*.85;
@@ -3654,7 +3656,7 @@
                 this.bullets = [];
                 
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
-                const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?7:0;
+                const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?23:0;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
                 if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);this.assistantSay('intro',true);}else this.spawnModeWave();
                 
@@ -3662,19 +3664,123 @@
                 debug('Game started! Use left joystick to move!');
             }
             
-            resetAssistant(){if(this.assistantAudio){this.assistantAudio.pause();this.assistantAudio=null;}if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();this.assistantState={last:-Infinity,seen:{},elapsed:0};document.getElementById('assistantCaption')?.remove();}
+            auraLine(key){
+                const lines={
+                    intro:['intro','Commander, can you hear me? I’m AURA, your tactical support intelligence. The city’s autonomous defence network has been compromised. Every combat unit is now operating under hostile control. I need you to survive, investigate the source, and shut it down. I’ll be with you every step of the way. Good luck, Commander.',22.4],
+                    invasion:['first_contact','I’m detecting hostile signatures approaching your position. Stay alert. They’re coming.',5.6],
+                    wave:[null,'New hostile signals. Watch your surroundings.',3],
+                    boss_10:['titan_intro','That’s a military-grade siege walker. Its plasma weapons can disrupt your mobility and vision. Keep moving, use cover, and don’t underestimate its firepower.',11.2],
+                    boss_20:['serpent_intro','What on earth is that? A colossal serpentine machine. Its armour is almost impenetrable. Aim for the head, avoid its jaws, and watch out for venom.',14.5],
+                    boss_30:['shield_boss','That unit is protected by an adaptive energy shield. Fascinating. Its attack cycle creates a vulnerability. Strike when the shield drops.',9.7],
+                    boss_40:['spider_intro','Wait… that signature is enormous. I’m detecting an experimental arachnid-class siege machine. It can traverse vertical surfaces and immobilise targets with electrified webs. Keep moving, Commander. Whatever you do… don’t let it land on you.',16.7],
+                    boss_50:['reaper_intro','Commander… something is approaching. I’m detecting a highly advanced combat intelligence. Dual energy blades. Projectile deflection. And abilities I can’t fully explain. This one is different. Be careful.',14.8],
+                    boss_60:['omega_intro','Extraordinary. Four independently controlled weapons. A central reactor of unprecedented power. This machine was never designed to protect humanity. It was designed to surpass it.',14.9],
+                    boss_61:['final_boss','Commander… I’ve found it. The source of the destruction. Its energy output is beyond anything we’ve encountered. The entire city is collapsing around us. Target its central core when the shield drops. This is our last chance. Everything depends on you.',18.6],
+                    spider_leap:['spider_leap','Above you! Move, now!',4.8],
+                    web_hit:['spider_web','The web is disrupting your movement systems! Break contact before it reaches you.',5],
+                    low_health:['low_health','Commander, your vital signs are critical! Find cover. I need you alive.',5.6],
+                    surrounded:['surrounded','Multiple hostiles converging on your position. Don’t let them surround you!',4.3],
+                    reaper_clone:['reaper_clone','Two identical energy signatures? That’s impossible. Commander, it’s duplicated itself!',9.8],
+                    reaper_throw:['reaper_throw','Incoming blades! Dodge!',3.6],
+                    berserk:['berserk','Energy surge detected! Your combat capabilities are significantly enhanced. Make it count!',6.3],
+                    boss_down:['boss_defeated','Its energy signature is fading. Excellent work, Commander. We’ve bought ourselves a little more time.',7.9],
+                    victory:['victory','The hostile network is shutting down. Energy readings are stabilising across the city. You did it, Commander. Against every possible prediction… you did it. It has been an honour fighting alongside you.',16],
+                    defeat:['defeat','Commander? Commander, respond! I’m losing your signal… I’m sorry.',7.4]
+                };return lines[key]||null;
+            }
+            auraArchiveEntries(buffer){
+                // Read the exact uploaded ZIPs, whose local headers have known sizes and
+                // no encryption or data descriptors. Skip all non-voice paths.
+                const view=new DataView(buffer),bytes=new Uint8Array(buffer),entries=[];
+                let p=0;
+                while(p+30<=view.byteLength&&view.getUint32(p,true)===0x04034b50){
+                    const flags=view.getUint16(p+6,true),method=view.getUint16(p+8,true),compressed=view.getUint32(p+18,true),size=view.getUint32(p+22,true),nl=view.getUint16(p+26,true),extra=view.getUint16(p+28,true);
+                    const start=p+30+nl+extra,end=start+compressed;
+                    if((flags&9)||end>view.byteLength||size>4*1024*1024)throw Error('Unsupported AURA archive entry');
+                    const path=new TextDecoder().decode(bytes.subarray(p+30,p+30+nl)),match=/^audio\/aura\/([a-z0-9_]+)\.mp3$/.exec(path);
+                    if(match&&!match[1].startsWith('unclassified_')&&(method===0||method===8))entries.push({key:match[1],method,size,bytes:bytes.subarray(start,end)});
+                    p=end;
+                }
+                return entries;
+            }
+            prepareAuraAudio(){
+                if(this.auraLoading)return this.auraLoading;
+                this.auraClips=new Map();
+                if(typeof Audio==='undefined'||typeof fetch==='undefined')return Promise.resolve();
+                this.assistantAudio=new Audio();this.assistantAudio.preload='auto';this.assistantAudio.volume=.88;
+                this.auraLoading=Promise.allSettled(['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip'].map(async name=>{
+                    const response=await fetch(name);if(!response.ok)throw Error('Voice pack '+name+' unavailable');
+                    const entries=this.auraArchiveEntries(await response.arrayBuffer());
+                    for(const entry of entries){
+                        try{
+                            let bytes=entry.bytes;
+                            if(entry.method===8){
+                                if(typeof DecompressionStream==='undefined')throw Error('Deflate unavailable');
+                                const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+                                bytes=new Uint8Array(await new Response(stream).arrayBuffer());
+                            }
+                            if(bytes.length!==entry.size)throw Error('Audio size mismatch');
+                            if(!this.auraClips.has(entry.key))this.auraClips.set(entry.key,URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'})));
+                        }catch(error){console.warn('AURA clip fallback',entry.key,error);}
+                    }
+                }));
+                return this.auraLoading;
+            }
+            resetAssistant(){
+                if(this.assistantAudio){this.assistantAudio.pause();this.assistantAudio.onended=null;this.assistantAudio.onerror=null;}
+                if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
+                this.assistantState={last:-Infinity,seen:{},elapsed:0,captionUntil:0,busyUntil:0,serial:0,pending:null,criticalLast:-Infinity};
+                document.getElementById('assistantCaption')?.remove();
+            }
+            auraCanSpeak(a,key,priority=false){
+                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),once=['intro','invasion','victory','defeat'].includes(key);
+                if(once&&a.seen[key]!==undefined)return false;
+                if(critical)return a.elapsed-(a.seen[key]??-Infinity)>30&&a.elapsed-a.criticalLast>8;
+                if(priority)return true;
+                return a.elapsed-a.last>=55&&a.elapsed-(a.seen[key]??-Infinity)>=100;
+            }
             assistantSay(key,priority=false){
                 if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
-                const a=this.assistantState,lines={intro:'Welcome to Solaris. I am your tactical assistant, Nova. Something is wrong with the city network. Stay alert.',invasion:'Hostile machines detected. Move to cover. I will guide you through the invasion.',wave:'New hostile signals. Watch your surroundings.',boss_10:'Titan Mecha. Watch for heavy plasma and concussion.',boss_20:'Serpent Colossus. Aim for the head. Avoid its venom and charging bite.',boss_30:'Aegis Warden. Wait for the shield to drop. Strike while it rolls.',boss_40:'Arachnid Overlord. It climbs walls and fires electrified webs. Move when it marks a landing zone.',boss_50:'Sith Reaper. Your shots can be reflected. Keep moving and guard against both blades.',boss_60:'Omega Godframe. Four weapons. Avoid the hook and orbital strikes.',boss_61:'Crimson Annihilator. Target the exposed reactor core. This is our last chance.',spider_leap:'Incoming leap. Move out of the landing zone!',web_hit:'Electrified web. Your movement is impaired. Find cover.',low_health:'Your health is critical. Break contact and use cover.',boss_down:'Target eliminated. The remaining hostiles are retreating.'};
-                const line=lines[key];if(!line||(!priority&&(a.elapsed-a.last<18||a.elapsed-(a.seen[key]??-Infinity)<65)))return;
-                if(this.assistantAudio&&!this.assistantAudio.paused){if(!priority)return;this.assistantAudio.pause();}if(typeof speechSynthesis!=='undefined'&&speechSynthesis.speaking){if(!priority)return;speechSynthesis.cancel();}
-                a.last=a.elapsed;a.seen[key]=a.elapsed;let el=document.getElementById('assistantCaption');
-                if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20d9;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
-                el.textContent='NOVA · '+line;el.hidden=false;a.captionUntil=a.elapsed+Math.min(9,Math.max(4,line.length/15));
-                const audio=new Audio('audio/assistant/'+key+'.mp3');this.assistantAudio=audio;
-                audio.play().catch(()=>{if(this.assistantAudio!==audio||!this.gameState.isPlaying)return;if(typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}});
+                const a=this.assistantState,data=this.auraLine(key);if(!data||!this.auraCanSpeak(a,key,priority))return;
+                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),end=['victory','defeat'].includes(key);
+                if(a.elapsed<a.busyUntil&&!end&&!critical){
+                    if(priority)a.pending={key,priority,expires:a.elapsed+25};
+                    return;
+                }
+                if(critical)a.criticalLast=a.elapsed;
+                const [file,line,duration]=data,serial=++a.serial;
+                a.last=a.elapsed;a.seen[key]=a.elapsed;a.busyUntil=a.elapsed+duration+.5;
+                if(this.assistantAudio)this.assistantAudio.pause();
+                if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
+                let el=document.getElementById('assistantCaption');
+                if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20e8;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
+                el.textContent='AURA · '+line;el.hidden=false;a.captionUntil=a.elapsed+duration+1;
+                const valid=()=>this.assistantState===a&&a.serial===serial;
+                let fellBack=false;
+                const fallback=()=>{if(!valid()||fellBack)return;fellBack=true;if(this.assistantAudio)this.assistantAudio.pause();
+                    if(typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}
+                };
+                const play=()=>{
+                    if(!valid())return;const url=this.auraClips?.get(file);
+                    if(!url||!this.assistantAudio){fallback();return;}
+                    const audio=this.assistantAudio;audio.onended=()=>{if(valid())a.busyUntil=a.elapsed;};audio.onerror=fallback;audio.src=url;
+                    audio.play().catch(fallback);
+                };
+                if(this.auraClips?.has(file)||!file)play();
+                else if(this.auraLoading)Promise.race([this.auraLoading,new Promise(resolve=>setTimeout(resolve,1200))]).then(play);
+                else play();
+                if(end)setTimeout(()=>{if(valid())el.hidden=true;},(duration+1)*1000);
             }
-            updateAssistant(dt){const a=this.assistantState;if(!a)return;a.elapsed+=dt;if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}if(this.gameState.health<=25)this.assistantSay('low_health');}
+            updateAssistant(dt){
+                const a=this.assistantState;if(!a)return;a.elapsed+=dt;
+                if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}
+                if(a.pending&&a.elapsed>=a.busyUntil){const p=a.pending;a.pending=null;if(a.elapsed<=p.expires)this.assistantSay(p.key,p.priority);}
+                if(this.gameState.health<=25)this.assistantSay('low_health');
+                if(a.elapsed-a.last>=55&&this.camera&&this.enemies){
+                    const sectors=new Set();for(const e of this.enemies){if(e.userData.health<=0||e.userData.panicked)continue;const dx=e.position.x-this.camera.position.x,dz=e.position.z-this.camera.position.z;if(Math.hypot(dx,dz)<16)sectors.add(Math.floor((Math.atan2(dz,dx)+Math.PI)/(Math.PI/2))%4);}
+                    if(sectors.size>=3)this.assistantSay('surrounded');
+                }
+            }
             showOpeningMessage(message,seconds){
                 document.getElementById('openingTitle')?.remove();
                 const el=document.createElement('div');el.id='openingTitle';el.textContent=message;el.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:100;color:#e8fff6;background:rgba(8,24,36,.68);padding:12px 18px;border:1px solid #9bdcc7;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;pointer-events:none;font-size:clamp(15px,4vw,27px);width:max-content;max-width:85%;';document.getElementById('gameContainer').appendChild(el);setTimeout(()=>el.remove(),seconds*1000);
@@ -3727,6 +3833,7 @@
                 document.getElementById('finalScore').textContent = 'Final Score: ' + this.gameState.score+' · '+this.modeWaveLabel();
                 document.getElementById('finalRecord').textContent=this.gameMode==='bossMob'&&this.bossTest!=='all'?'Practice · score not recorded':(this.gameState.score>this.runStartBest?'New personal best! · ':'Personal best: ')+this.activeScores()[this.difficultyKey]+' ('+this.difficulty.name+')';
                 document.getElementById('gameOverScreen').style.display = 'flex';
+                if(!victory||this.gameState.wave>=CAMPAIGN_WAVES)this.assistantSay(victory?'victory':'defeat',true);
             }
             
             aimRay() {
@@ -4227,7 +4334,7 @@
             chargeRage(actual){
                 if(!this.hero||actual<=0)return;
                 const h=this.hero;h.rage=(h.rage||0)+actual;
-                if(h.rage>=RAGE.threshold){const n=Math.floor(h.rage/RAGE.threshold);h.rage%=RAGE.threshold;h.berserk=RAGE.duration;h.berserkCount=(h.berserkCount||0)+n;h.feedback=h.berserkCount>=3?'BERSERK · ULT READY!':'BERSERK!';h.feedbackTime=1.3;}
+                if(h.rage>=RAGE.threshold){const n=Math.floor(h.rage/RAGE.threshold);h.rage%=RAGE.threshold;h.berserk=RAGE.duration;h.berserkCount=(h.berserkCount||0)+n;h.feedback=h.berserkCount>=3?'BERSERK · ULT READY!':'BERSERK!';h.feedbackTime=1.3;if(this.renderer)this.assistantSay('berserk');}
             }
             activateUltimate(){
                 const h=this.hero;
@@ -5143,7 +5250,7 @@
                 if (this.gameState.isPlaying) {
                     const dt=Math.min(delta,.1);
                     if(!this.cinematic){const defeated=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);if(defeated)this.startBossCinematic(defeated);}
-                    if(this.cinematic){this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
+                    if(this.cinematic){this.updateAssistant(dt);this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
                     else if(this.hero.challenge){this.updateWeakPointChallenge(dt);}
                     else{
                     this.updateAssistant(dt);this.updateHero(dt);
