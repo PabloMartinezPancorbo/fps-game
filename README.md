@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.8
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.9
 
 ## Game modes
 
@@ -333,3 +333,8 @@ Reaper measures actual frame-to-frame horizontal displacement, filters velocity 
 ## v3.8 — Scorched battlefield and cinematic lighting
 
 Player and enemy shots leave persistent blackened terrain decals, with larger marks for plasma and grenades. Held single, dual and staff sabers, enemy sabers and thrown blades sample actual blade paths against cover and floor; consecutive same-face contacts form directional cuts. Marks are instanced in batches of 512 and never age out during a run. Static-world marks survive wave/chapter transitions; marks belonging to temporary chapter structures are hidden when those structures are absent, then shown again if that theme returns. A new run clears all marks. No persistent browser storage or geometry destruction. Floor height uses the existing road layout approximation and cover marks use AABB faces, not arbitrary mesh-level collision. A shared procedural sprite texture provides muzzle, flight and impact smoke with bounded transient budgets (144 live sprites; up to 12 ordinary emissions between updates). Grenades add layered fire, expanding shockwave, lingering smoke, scorched surfaces and transient dynamic lighting; three pooled flash lights also illuminate plasma and saber contacts. All seven chapters have separate key/fill/rim colors, shadow direction, fog and exposure; the crimson stage retains readable contrast. Existing gameplay damage, AI and collision rules unchanged. 2196 logic/mock assertions pass, including simulated persistent batches and reset. Actual WebGL appearance, device performance and Pages deployment remain unverified.
+
+
+## v3.9 — The Fall of Solaris
+
+Campaign opens with seven simulated seconds of peaceful solarpunk exploration before the first enemy spawn. Boss practice still starts immediately. The 1024×512 spherical sky uses a cached five-octave procedural cloud field, interpolated wave-dependent sky colours, and an enlarged moon that becomes visible later. A 52-tower decorative skyline adds stepped crowns, glass cores, spires, fins and illuminated sign panels; instanced gardens, tree canopies and solar panels fade from the environment as the campaign deteriorates. Permanent world materials progressively darken and neon intensifies, with crimson highlights on wave 51. World texture resolution doubles to 512×512 and compatible secondary UV coordinates support baked ambient occlusion on floors, walls, façades and themed cover. Dynamic directional shadow bounds are focused around the player. Existing collision/navigation geometry, boss mechanics, persistent scorch marks, weapons and difficulty remain unchanged. The seven-second opening and per-wave visual evolution are deliberate design choices; vegetation is decorative, the sky is procedural rather than a photographic skybox, and changes are applied at wave boundaries. 2,319 logic/mock assertions pass. Actual WebGL rendering, mobile frame rate and live Pages deployment remain unverified.
