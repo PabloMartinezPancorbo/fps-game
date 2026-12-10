@@ -369,3 +369,10 @@ assert(script.includes("new THREE.GLTFLoader().load('reaper-base.glb'"));
 assert(script.includes('body.bind(new THREE.Skeleton(bones,'));
 assert(script.includes('o.material===d.reaperCapeMaterial||'));
 console.log('Imported humanoid palette, loader fallback and integration wiring passed.');
+
+const reaperMat=ag.makeReaperBodyMaterial({});assert.equal(reaperMat.skinning,true);assert.equal(reaperMat.vertexColors,true);assert(reaperMat.envMapIntensity<.5);
+assert(front.every(v=>v<.035));
+const idle=ag.reaperGait(0,0),stepA=ag.reaperGait(Math.PI/2,1),stepB=ag.reaperGait(3*Math.PI/2,1),jump=ag.reaperGait(0,1,true);
+assert(idle.knees.every(v=>v>0));assert(stepA.hips[0]>stepA.hips[1]);assert(stepB.hips[0]<stepB.hips[1]);assert(stepA.knees[1]>stepA.knees[0]);assert(stepB.knees[0]>stepB.knees[1]);assert(jump.knees.every(v=>v>.5));
+assert(script.includes('material=this.makeReaperBodyMaterial(d)'));
+console.log('Reaper r128 skinning, black palette and alternating gait checks passed.');
