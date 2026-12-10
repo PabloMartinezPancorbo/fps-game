@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.5</span>
+                <span id="buildVersion">v5.6</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.5 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.6 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -1720,7 +1720,7 @@
             navCenter(i){return {x:(i%CITY.grid+.5)*CITY.cell-CITY.half,z:(Math.floor(i/CITY.grid)+.5)*CITY.cell-CITY.half};}
             buildNavigation(){
                 const n=CITY.grid;
-                this.navigation=[{r:.8,h:2.6},{r:1.65,h:6.2}].map(profile=>{
+                this.navigation=[{r:.8,h:2.6},{r:1.65,h:6.2},{r:3.52,h:17.85}].map(profile=>{
                     const blocked=new Uint8Array(n*n);
                     for(let i=0;i<blocked.length;i++){
                         const p=this.navCenter(i),r=profile.r;
@@ -1752,7 +1752,7 @@
             }
             navigationDirection(enemy,direct,distance){
                 if(!this.navigation||distance<2||enemy.position.y>.4)return direct;
-                const d=enemy.userData,p=enemy.position,nav=this.navigation[d.radius>.8?1:0];
+                const d=enemy.userData,p=enemy.position,nav=this.navigation[d.radius>1.65?2:d.radius>.8?1:0]||this.navigation[1];
                 const origin=p.clone();origin.y+=Math.max(.4,d.spec.height*.65);
                 if(!this.firstSolidHit(origin,direct,distance,d.radius))return direct;
                 const i=this.navIndex(p.x,p.z),n=CITY.grid,x=i%n,z=Math.floor(i/n);
@@ -1772,7 +1772,7 @@
                 const p=this.camera.position;
                 // Local reinforcements avoid forcing the player to cross the entire city for the last enemy.
                 for(let i=0;i<100;i++){
-                    const a=Math.random()*Math.PI*2,dist=(boss?24:18)+Math.random()*20;
+                    const a=Math.random()*Math.PI*2,dist=(enemy.userData.spec.tier===5?42:boss?24:18)+Math.random()*20;
                     const x=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.x+Math.cos(a)*dist)),z=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.z+Math.sin(a)*dist));
                     if(Math.hypot(x-p.x,z-p.z)<18||!this.canEnemyMove(enemy,x,z,0)||!this.spawnHidden(x,z))continue;
                     if(this.enemies.some(e=>e.userData.health>0&&Math.hypot(x-e.position.x,z-e.position.z)<Math.max(3,(e.userData.radius||0)+(enemy.userData.radius||0)+.5)))continue;
@@ -1839,7 +1839,7 @@
                     {width:1.9,height:1.25,speed:2.15,armor:0x344158,accent:0xff304e},
                     {width:3.1,height:2.65,speed:.68,armor:0x526c8e,accent:0x60e5ff},
                     {width:1.65,height:2.35,speed:1.55,armor:0x241c36,accent:0xff314f,jump:true,dash:true},
-                    {width:2.55,height:3.05,speed:1.8,armor:0x34435d,accent:0xffdc70,jump:true,dash:true}
+                    {width:7.65,height:9.15,speed:1.8,armor:0x34435d,accent:0xffdc70,jump:true,dash:true}
                 ];
                 return {name:BOSS_NAMES[tier-1],health:tier===4?30:tier===5?35:12+6*tier,damage:(1.1+.12*tier)*(tier>=4?.80:1),cooldown:.58,
                     reward:2500*tier,armored:true,boss:true,tier,...configs[tier-1]};
@@ -2010,9 +2010,9 @@
                 };
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
-                if(spec.spider)this.buildSpider(enemy);else if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);this.refineBossVisuals(enemy);}
+                if(spec.spider)this.buildSpider(enemy);else if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);if(spec.tier===5)this.buildOmegaAnatomy(enemy);this.refineBossVisuals(enemy);}
                 this.polishEnemySurfaces(enemy);
-                this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy);if(enemy.userData.reaperAnatomy)this.requestReaperModel(enemy); this.updateEnemyCount();
+                this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy);if(enemy.userData.reaperAnatomy||enemy.userData.omegaAnatomy)this.requestReaperModel(enemy); this.updateEnemyCount();
                 return enemy;
             }
 
@@ -2400,6 +2400,73 @@
                 d.reaperAnatomy=true;for(const m of [black,trim,joint])m.envMapIntensity=.36;d.reaperCapeMaterial=metal(0x222635,.88);d.reaperCapeMaterial.metalness=0;d.reaperCapeMaterial.envMapIntensity=.22;d.reaperCapeMaterial.side=THREE.DoubleSide;
                 const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of retired)if(!used.has(m)&&m!==d.armor&&m!==d.glow)m.dispose();
             }
+            buildOmegaAnatomy(enemy){
+                const d=enemy.userData,p=this.reaperProportions(),retired=new Set();
+                const lower=[d.hookArm.parent,d.machineArm.parent];
+                // Remove generic robot armour; retain all four weapon groups, muzzles and hook line.
+                for(const node of [d.torso,d.head,...d.legs,...d.knees,...d.arms,...lower])for(const o of [...node.children])if(o.isMesh){node.remove(o);o.geometry.dispose();retired.add(o.material);}
+                const metal=(color,roughness=.47,metalness=.68)=>{const m=new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.65});m.userData={noHDArmour:true};return m;};
+                const gold=metal(0xb88a3d),pale=metal(0xe8c477,.39),blue=metal(0x526d91,.44),dark=metal(0x182636,.62,.48),face=metal(0x7896b5,.46);
+                const light=new THREE.MeshBasicMaterial({color:0xffd275,toneMapped:false}),white=new THREE.MeshBasicMaterial({color:0xfff4ce,toneMapped:false}),eye=new THREE.MeshBasicMaterial({color:0xb6efff,toneMapped:false});
+                const mesh=(parent,g,m,x,y,z,keep=false)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;o.userData.omegaPlate=keep;parent.add(o);return o;};
+                const shell=(parent,x,y,z,w,h,l,role,m=gold,keep=false)=>mesh(parent,this.sculptArmourGeometry(w,h,l,role,4),m,x,y,z,keep);
+                const joint=(parent,x,y,z,r)=>mesh(parent,new THREE.SphereGeometry(r,20,16),dark,x,y,z);
+                const pivot=(parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;};
+                const ring=(parent,x,y,z,r,w,m,rx=0)=>{const o=mesh(parent,new THREE.TorusGeometry(r,w,10,48),m,x,y,z,true);o.rotation.x=rx;o.raycast=()=>{};return o;};
+                d.torso.position.y=p.hip;d.torsoBaseY=p.hip;
+                shell(d.torso,0,.30,0,.63,.47,.33,'chest',blue,true);
+                shell(d.torso,0,.105,0,.37,.20,.25,'waist',dark);
+                shell(d.torso,0,-.06,0,.42,.21,.27,'pelvis',gold,true);
+                // Tapered golden chest bands meet a central luminous sun reactor.
+                for(const q of [-1,1]){
+                    const plate=shell(d.torso,q*.135,.34,-.108,.27,.23,.15,'chest',gold,true);plate.rotation.z=q*.27;
+                    const crest=shell(d.torso,q*.13,.17,-.10,.20,.17,.10,'detail',pale,true);crest.rotation.z=-q*.27;
+                }
+                ring(d.torso,0,.32,-.201,.094,.018,pale);ring(d.torso,0,.32,-.220,.073,.009,light);
+                const reactor=mesh(d.torso,new THREE.SphereGeometry(.060,24,16),white,0,.32,-.225,true);reactor.scale.set(1,1,.45);
+                joint(d.torso,0,.55,0,.067);
+                d.head.position.set(0,p.headCenter-p.hip,0);
+                shell(d.head,0,0,0,.247,.25,.22,'helmet',blue,true);
+                // Sculpted metallic face with brow, nose and jaw, not a visor box.
+                shell(d.head,0,-.021,-.075,.177,.192,.107,'helmet',face,true);
+                shell(d.head,0,.009,-.13,.033,.085,.050,'detail',face,true);
+                shell(d.head,0,-.082,-.098,.105,.063,.065,'detail',face,true);
+                for(const q of [-1,1]){
+                    const e=mesh(d.head,new THREE.BoxGeometry(.051,.012,.009),eye,q*.049,.027,-.134,true);e.rotation.z=-q*.10;
+                    const cheek=shell(d.head,q*.089,-.024,-.039,.058,.15,.105,'detail',gold,true);cheek.rotation.z=-q*.16;
+                    const crown=mesh(d.head,new THREE.ConeGeometry(.035,.35,16),gold,q*.105,.205,.035,true);crown.rotation.z=-q*.18;
+                }
+                mesh(d.head,new THREE.ConeGeometry(.045,.43,20),pale,0,.24,.035,true);
+                d.omegaHalos=[ring(d.head,0,.24,.065,.29,.009,light,Math.PI/2),ring(d.head,0,.36,.065,.38,.006,light,Math.PI/2-.15),ring(d.head,0,.46,.065,.46,.004,light,Math.PI/2+.12)];
+                d.reaperElbows=[];d.omegaLowerArms=[];
+                for(let i=0;i<2;i++){
+                    const q=i===0?-1:1,hip=d.legs[i],knee=d.knees[i],arm=d.arms[i];
+                    hip.position.set(q*.125,p.hip,0);knee.position.set(0,p.knee-p.hip,0);
+                    joint(hip,0,-.035,0,.087);shell(hip,0,-.24,0,.207,.42,.24,'thigh',blue);
+                    const thigh=shell(hip,0,-.21,-.06,.195,.34,.17,'thigh',gold,true);
+                    joint(knee,0,0,0,.078);shell(knee,0,-.17,0,.175,.34,.20,'shin',gold,true);
+                    shell(knee,0,-.025,-.068,.154,.126,.10,'detail',pale,true);
+                    shell(knee,0,-.405,-.055,.181,.108,.29,'boot',blue,true);
+                    arm.position.set(q*.33,.48,0);joint(arm,0,0,0,.080);
+                    mesh(arm,this.reaperPauldronGeometry(q,0),gold,0,0,0,true);
+                    shell(arm,0,-.13,0,.16,.26,.18,'upperArm',blue,true);
+                    const elbow=pivot(arm,0,-p.upperArm,0);joint(elbow,0,0,0,.061);
+                    shell(elbow,0,-.12,0,.165,.24,.18,'forearm',gold,true);
+                    const wrist=pivot(elbow,0,-p.forearm,0);joint(wrist,0,0,0,.047);shell(wrist,0,-.045,0,.105,.10,.12,'detail',dark,true);
+                    const weapon=i===0?d.secondBlade:d.gunGroup;
+                    wrist.add(weapon);weapon.position.set(0,-.055,-.025);
+                    // The secondary arms are additional anatomical limbs, not floating guns.
+                    const aux=lower[i];aux.position.set(q*.29,.27,.09);joint(aux,0,0,0,.074);
+                    shell(aux,q*.035,-.11,0,.145,.24,.16,'upperArm',blue,true);
+                    const ae=pivot(aux,q*.045,-.235,0);joint(ae,0,0,0,.058);
+                    shell(ae,0,-.105,0,.155,.22,.17,'forearm',gold,true);
+                    const aw=pivot(ae,0,-.225,0);joint(aw,0,0,0,.046);shell(aw,0,-.038,0,.095,.09,.105,'detail',dark,true);
+                    const device=i===0?d.hookArm:d.machineArm;aw.add(device);device.position.set(0,-.045,-.028);
+                    d.reaperElbows.push(elbow);d.omegaLowerArms.push({arm:aux,elbow:ae,side:q});
+                }
+                d.omegaAnatomy=true;
+                const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of retired)if(!used.has(m)&&m!==d.armor&&m!==d.glow)m.dispose();
+            }
             requestReaperModel(enemy){
                 // One download per game. The procedural Reaper remains fully playable on failure.
                 if(this.reaperModelTemplate){this.installReaperModel(enemy);return;}
@@ -2413,7 +2480,7 @@
                         const names=new Set(mesh.skeleton.bones.map(b=>b.name));
                         for(const name of ['pelvis','spine_03','Head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r'])if(!names.has(name))throw Error('Missing joint '+name);
                         this.reaperModelTemplate={scene:gltf.scene,mesh};
-                        for(const e of this.enemies)if(e.userData.reaperAnatomy&&e.userData.health>0)this.installReaperModel(e);
+                        for(const e of this.enemies)if((e.userData.reaperAnatomy||e.userData.omegaAnatomy)&&e.userData.health>0)this.installReaperModel(e);
                     }catch(error){this.reaperModelFailed=true;console.warn('Reaper GLB validation failed',error);}
                 },undefined,error=>{this.reaperModelLoading=false;this.reaperModelFailed=true;console.warn('Reaper GLB unavailable; using procedural body',error);});
             }
@@ -2500,7 +2567,7 @@
                 return !head&&arm<.50;
             }
             installReaperModel(enemy){
-                const d=enemy.userData,t=this.reaperModelTemplate;if(!t||d.reaperImported||!d.reaperAnatomy)return false;
+                const d=enemy.userData,t=this.reaperModelTemplate;if(!t||d.reaperImported||!(d.reaperAnatomy||d.omegaAnatomy))return false;
                 let root,body,material,geometry;
                 try{
                     // Object3D.clone alone shares Skeleton references. Rebuild bone bindings for
@@ -2518,7 +2585,7 @@
                     for(let i=0;i<pos.count;i++){
                         const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=norm.getX(i),ny=norm.getY(i),nz=norm.getZ(i);
                         const a=this.reaperArmourSurface(x,y,z,nx,ny,nz);
-                        colors.set(a.colour,i*3);
+                        colors.set(d.omegaAnatomy?a.colour.map((v,k)=>v*(k===0?1.5:k===1?2.1:3.0)):a.colour,i*3);
                         if(y<.022)soleIndices.push(i);
                         // No inflation on the sole, so stance measurement stays accurate.
                         const relief=y<.025?0:a.relief;pos.setXYZ(i,x+nx*relief,y+ny*relief,z+nz*relief);
@@ -2540,7 +2607,7 @@
                     d.rig.updateWorldMatrix(true,true);
                     const feet=['l','r'].map(q=>{const f=d.rig.worldToLocal(map.get('foot_'+q).getWorldPosition(new THREE.Vector3())),b=d.rig.worldToLocal(map.get('ball_'+q).getWorldPosition(new THREE.Vector3()));return b.sub(f).normalize();});
                     d.reaperImported={root,body,map,rest,material,hidden:[],soleIndices:soleIndices.filter((_,i)=>i%2===0),feet};
-                    this.animateDuelBlade(d,d.gunGroup,1);this.animateDuelBlade(d,d.secondBlade,-1);this.syncReaperModel(d);
+                    if(!d.omegaAnatomy)this.animateDuelBlade(d,d.gunGroup,1);this.animateDuelBlade(d,d.secondBlade,-1);this.syncReaperModel(d);
                     // Remove the old visible shells only after a successful rig assembly.
                     // Preserve the entire procedural arm hierarchy, including shoulders,
                     // elbows and hands. Only the redundant torso and leg shells are hidden.
@@ -2548,8 +2615,8 @@
                         if(!node)continue;
                         for(const o of node.children)if(o.isMesh){
                             const role=o.userData.armourRole;
-                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||o.userData.reaperLimb;
-                            if(keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
+                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||o.userData.reaperLimb||o.userData.omegaPlate;
+                            if(!d.omegaAnatomy&&keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
                         }
                     }
@@ -2615,10 +2682,10 @@
                     const q=i===0?'l':'r',blade=i===0?d.secondBlade:d.gunGroup,wrist=blade.parent;
                     // The visible hand and blade share the same articulated wrist. No
                     // retargeting to an invisible imported hand, which could separate the grip.
-                    blade.position.set(0,-.052,-.025);
+                    blade.position.set(0,d.omegaAnatomy?-.055:-.052,-.025);
                     blade.updateWorldMatrix(true,true);
                 }
-                data.material.emissive.setHex(d.shadowClone?0x28104d:0x40060b);
+                data.material.emissive.setHex(d.omegaAnatomy?0x59380b:d.shadowClone?0x28104d:0x40060b);
                 data.material.emissiveIntensity=d.shadowClone?.22:Math.min(.30,d.hit||0);
                 data.root.updateWorldMatrix(true,true);data.body.skeleton.update();
             }
@@ -2703,7 +2770,7 @@
                 const recolor=(p,from,to)=>p.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===from)o.material.color.setHex(to);});
                 const title=['','TITAN HEAVY WALKER','SERPENT / CRIMSON DRAGON','AEGIS / ENERGY KNIGHT','REAPER / DARK DUELIST','OMEGA / GOLDEN GODFRAME','ANNIHILATOR / SIEGE CITADEL'][t];
                 d.artDesign=title;d.artPivots=[];
-                if(t===1||t===3||t===4&&!d.reaperAnatomy||t===5){
+                if(t===1||t===3||t===4&&!d.reaperAnatomy||t===5&&!d.omegaAnatomy){
                     // Keep only the major armour masses; avoid many small stacked plates.
                     const main=t===4?black:t===5?gunmetal:t===3?steel:gunmetal;
                     const detail=t===5?gold:t===4?gunmetal:silver,light=t===4?red:t===5?amber:t===3?blue:amber;
@@ -2796,6 +2863,8 @@
                         ring(blade,0,0,-.26,.104,.021,red);
                         // The shared energy blade already supplies the white core and corona.
                     }
+                }else if(t===5&&d.omegaAnatomy){
+                    for(const halo of d.omegaHalos)d.artPivots.push({node:halo,kind:'halo'});
                 }else if(t===5){
                     // Artwork: blue metallic face, towering gold crown, concentric celestial rings and incandescent chest.
                     const faceMat=M(0x718caa,0,.68,.34);faceMat.userData={noHDArmour:true};
@@ -2881,7 +2950,7 @@
 
             animateEnemy(enemy,delta,moving) {
                 const d=enemy.userData;
-                if(d.reaperAnatomy)this.updateReaperMotion(enemy,delta,moving);
+                if(d.reaperAnatomy||d.omegaAnatomy)this.updateReaperMotion(enemy,delta,moving);
                 else{d.phase+=delta*(moving?Math.max(3,d.speed*4):2);d.stride+=(Number(moving)-d.stride)*Math.min(1,delta*12);}
                 const swing=Math.sin(d.phase)*.52*d.stride;
                 d.legs[0].rotation.x=swing; d.legs[1].rotation.x=-swing;
@@ -2899,13 +2968,17 @@
                 if(enemy.position.y>.08){d.legs[0].rotation.x=-.35;d.legs[1].rotation.x=.30;d.knees[0].rotation.x=.5;d.knees[1].rotation.x=.6;}
                 d.torso.rotation.x=-d.hit*.19+(d.dashTime>0?-.24:0);
                 if(d.secondBlade)this.animateDuelBlade(d,d.secondBlade,-1);
-                if(d.reaperAnatomy){
+                if(d.reaperAnatomy||d.omegaAnatomy){
                     const gait=this.reaperGait(d.phase,d.stride,Math.abs(d.jumpV||0)>.01,d.dashTime>0,d.reaperMotion?.run||0);
                     // With the rig facing -Z, negative knee X flexes the heel backwards.
                     for(let i=0;i<2;i++){d.legs[i].rotation.x=gait.hips[i];d.knees[i].rotation.x=-gait.knees[i];}
                     d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.torso.rotation.z=gait.sway||0;d.head.rotation.y=-gait.twist*.8;
                 }
-                if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
+                if(d.omegaAnatomy){
+                    d.arms[1].rotation.set(.62,0,.18);d.reaperElbows[1].rotation.set(.35,0,0);d.gunGroup.rotation.set(-1.40+(d.recoil||0)*.12,0,0);d.gunGroup.position.set(0,-.055,-.025);
+                    for(const a of d.omegaLowerArms){a.arm.rotation.set(.50,0,a.side*.42);a.elbow.rotation.set(.48,0,0);}
+                    d.machineArm.rotation.x=-1.42+(d.recoil||0)*.12;d.hookArm.rotation.x=-1.42;
+                }else if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 if(d.armor.userData?.hdArmour){
                     const m=d.armor,u=m.userData;m.color.copy(u.hdTint);
                     if(d.hit>0)m.color.lerp(new THREE.Color(0xff5c50),Math.min(.28,d.hit*.28));
@@ -2929,7 +3002,7 @@
                         default:x=-.4+.45*arc;z=.1*side;forward=.48*arc;
                     }
                 }
-                if(d.reaperAnatomy){
+                if(d.reaperAnatomy||d.omegaAnatomy){
                     const i=side<0?0:1,arm=d.arms[i],elbow=d.reaperElbows[i],active=d.saberGuard>0||d.saberWindup>0||swing>0;
                     const run=d.reaperMotion?.run||0,armSwing=(.17+.42*run)*d.stride;
                     arm.rotation.set(active?x*.66:-.13-side*Math.sin(d.phase)*armSwing,active?y*.45:0,active?side*.38+z*.44:side*(.15-.07*run));
@@ -3127,7 +3200,7 @@
             }
             updateOmega(enemy,dt){
                 const d=enemy.userData,p=enemy.position,origin=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(origin),dist=to.length();
-                this.updateSaberMelee(enemy,dt,6);
+                this.updateSaberMelee(enemy,dt,18);
                 if(!this.gameState.isPlaying)return;
                 d.attackTimer-=dt;
                 // Independent weapons fire even while the hook or saber is active.
@@ -5540,7 +5613,7 @@
                     }else if(d.dashTime>0){
                         const step=(d.spec.boss?16:18)*dt,x=enemy.position.x+d.dashX*step,z=enemy.position.z+d.dashZ*step;
                         if(this.canEnemyMove(enemy,x,z)){enemy.position.x=x;enemy.position.z=z;moving=true;}else d.dashTime=0;
-                    }else if(distance>(d.loadout==='saber'?1.65:3)&&d.saberWindup<=0) {
+                    }else if(distance>(d.omegaAnatomy?Math.max(9,d.radius+2):d.loadout==='saber'?1.65:3)&&d.saberWindup<=0) {
                         const step=d.speed*dt;
                         // Prefer the direct path; steer around solid cover rather than walking through it.
                         const headings=[0,d.avoid*Math.PI/3,-d.avoid*Math.PI/3,d.avoid*Math.PI/2,-d.avoid*Math.PI/2];
