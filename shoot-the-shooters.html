@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.6</span>
+                <span id="buildVersion">v3.7</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.6 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.7 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -2056,10 +2056,38 @@
                 // explicitly opt in, or the visible body remains in its bind pose.
                 return new THREE.MeshStandardMaterial({color:d.shadowClone?0xbda1ff:0xc8c8c8,skinning:true,vertexColors:true,metalness:.48,roughness:.61,envMapIntensity:.34,transparent:!!d.shadowClone,opacity:d.shadowClone?.55:1});
             }
-            reaperGait(phase,stride,airborne=false,dashing=false){
+            reaperMotionProfile(speed,heightScale=2.35){
+                // Distance-driven gait. Step length is measured in arena units and scaled
+                // with character size, so slow movement does not look like running in place.
+                const v=Math.max(0,Number.isFinite(speed)?speed:0),h=Math.max(.5,heightScale);
+                const clamp=x=>Math.max(0,Math.min(1,x)),run=clamp((v/h-.65)/1.9);
+                const blend=run*run*(3-2*run),weight=clamp(v/(h*.22));
+                const step=h*(.16+.41*blend);
+                return {weight,run:blend,step,cadence:Math.min(4.5,v/step),state:v<.08?'idle':blend<.18?'walk':blend<.72?'jog':'run'};
+            }
+            updateReaperMotion(enemy,dt,moving){
+                const d=enemy.userData,p=enemy.position,yaw=enemy.rotation.y,old=d.reaperMotion;
+                const m=old||{x:p.x,z:p.z,yaw,speed:0,vx:0,vz:0,turn:0,phase:d.phase||0,run:0,weight:0};
+                const t=Math.max(.001,dt),dx=p.x-m.x,dz=p.z-m.z,dist=Math.hypot(dx,dz);
+                const safe=dist<Math.max(1,22*t),raw=safe?dist/t:0;
+                const c=Math.cos(yaw),sn=Math.sin(yaw),k=1-Math.exp(-11*dt);
+                const vx=safe?(c*dx-sn*dz)/t:0,vz=safe?(sn*dx+c*dz)/t:0;
+                const turn=Math.atan2(Math.sin(yaw-m.yaw),Math.cos(yaw-m.yaw))/t;
+                m.speed+=(raw-m.speed)*k;m.vx+=(vx-m.vx)*k;m.vz+=(vz-m.vz)*k;
+                m.turn+=(Math.max(-6,Math.min(6,turn))-m.turn)*k;
+                const profile=this.reaperMotionProfile(m.speed,d.spec.height);
+                m.run=profile.run;m.weight=profile.weight;m.state=profile.state;m.cadence=profile.cadence;
+                // A complete cycle contains two steps. Advance with the actual distance,
+                // freezing the gait on stop instead of playing an idle walk loop.
+                if(safe&&dist>.00001)m.phase=(m.phase+Math.min(Math.PI*4.5*dt,Math.PI*dist/profile.step))%(2*Math.PI);
+                m.x=p.x;m.z=p.z;m.yaw=yaw;d.reaperMotion=m;d.phase=m.phase;d.stride=m.weight;
+                return m;
+            }
+            reaperGait(phase,stride,airborne=false,dashing=false,run=0){
                 const a=Math.sin(phase),b=Math.cos(phase),s=Math.max(0,Math.min(1,stride));
-                if(airborne)return {hips:[-.38,.30],knees:[.58,.66],bob:0,lean:-.13,twist:0};
-                return {hips:[.07+.43*a*s,-.07-.43*a*s],knees:[.09+Math.max(0,-a)*.62*s,.09+Math.max(0,a)*.62*s],bob:-.018+.027*Math.abs(b)*s,lean:dashing?-.19:-.035-.065*s,twist:.055*a*s};
+                if(airborne)return {hips:[-.48,.28],knees:[.72,.88],bob:0,lean:-.16,twist:.04};
+                const r=Math.max(0,Math.min(1,run)),amp=(.25+.52*r)*s,lift=(.43+.75*r)*s;
+                return {hips:[.045+amp*a,-.045-amp*a],knees:[.075+Math.max(0,-a)*lift,.075+Math.max(0,a)*lift],bob:-.020+(.013+.030*r)*Math.abs(b)*s,lean:dashing?-.25:-.025-(.035+.16*r)*s,twist:(.04+.085*r)*a*s,sway:.022*b*s};
             }
             installReaperModel(enemy){
                 const d=enemy.userData,t=this.reaperModelTemplate;if(!t||d.reaperImported||!d.reaperAnatomy)return false;
@@ -2153,6 +2181,11 @@
                 const v=()=>new THREE.Vector3(),world=o=>o.getWorldPosition(v());
                 data.root.position.y=.010+(d.torso.position.y-(d.torsoBaseY??.98));
                 d.rig.updateWorldMatrix(true,true);
+                // Transfer the lean to the skinned spine, not just the hidden proxy.
+                if(data.map.has('spine_01')&&data.map.has('spine_02')){
+                    const start=world(d.torso),up=d.torso.localToWorld(v().set(0,1,0));
+                    this.aimReaperBone(data,'spine_01','spine_02',start,up);
+                }
                 for(let i=0;i<2;i++){
                     // The GLB faces +Z; the arena rig faces -Z. Rotation by pi reverses its
                     // left/right world X coordinates, matching these procedural joint indices.
@@ -2182,9 +2215,41 @@
                 data.material.emissiveIntensity=d.shadowClone?.22:Math.min(.30,d.hit||0);
                 data.root.updateWorldMatrix(true,true);data.body.skeleton.update();
             }
-            reaperCapeData(side,phase=0,stride=0){
+            reaperClothStep(state,dt,vx=0,vz=0,turn=0,vertical=0){
+                // Twelve lightweight spring links per cape panel, solved with fixed-size
+                // substeps. Angles are bounded to prevent inversion and body penetration.
+                const n=12,chain=state||{back:Array(n).fill(.13),side:Array(n).fill(0),bv:Array(n).fill(0),sv:Array(n).fill(0),time:0};
+                const cap=(x,a,b)=>Math.max(a,Math.min(b,x)),time=cap(dt,0,.10),steps=Math.max(1,Math.ceil(time*120)),h=time/steps;
+                for(let k=0;k<steps;k++){
+                    chain.time+=h;
+                    for(let i=0;i<n;i++){
+                        const f=(i+1)/n,backTarget=cap(.13+.075*Math.max(0,-vz)+.035*Math.abs(vx)-.023*vertical,.055,1.07);
+                        const sideTarget=cap(-vx*.065-turn*.045,-.55,.55)*(.35+.65*f);
+                        const flutter=Math.sin(chain.time*8-i*.56)*Math.min(.09,.009*Math.hypot(vx,vz))*f;
+                        const prev=i?chain.back[i-1]:backTarget,prevSide=i?chain.side[i-1]:sideTarget;
+                        chain.bv[i]+=(40*(backTarget+flutter-chain.back[i])+26*(prev-chain.back[i])-10*chain.bv[i])*h;
+                        chain.sv[i]+=(36*(sideTarget-chain.side[i])+22*(prevSide-chain.side[i])-9*chain.sv[i])*h;
+                        chain.back[i]=cap(chain.back[i]+chain.bv[i]*h,.045,1.2);
+                        chain.side[i]=cap(chain.side[i]+chain.sv[i]*h,-.65,.65);
+                    }
+                }
+                return chain;
+            }
+            reaperCapeData(side,phase=0,stride=0,cloth=null){
                 const positions=[],uv=[],indices=[],rows=12,cols=6;
-                for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const v=j/rows,u=i/cols,spread=.105+.24*v;positions.push(side*(.13+.19*v)+(u-.5)*spread*2,-1.29*v+.055*Math.sin(u*5+side)*v*v,.04+.19*v+Math.sin(u*3*Math.PI+side*.6+phase*.8)*.055*v+.14*stride*v*v+.045*Math.sin(phase+v*5)*v*v);uv.push(u,1-v);}
+                let cx=0,cy=0,cz=.04;
+                for(let j=0;j<=rows;j++){
+                    const v=j/rows;
+                    if(j&&cloth){const back=cloth.back[j-1],lateral=cloth.side[j-1],len=1.29/rows;cx+=len*Math.sin(lateral)*Math.cos(back);cy-=len*Math.cos(lateral)*Math.cos(back);cz+=len*Math.sin(back);}
+                    for(let i=0;i<=cols;i++){
+                        const u=i/cols,spread=.105+.24*v;
+                        const fold=Math.sin(u*3*Math.PI+side*.6+(cloth?cloth.time*.9:phase*.8))*.045*v;
+                        positions.push(side*(.13+.19*v)+(u-.5)*spread*2+cx,
+                            (cloth?cy:-1.29*v)+.035*Math.sin(u*5+side)*v*v,
+                            cloth?Math.max(.04,cz+fold):.04+.19*v+fold+.14*stride*v*v+.045*Math.sin(phase+v*5)*v*v);
+                        uv.push(u,1-v);
+                    }
+                }
                 for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1;indices.push(a,c,b,b,c,c+1);}
                 return {positions,uv,indices};
             }
@@ -2360,7 +2425,12 @@
                 for(const p of d.artPivots){
                     if(p.kind==='walker')p.node.rotation.x=-Math.sin(d.phase)*.32*d.stride*p.side;
                     else if(p.kind==='cape'){p.node.rotation.x=-.18-.16*d.stride+.09*Math.sin(d.phase*.8+p.side);p.node.rotation.y=p.side*(.08+.12*Math.sin(d.phase*.55));}
-                    else if(p.kind==='reaperCloth'){const a=p.node.geometry.attributes.position,data=this.reaperCapeData(p.side,d.phase,d.stride);a.array.set(data.positions);a.needsUpdate=true;p.node.geometry.computeVertexNormals();}
+                    else if(p.kind==='reaperCloth'){
+                        const m=d.reaperMotion||{};
+                        p.cloth=this.reaperClothStep(p.cloth,dt,m.vx||0,m.vz||0,m.turn||0,d.jumpV||0);
+                        const a=p.node.geometry.attributes.position,data=this.reaperCapeData(p.side,d.phase,d.stride,p.cloth);
+                        a.array.set(data.positions);a.needsUpdate=true;p.node.geometry.computeVertexNormals();
+                    }
                     else if(p.kind==='halo')p.node.rotation.z+=dt*.35;
                 }
             }
@@ -2374,8 +2444,8 @@
 
             animateEnemy(enemy,delta,moving) {
                 const d=enemy.userData;
-                d.phase+=delta*(d.reaperAnatomy?(moving?Math.max(3,d.speed*1.65):1.8):(moving?Math.max(3,d.speed*4):2));
-                d.stride+=(Number(moving)-d.stride)*Math.min(1,delta*12);
+                if(d.reaperAnatomy)this.updateReaperMotion(enemy,delta,moving);
+                else{d.phase+=delta*(moving?Math.max(3,d.speed*4):2);d.stride+=(Number(moving)-d.stride)*Math.min(1,delta*12);}
                 const swing=Math.sin(d.phase)*.52*d.stride;
                 d.legs[0].rotation.x=swing; d.legs[1].rotation.x=-swing;
                 d.knees[0].rotation.x=Math.max(0,-swing)*.55;
@@ -2393,9 +2463,9 @@
                 d.torso.rotation.x=-d.hit*.19+(d.dashTime>0?-.24:0);
                 if(d.secondBlade)this.animateDuelBlade(d,d.secondBlade,-1);
                 if(d.reaperAnatomy){
-                    const gait=this.reaperGait(d.phase,d.stride,Math.abs(d.jumpV||0)>.01,d.dashTime>0);
+                    const gait=this.reaperGait(d.phase,d.stride,Math.abs(d.jumpV||0)>.01,d.dashTime>0,d.reaperMotion?.run||0);
                     for(let i=0;i<2;i++){d.legs[i].rotation.x=gait.hips[i];d.knees[i].rotation.x=gait.knees[i];}
-                    d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.head.rotation.y=-gait.twist*.8;
+                    d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.torso.rotation.z=gait.sway||0;d.head.rotation.y=-gait.twist*.8;
                 }
                 if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 if(d.armor.userData?.hdArmour){
@@ -2422,8 +2492,9 @@
                 }
                 if(d.reaperAnatomy){
                     const i=side<0?0:1,arm=d.arms[i],elbow=d.reaperElbows[i],active=d.saberGuard>0||d.saberWindup>0||swing>0;
-                    arm.rotation.set(active?x*.66:-.13-side*Math.sin(d.phase)*.24*d.stride,active?y*.45:0,active?side*.38+z*.44:side*.18);
-                    elbow.rotation.set(active?-.44+x*.36:-.24-side*.045,0,active?z*.18:side*.04);
+                    const run=d.reaperMotion?.run||0,armSwing=(.17+.42*run)*d.stride;
+                    arm.rotation.set(active?x*.66:-.13-side*Math.sin(d.phase)*armSwing,active?y*.45:0,active?side*.38+z*.44:side*(.15-.07*run));
+                    elbow.rotation.set(active?-.44+x*.36:-.24-side*.045-.48*run*d.stride,0,active?z*.18:side*.04);
                     blade.rotation.set(active?x*.75:-1.04,active?y:-side*.23,active?z*.63:side*.14,'XYZ');blade.position.set(0,-.052,-.025);return;
                 }
                 blade.rotation.set(x,y,z,'XYZ');blade.position.z=-.28-forward;
