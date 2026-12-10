@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.2
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.3
 
 ## Game modes
 
@@ -303,3 +303,8 @@ The regression suite passes 762 assertions (734 previous and 28 new). All seven 
 ## v3.2 — Sculpted humanoid armour
 
 Nine anatomical shell profiles replace the base rectangular armour, with distinct atlas crops and mirrored limbs. Existing animated pivots and combat parameters remain; visible mesh surfaces used for ray hits do change. Mechanical bearings and joints use separate materials. Omega has a blue metallic face; Reaper has a sculpted helmet. Serpent and fortress base geometry remain intact. These are curated material crops, not bespoke character-specific UV unwraps. 1960 logic/mock assertions pass. Browser appearance and mobile performance remain unverified.
+
+
+## v3.3 — Reaper anatomical redesign
+
+Wave 40's Reaper and its shadow clone now use a dedicated humanoid rig with a smaller tapered helmet, swept horns, angular red eyes, narrow waist, layered chest, separate neck, elongated legs, articulated elbows and mechanical hands. The split cape uses a dynamically deformed mesh. The existing saber groups and muzzle are retained and reparented to wrist joints; idle, guard, and attack poses follow the arms. The design preserves uploaded Reaper armour on major plates and uses contrasting plain metal for mask and joints. Health, damage, movement speed and encounter timers remain unchanged; visible raycast geometry and weapon transforms are different. 1960 mock/logic assertions passed, including anatomy, rig construction and weapon attachment. Real WebGL appearance, saber alignment, and mobile performance require browser testing. Other bosses retain v3.2 body shapes.
