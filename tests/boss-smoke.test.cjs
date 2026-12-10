@@ -472,3 +472,12 @@ voiceState.seen.spider_leap=95;assert(!aura.auraCanSpeak(voiceState,'spider_leap
 voiceState.elapsed=150;assert(aura.auraCanSpeak(voiceState,'surrounded'));
 assert(script.includes("this.peacefulOpening=peaceful?23:0"));assert(script.includes("new DecompressionStream('deflate-raw')"));assert(script.includes("startsWith('unclassified_')"));
 console.log('AURA event mapping, warning throttling, intro timing and archive loading wiring passed.');
+
+// Voice readiness and archive paths: the unknown third recording is quarantined.
+assert(script.includes('this.waitForAuraStart()'));
+assert(script.includes("['aura-voice-pack-01.zip','aura-voice-pack-02.zip']"));
+assert(script.includes("key==='wave'"));
+assert(script.includes("audio.onloadedmetadata"));
+assert(script.includes("this.updateAssistant(dt);this.updateWeakPointChallenge(dt)"));
+assert(script.includes('button.disabled=false'));
+console.log('AURA mobile readiness, quiet wave transitions and playback metadata wiring passed.');
