@@ -21,11 +21,11 @@ class V {
 const {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT,BOSS_WAVES,CAMPAIGN_WAVES,SIEGE,REAPER}=new Function('window','document','THREE',script+'\nreturn {FPSGame,BOSS_NAMES,CAMPAIGN_THEMES,BOSS_COMBAT,BOSS_WAVES,CAMPAIGN_WAVES,SIEGE,REAPER};')({addEventListener(){}},{getElementById(){return {hidden:false}}},{Vector3:V});
 const g=Object.create(FPSGame.prototype);
 Object.assign(g,{gameMode:'bossMob',gameState:{wave:10},difficulty:{enemies:5,growth:2,damage:10},collisionBoxes:[],camera:{position:new V(0,1.8,0)},hero:{shield:0},energyBurst(){},enemies:[],spawnEnemy(a,b){this.spawns.push([a,b]);const e={position:new V(),userData:{spec:{boss:a==='boss'},health:100}};this.enemies.push(e);return e},takeDamage(d){this.damage=(this.damage||0)+d}});
-for(let i=1;i<=5;i++){
+for(let i=1;i<=6;i++){
  g.gameState.wave=i*10;g.spawns=[];g.enemies=[];g.spawnModeWave();
- assert.equal(g.spawns[0][0],'boss');assert.equal(g.spawns.length,3+i);
+ assert.equal(g.spawns[0][0],'boss');assert.equal(g.spawns.length,1+Math.min(8,2+i));
 }
-assert.deepEqual(BOSS_NAMES,['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator']);
+assert.deepEqual(BOSS_NAMES,['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator','Arachnid Overlord']);
 let e={userData:{spec:g.bossSpec(20),health:2400}};
 assert.equal(g.damageEnemy(e,160,false,'body'),false);assert.equal(e.userData.health,2400);
 assert.equal(g.damageEnemy(e,160,false,'head'),true);assert.equal(e.userData.health,2240);
@@ -35,7 +35,7 @@ e.userData.shieldUp=false;assert.equal(g.damageEnemy(e,0,true),true);assert.equa
 e={position:new V(),userData:{spec:g.bossSpec(30),shieldTimer:.01,shieldUp:false,shieldFlash:0,bossShield:{visible:false,rotation:{y:0},children:[{material:{}},{material:{}}]}}};
 g.updateBoss(e,.02);assert(e.userData.shieldUp&&e.userData.bossShield.visible);
 g.updateBoss(e,3.3);assert(!e.userData.shieldUp&&!e.userData.bossShield.visible);
-e={position:new V(0,0,-3),userData:{spec:g.bossSpec(40),bossCharge:.01,bossClock:0}};
+e={position:new V(0,0,-3),userData:{spec:g.bossSpec(50),bossCharge:.01,bossClock:0}};
 g.updateBoss(e,.02);assert.equal(g.hero.bossForce.kind,'push');
 assert(script.includes("d.hookKind='player'")&&script.includes("d.hookKind='wall'")&&script.includes("d.machineMuzzle")&&script.includes("d.secondBlade"));
 assert(script.includes('(!d.spec.boss&&range>w.range)'));
@@ -120,10 +120,10 @@ assert.deepEqual([[0,0],[0,-85],[85,0],[0,85],[-85,0]].map(p=>g.cityDistrict(...
 const spawn=g.chooseSpawn(walker,true);assert(g.canEnemyMove(walker,spawn.x,spawn.z,0));assert(Math.hypot(spawn.x-85,spawn.z)>=12);
 assert(script.includes('new THREE.InstancedMesh')&&script.includes('this.updateMinimap(dt)'));
 // Campaign theme mapping, boss balancing, recovery phase and surrender.
-assert.deepEqual([1,9,10,19,20,29,30,39,40,49,50].map(w=>g.themeIndex(w)),[0,0,1,1,2,2,3,3,4,4,5]);
-assert.equal(new Set(CAMPAIGN_THEMES.map(t=>t.name)).size,7);
-assert.equal(g.bossSpec(40).health,30);assert.equal(g.bossSpec(50).health,35);
-assert(g.bossSpec(40).damage<1.58&&g.bossSpec(50).damage<1.7);
+assert.deepEqual([1,9,10,19,20,29,30,39,40,49,50].map(w=>g.themeIndex(w)),[0,0,1,1,2,2,3,3,7,7,4]);
+assert.equal(new Set(CAMPAIGN_THEMES.map(t=>t.name)).size,8);
+assert.equal(g.bossSpec(50).health,30);assert.equal(g.bossSpec(60).health,35);
+assert(g.bossSpec(50).damage<1.58&&g.bossSpec(60).damage<1.7);
 assert.equal(BOSS_COMBAT.snakeSpeed,3.2);assert.equal(BOSS_COMBAT.snakeDashInterval,10);
 Object.assign(g,{camera:{position:new V(80,1.8,0)},gameState:{wave:20,isPlaying:true},collisionBoxes:[],hero:{shield:0},enemies:[],energyBurst(){},updateSerpentBite(){}});
 const snake={position:new V(0,0,0),userData:{spec:g.bossSpec(20),serpent:true,snakePhase:0,contactCd:0,snakeDashCd:0,snakeDashTime:0,head:{rotation:{}},segments:[],radius:.5}};
@@ -165,14 +165,14 @@ assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
 console.log('All boss, arsenal, campaign, ultimate, force and Sith reflection checks passed.');
 
 // Wave 51 and Reaper specials.
-assert.equal(CAMPAIGN_WAVES,51);assert.deepEqual(BOSS_WAVES,[10,20,30,40,50,51]);assert.equal(g.themeIndex(51),6);
-g.gameState.wave=51;g.enemies=[];g.spawns=[];g.spawnModeWave();assert.equal(g.spawns.length,25);assert.equal(g.spawns[0][0],'boss');assert.equal(g.enemies.filter(e=>e.userData.escortSlot!==undefined).length,24);
-const siegeSpec=g.bossSpec(51);assert(siegeSpec.static&&siegeSpec.speed===0&&siegeSpec.health>g.bossSpec(50).health);
+assert.equal(CAMPAIGN_WAVES,61);assert.deepEqual(BOSS_WAVES,[10,20,30,40,50,60,61]);assert.equal(g.themeIndex(61),6);
+g.gameState.wave=61;g.enemies=[];g.spawns=[];g.spawnModeWave();assert.equal(g.spawns.length,25);assert.equal(g.spawns[0][0],'boss');assert.equal(g.enemies.filter(e=>e.userData.escortSlot!==undefined).length,24);
+const siegeSpec=g.bossSpec(61);assert(siegeSpec.static&&siegeSpec.speed===0&&siegeSpec.health>g.bossSpec(60).health);
 const siege={position:new V(),userData:{spec:siegeSpec,health:9500,maxHealth:9500,shieldUp:false}};
 g.hero={rage:0,berserk:0};assert.equal(g.damageEnemy(siege,100),false);assert.equal(g.damageEnemy(siege,100,false,'body'),false);assert.equal(siege.userData.health,9500);
 assert.equal(g.damageEnemy(siege,100,false,'core'),true);assert.equal(siege.userData.health,9400);siege.userData.shieldUp=true;assert.equal(g.damageEnemy(siege,100,false,'core'),false);assert.equal(siege.userData.health,9400);
-g.gameMode='bossMob';g.bossTest='all';g.bossIndex=5;assert.equal(g.modeWaveLabel(),'6/6 · B51');
-g.gameMode='campaign';assert.equal(g.modeWaveLabel(),'51/51');assert(SIEGE.bladeRange>REAPER.throwRange);
+g.gameMode='bossMob';g.bossTest='all';g.bossIndex=6;assert.equal(g.modeWaveLabel(),'7/7 · B61');
+g.gameMode='campaign';assert.equal(g.modeWaveLabel(),'61/61');assert(SIEGE.bladeRange>REAPER.throwRange);
 Object.assign(g,{camera:{position:new V(0,1.13,-10)},gameState:{wave:40,isPlaying:true},collisionBoxes:[],hero:{shield:0},enemies:[],scene:{updateMatrixWorld(){}},energyBurst(){}});
 const boss=duelist(4);boss.position.set(0,0,0);boss.userData.reaperThrow=0;boss.userData.reaperForce=0;boss.userData.reaperBlades=0;boss.userData.secondBlade={visible:true,getWorldPosition(){return new V(-1,1.13,0)}};boss.userData.gunGroup={visible:true,getWorldPosition(){return new V(1,1.13,0)}};
 const escortBot={position:new V(2,0,0),userData:{spec:{height:1},health:100,radius:.4}};
@@ -197,7 +197,7 @@ class ArtMesh extends ArtNode {constructor(geometry,material){super();this.geome
 const THREE_ART={BufferGeometry:ArtGeo,Float32BufferAttribute:class {constructor(a,n){this.array=a;this.itemSize=n;}},Vector3:ArtVec,Group:ArtNode,Mesh:ArtMesh,MeshStandardMaterial:ArtMaterial,MeshBasicMaterial:ArtMaterial,BoxGeometry:ArtGeo,CylinderGeometry:ArtGeo,ConeGeometry:ArtGeo,SphereGeometry:ArtGeo,TorusGeometry:ArtGeo,ExtrudeGeometry:ArtGeo,ShapeGeometry:ArtGeo,Shape:ArtShape,DoubleSide:2};
 const ArtGame=new Function('window','document','THREE',script+'\nreturn FPSGame;')({addEventListener(){}},{},THREE_ART);
 const ag=Object.create(ArtGame.prototype);
-for(const wave of [10,20,30,40,50,51]){
+for(const wave of [10,20,30,50,60,61]){
  const spec=ag.bossSpec(wave),root=new ArtNode(),rig=new ArtNode();root.add(rig);
  const part=()=>{const n=new ArtNode();rig.add(n);return n;};
  const d={spec,rig,torso:part(),head:part(),arms:[part(),part()],legs:[part(),part()],knees:[part(),part()],gunGroup:part(),secondBlade:part(),machineArm:part(),hookArm:part(),snakeJaw:part(),segments:[],siegeTurrets:[],phase:1,stride:1};
@@ -244,17 +244,17 @@ assert(sig.updateAegisRoll(roll,.05,new V(-1,0,0)));assert(!roll.userData.shield
 assert(sig.updateAegisRoll(roll,1,new V(-1,0,0)));assert.equal(roll.userData.rollTime,3);assert(roll.userData.rollBall.visible&&!roll.userData.rig.visible);
 assert(sig.damageEnemy(roll,100));assert.equal(roll.userData.health,2900);
 sig.updateAegisRoll(roll,3,new V(1,0,0));assert(!roll.userData.rollBall.visible&&roll.userData.rig.visible);assert.equal(roll.userData.radius,1);
-const reaperBoss={position:new V(12,0,0),userData:{spec:sig.bossSpec(40),health:3000,maxHealth:3000,damage:10,speed:4.6}};
-sig.enemies=[reaperBoss];sig.hero.ultimateFreeze=0;sig.updateEnemyCount=()=>{};sig.disposeEnemy=()=>{};sig.spawnEnemy=()=>{const e={position:new V(12,0,0),userData:{spec:sig.bossSpec(40),health:3000},traverse(){}};sig.enemies.push(e);return e;};
+const reaperBoss={position:new V(12,0,0),userData:{spec:sig.bossSpec(50),health:3000,maxHealth:3000,damage:10,speed:4.6}};
+sig.enemies=[reaperBoss];sig.hero.ultimateFreeze=0;sig.updateEnemyCount=()=>{};sig.disposeEnemy=()=>{};sig.spawnEnemy=()=>{const e={position:new V(12,0,0),userData:{spec:sig.bossSpec(50),health:3000},traverse(){}};sig.enemies.push(e);return e;};
 sig.updateEncounterClock(119);assert.equal(sig.enemies.length,1);sig.updateEncounterClock(1);assert.equal(sig.enemies.length,2);
 const shadow=sig.enemies[1];assert(shadow.userData.shadowClone&&!shadow.userData.spec.boss);assert.equal(shadow.userData.cloneLife,30);assert.equal(shadow.userData.health,840);
 sig.updateEncounterClock(29);assert.equal(sig.enemies.length,2);sig.updateEncounterClock(1);assert.equal(sig.enemies.length,1);sig.updateEncounterClock(120);assert.equal(sig.enemies.length,1);
-const omega={position:new V(0,0,0),userData:{spec:sig.bossSpec(50),orbitalCd:0}};
+const omega={position:new V(0,0,0),userData:{spec:sig.bossSpec(60),orbitalCd:0}};
 sig.markOrbitalZone=()=>{};sig.createParticles=()=>{};sig.firstSolidHit=()=>null;
 sig.updateOrbitalStrike(omega,.05);assert.equal(omega.userData.orbitalWarning,1.6);
 const hp=sig.gameState.health;sig.camera.position.set(6,1.8,0);sig.updateOrbitalStrike(omega,1.6);assert.equal(sig.gameState.health,hp);
 omega.userData.orbitalCd=0;sig.updateOrbitalStrike(omega,.05);sig.updateOrbitalStrike(omega,1.6);assert.equal(sig.gameState.health,hp-17);
-const siegeBoss={position:new V(),userData:{spec:sig.bossSpec(51),fanCd:0,siegeTurrets:[0,1,2,3,4]}};
+const siegeBoss={position:new V(),userData:{spec:sig.bossSpec(61),fanCd:0,siegeTurrets:[0,1,2,3,4]}};
 const spreads=[];sig.siegeShot=(e,t,k,spread)=>spreads.push(spread);sig.updateSiegeFan(siegeBoss,.05);assert.equal(spreads.length,0);sig.updateSiegeFan(siegeBoss,1.2);assert.equal(spreads.length,9);assert.equal(spreads[4],0);
 assert(html.includes('id="bossRank"')&&html.includes('id="bossTrail"')&&html.includes('id="bossPhase"'));
 console.log('Signature attack timing, damage, vulnerability, clone and HUD checks passed.');
@@ -289,9 +289,9 @@ assert.equal(hd.armourSkinKey({boss:true,tier:2},20),null);
 assert.equal(hd.armourSkinKey({boss:true,tier:3},30),'aegis');
 assert.equal(hd.armourSkinKey({boss:true,tier:4},40),'reaper');
 assert.equal(hd.armourSkinKey({boss:true,tier:5},50),'omega');
-assert.equal(hd.armourSkinKey({boss:true,tier:6},51),'annihilator');
+assert.equal(hd.armourSkinKey({boss:true,tier:6},61),'annihilator');
 assert.equal(hd.armourSkinKey({boss:false,tier:4},40),'reaper');
-assert.equal(hd.armourSkinKey({boss:false},51),'siegeGuard');
+assert.equal(hd.armourSkinKey({boss:false},61),'siegeGuard');
 assert.equal(hd.armourSkinKey({boss:false},1),'robot');
 assert.deepEqual(hd.armourPixel(180,180,180,'titan').emission,[0,0,0]);
 assert.deepEqual(hd.armourPixel(255,70,10,'robot').emission,[0,0,0]);
@@ -346,7 +346,7 @@ console.log('Reaper anatomical proportions and cloak topology passed.');
 
 const reaperRoot=new ArtNode(),reaperRig=new ArtNode();reaperRoot.add(reaperRig);
 const pivotR=(parent)=>{const n=new ArtNode();parent.add(n);return n;};
-const rd={spec:ag.bossSpec(40),rig:reaperRig,torso:pivotR(reaperRig),legs:[pivotR(reaperRig),pivotR(reaperRig)],armor:new ArtMaterial({color:0x222222}),phase:1,stride:.5};
+const rd={spec:ag.bossSpec(50),rig:reaperRig,torso:pivotR(reaperRig),legs:[pivotR(reaperRig),pivotR(reaperRig)],armor:new ArtMaterial({color:0x222222}),phase:1,stride:.5};
 rd.head=pivotR(rd.torso);rd.arms=[pivotR(rd.torso),pivotR(rd.torso)];rd.knees=rd.legs.map(pivotR);
 rd.gunGroup=pivotR(rd.torso);rd.secondBlade=pivotR(rd.torso);rd.muzzle=pivotR(rd.gunGroup);rd.flash=new ArtMesh(new ArtGeo(),new ArtMaterial());rd.muzzle.add(rd.flash);reaperRoot.userData=rd;
 const oldShell=new ArtMesh(new ArtGeo(),rd.armor);rd.torso.add(oldShell);
@@ -444,10 +444,10 @@ fx.resetCombatMarks();assert.equal(fx.scorchBatches.length,0);
 console.log('Ground ray, nearest cover, persistent decal batching and explicit run reset passed.');
 
 const city=Object.create(FPSGame.prototype);
-assert.equal(city.cityDecay(0),0);assert.equal(city.cityDecay(51),1);
-for(let i=1;i<=51;i++){assert(city.cityDecay(i)>city.cityDecay(i-1));assert(city.skyPalette(i).top.every(v=>v>=0&&v<=255));}
-assert(city.cityEvolution(0).green>city.cityEvolution(40).green);assert(city.cityEvolution(35).neon>city.cityEvolution(1).neon);assert.equal(city.cityEvolution(51).crimson,1);
-assert(city.skyPalette(51).horizon[0]>city.skyPalette(51).horizon[2]*3);assert(city.openingLight(0).fill>city.openingLight(9).fill);
+assert.equal(city.cityDecay(0),0);assert.equal(city.cityDecay(61),1);
+for(let i=1;i<=61;i++){assert(city.cityDecay(i)>city.cityDecay(i-1));assert(city.skyPalette(i).top.every(v=>v>=0&&v<=255));}
+assert(city.cityEvolution(0).green>city.cityEvolution(40).green);assert(city.cityEvolution(35).neon>city.cityEvolution(1).neon);assert.equal(city.cityEvolution(61).crimson,1);
+assert(city.skyPalette(61).horizon[0]>city.skyPalette(61).horizon[2]*3);assert(city.openingLight(0).fill>city.openingLight(9).fill);
 assert.equal(city.skyNoise(3.2,8.7,5),city.skyNoise(3.2,8.7,5));assert(city.skyNoise(3.2,8.7,5)>=0&&city.skyNoise(3.2,8.7,5)<=1);
 let spawned=0;city.peacefulOpening=7;city.gameState={wave:1};city.applyCampaignTheme=()=>{};city.spawnModeWave=()=>spawned++;city.showOpeningMessage=()=>{};
 assert(city.updatePeacefulOpening(6));assert.equal(spawned,0);assert(city.updatePeacefulOpening(1));assert.equal(spawned,1);assert.equal(city.updatePeacefulOpening(1),false);assert.equal(spawned,1);
@@ -460,3 +460,5 @@ assert(script.includes("this.ground.material.aoMap=this.surfaceLibrary.floor.aoM
 assert(script.includes("cv.width=1024;cv.height=512"));
 assert(script.includes("this.cityArchitecture.batches[kind]=batch"));
 console.log('Instanced architecture, vegetation decay and UV occlusion wiring passed.');
+
+assert.equal(g.bossSpec(40).tier,7);assert(g.bossSpec(40).spider);assert.equal(g.bossSpec(50).tier,4);assert.equal(g.bossSpec(60).tier,5);assert.equal(g.bossSpec(61).tier,6);assert.equal(g.chooseEnemyType(0,31),'spider');assert.equal(g.themeIndex(40),7);assert.equal(g.themeIndex(60),5);assert(g.spiderLegPose(-1,0,0,1).y>g.spiderLegPose(1,0,0,1).y);assert(g.spiderLegPose(1,0,Math.PI,1).y>g.spiderLegPose(-1,0,Math.PI,1).y);assert(script.includes("d.spec.boss?30:9"));assert(script.includes("audio/assistant/"));console.log('New campaign mapping, spider alternating gait and Nova wiring passed.');
