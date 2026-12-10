@@ -312,3 +312,22 @@ skinBot.add(new ArtMesh(geom,skinMeshMat),new ArtMesh(geom,customMat));
 hg.applyArmourSkin(skinBot,{...hdMaps,ready:true,key:'reaper'});
 assert.equal(skinMeshMat.map,hdMaps.map);assert.equal(skinMeshMat.emissiveMap,hdMaps.emissiveMap);assert.equal(skinMeshMat.bumpMap,hdMaps.bumpMap);assert.equal(skinMeshMat.color.hex,0xffffff);assert.equal(skinMeshMat.userData.hdArmour,'reaper');assert(customMat.map.custom);
 console.log('HD armour selection, colour masks and custom skin preservation passed.');
+
+const anatomy=Object.create(ArtGame.prototype);
+for(const role of ['chest','helmet','thigh','shin','upperArm','forearm','boot','shoulder','pelvis']){
+ const g=anatomy.sculptArmourGeometry(.5,.8,.4,role,4),p=g.attributes.position.array,u=g.attributes.uv.array,idx=g.index;
+ const n=p.length/3;assert(n>60);assert.equal(u.length,n*2);assert(idx.every(i=>Number.isInteger(i)&&i>=0&&i<n));
+ assert(p.every(Number.isFinite));assert(u.every(v=>v>=0&&v<=1));
+ for(let i=0;i<p.length;i+=3)assert(Math.abs(p[i])<=.250001&&Math.abs(p[i+1])<=.400001&&Math.abs(p[i+2])<=.200001);
+ const sides=role==='chest'||role==='helmet'?24:16;
+ for(let j=0;j<anatomy.anatomyProfile(role).length;j++){
+ const a=j*(sides+1),b=a+sides;assert(Math.hypot(...p.slice(a*3,a*3+3).map((v,k)=>v-p[b*3+k]))<1e-8);assert.equal(u[a*2],0);assert.equal(u[b*2],1);}
+ const A=p.slice(idx[0]*3,idx[0]*3+3),B=p.slice(idx[1]*3,idx[1]*3+3),C=p.slice(idx[2]*3,idx[2]*3+3),ab=B.map((v,i)=>v-A[i]),ac=C.map((v,i)=>v-A[i]);
+ assert((ab[1]*ac[2]-ab[2]*ac[1])*A[0]+(ab[0]*ac[1]-ab[1]*ac[0])*A[2]>0);
+ assert(anatomy.armourUV(.5,.5,role).every(v=>v>=0&&v<=1));
+}
+assert(JSON.stringify(anatomy.armourRegion('chest'))!==JSON.stringify(anatomy.armourRegion('helmet')));
+assert(JSON.stringify(anatomy.armourRegion('thigh',-1))!==JSON.stringify(anatomy.armourRegion('thigh',1)));
+const atlasPoints=[[0,0],[1,1]],atlasGeo={attributes:{uv:{count:2,getX(i){return atlasPoints[i][0]},getY(i){return atlasPoints[i][1]},setXY(i,x,y){atlasPoints[i]=[x,y]}}}};
+anatomy.mapAnatomyUV(atlasGeo,'helmet');assert.deepEqual(atlasPoints[0],[.34,.53]);assert.deepEqual(atlasPoints[1],[.66,.94]);anatomy.mapAnatomyUV(atlasGeo,'helmet');assert.deepEqual(atlasPoints[1],[.66,.94]);
+console.log('Anatomical shell topology, outward winding, atlas crop and seam checks passed.');
