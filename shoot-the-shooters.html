@@ -2080,7 +2080,7 @@
                 // A complete cycle contains two steps. Advance with the actual distance,
                 // freezing the gait on stop instead of playing an idle walk loop.
                 if(safe&&dist>.00001)m.phase=(m.phase+Math.min(Math.PI*4.5*dt,Math.PI*dist/profile.step))%(2*Math.PI);
-                m.x=p.x;m.z=p.z;m.yaw=yaw;d.reaperMotion=m;d.phase=m.phase;d.stride=m.weight;
+                m.clock=(m.clock||0)+dt;m.x=p.x;m.z=p.z;m.yaw=yaw;d.reaperMotion=m;d.phase=m.phase;d.stride=m.weight;
                 return m;
             }
             reaperGait(phase,stride,airborne=false,dashing=false,run=0){
@@ -2464,7 +2464,8 @@
                 if(d.secondBlade)this.animateDuelBlade(d,d.secondBlade,-1);
                 if(d.reaperAnatomy){
                     const gait=this.reaperGait(d.phase,d.stride,Math.abs(d.jumpV||0)>.01,d.dashTime>0,d.reaperMotion?.run||0);
-                    for(let i=0;i<2;i++){d.legs[i].rotation.x=gait.hips[i];d.knees[i].rotation.x=gait.knees[i];}
+                    // With the rig facing -Z, negative knee X flexes the heel backwards.
+                    for(let i=0;i<2;i++){d.legs[i].rotation.x=gait.hips[i];d.knees[i].rotation.x=-gait.knees[i];}
                     d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.torso.rotation.z=gait.sway||0;d.head.rotation.y=-gait.twist*.8;
                 }
                 if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
@@ -2480,7 +2481,7 @@
             animateDuelBlade(d,blade,side){
                 const swing=d.saberSwing||0,p=1-swing,arc=Math.sin(Math.PI*p),sweep=Math.sin(2*Math.PI*p);
                 let x=-.42,y=0,z=.25*side,forward=0;
-                if(d.saberGuard>0){const t=d.phase*2.8;x=-.65-.45*Math.cos(t);y=.55*Math.sin(t)*side;z=1.15*Math.sin(t)*side;forward=.16;}
+                if(d.saberGuard>0){const t=d.reaperAnatomy&&d.reaperMotion?d.reaperMotion.clock*5.6:d.phase*2.8;x=-.65-.45*Math.cos(t);y=.55*Math.sin(t)*side;z=1.15*Math.sin(t)*side;forward=.16;}
                 else if(d.saberWindup>0){x=-1.1;z=.9*side;forward=-.08;}
                 else if(swing>0){
                     switch(d.saberCombo){
