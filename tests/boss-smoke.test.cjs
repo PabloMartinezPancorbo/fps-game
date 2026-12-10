@@ -421,3 +421,24 @@ assert(palettes[4].rim!==palettes[4].key);assert(palettes[6].far<palettes[0].far
 assert(script.includes('this.scorchBatches=[]'));assert(script.includes('batch.mesh.setMatrixAt(batch.mesh.count++,o.matrix)'));
 assert(script.includes('this.impactAtmosphere(hit,large?1.05:.19'));assert(script.includes('this.cinematicGrenade(point,radius)'));
 console.log('Persistent surface effect wiring, expanded face selection and seven lighting palettes passed.');
+
+const terrain=Object.create(FPSGame.prototype);terrain.collisionBoxes=[];
+const floorHit=terrain.terrainTrace(new V(20,2,20),new V(0,-1,0),3);
+assert(floorHit.ground);assert(Math.abs(floorHit.point.y-.012)<1e-6);
+assert.equal(terrain.terrainTrace(new V(20,2,20),new V(0,1,0),3),null);
+terrain.collisionBoxes=[{min:new V(19,1,19),max:new V(21,1.5,21)}];
+assert(terrain.terrainTrace(new V(20,2,20),new V(0,-1,0),3).solid);
+// Exercise actual batching behaviour with lightweight stand-ins for the GPU classes.
+class DecalTransform{constructor(){this.position=new V();this.quaternion={setFromUnitVectors(){}};this.scale=new V();this.matrix={};}rotateZ(){}updateMatrix(){}}
+class DecalBatch{constructor(g,m,cap){this.geometry=g;this.material=m;this.count=cap;this.instanceMatrix={};this.userData={};}setMatrixAt(i,m){this.last=i;}traverse(fn){fn(this);}}
+const FXGame=new Function('window','document','THREE',script+'\nreturn FPSGame;')({addEventListener(){}},{},{Vector3:V,Object3D:DecalTransform,MeshBasicMaterial:ArtMaterial,PlaneGeometry:ArtGeo,InstancedMesh:DecalBatch});
+const fx=Object.create(FXGame.prototype);Object.assign(fx,{renderer:{},combatTextures:{soot:{}},scorchBatches:[],scene:{add(){},remove(){}},collisionBoxes:[],solidObjects:[],activeTheme:4});
+for(let i=0;i<1025;i++)fx.addScorch({point:new V(20,0,20),ground:true},.25);
+assert.equal(fx.scorchBatches.length,3);assert.equal(fx.scorchBatches.reduce((n,b)=>n+b.mesh.count,0),1025);
+fx.updateCombatAtmosphere(100);assert.equal(fx.scorchBatches.reduce((n,b)=>n+b.mesh.count,0),1025);
+const wall={min:new V(3,0,3),max:new V(5,4,5)},wallObject={};
+fx.collisionBoxes=[wall];fx.solidObjects=[wallObject];fx.themeObjects=[wallObject];
+fx.addScorch({point:new V(3,2,4),solid:true,box:wall},.2);
+assert.equal(fx.scorchBatches.at(-1).theme,4);
+fx.resetCombatMarks();assert.equal(fx.scorchBatches.length,0);
+console.log('Ground ray, nearest cover, persistent decal batching and explicit run reset passed.');
