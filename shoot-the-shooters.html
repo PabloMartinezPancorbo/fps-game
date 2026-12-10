@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.1</span>
+                <span id="buildVersion">v4.2</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -598,7 +598,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v4.1 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v4.2 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -849,6 +849,7 @@
                 
                 // Preload voice archives before the Start button is pressed.
                 this.prepareAuraAudio();
+                this.waitForAuraStart();
                 // Start render loop
                 this.animate();
                 
@@ -3708,7 +3709,7 @@
                 this.auraClips=new Map();
                 if(typeof Audio==='undefined'||typeof fetch==='undefined')return Promise.resolve();
                 this.assistantAudio=new Audio();this.assistantAudio.preload='auto';this.assistantAudio.volume=.88;
-                this.auraLoading=Promise.allSettled(['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip'].map(async name=>{
+                const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip'].map(async name=>{
                     const response=await fetch(name);if(!response.ok)throw Error('Voice pack '+name+' unavailable');
                     const entries=this.auraArchiveEntries(await response.arrayBuffer());
                     for(const entry of entries){
@@ -3723,8 +3724,21 @@
                             if(!this.auraClips.has(entry.key))this.auraClips.set(entry.key,URL.createObjectURL(new Blob([bytes],{type:'audio/mpeg'})));
                         }catch(error){console.warn('AURA clip fallback',entry.key,error);}
                     }
-                }));
+                });
+                this.auraIntroLoading=loads[0].catch(()=>{});
+                this.auraLoading=Promise.allSettled(loads);
                 return this.auraLoading;
+            }
+            waitForAuraStart(){
+                // Start on a fresh user gesture after the opening recording is ready.
+                // Never block gameplay indefinitely on slow or unavailable downloads.
+                const button=document.getElementById('startButton');
+                if(!button||this.auraClips?.has('intro'))return;
+                const status=document.createElement('div');status.id='auraLoadStatus';status.setAttribute('role','status');status.style.cssText='font:600 11px sans-serif;color:#b3c5d8;text-align:center;margin-top:5px';
+                status.textContent='AURA · Establishing voice link…';button.after(status);button.disabled=true;
+                let done=false;const ready=()=>{if(done)return;done=true;button.disabled=false;status.textContent=this.auraClips?.has('intro')?'AURA · Voice link online':'AURA · Backup voice available';};
+                const timer=setTimeout(ready,6000);
+                Promise.resolve(this.auraIntroLoading||this.auraLoading).finally(()=>{clearTimeout(timer);ready();});
             }
             resetAssistant(){
                 if(this.assistantAudio){this.assistantAudio.pause();this.assistantAudio.onended=null;this.assistantAudio.onerror=null;}
@@ -3741,15 +3755,15 @@
             }
             assistantSay(key,priority=false){
                 if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
-                const a=this.assistantState,data=this.auraLine(key);if(!data||!this.auraCanSpeak(a,key,priority))return;
+                const a=this.assistantState,data=this.auraLine(key);if(!data||key==='wave'||!this.auraCanSpeak(a,key,priority))return;
                 const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),end=['victory','defeat'].includes(key);
-                if(a.elapsed<a.busyUntil&&!end&&!critical){
+                if(a.elapsed<a.busyUntil&&!end&&(!critical||a.activeKey==='intro'||(a.activeKey==='spider_leap'&&key!=='spider_leap')||(a.activeKey==='reaper_throw'&&key!=='reaper_throw'))){
                     if(priority)a.pending={key,priority,expires:a.elapsed+25};
                     return;
                 }
                 if(critical)a.criticalLast=a.elapsed;
                 const [file,line,duration]=data,serial=++a.serial;
-                a.last=a.elapsed;a.seen[key]=a.elapsed;a.busyUntil=a.elapsed+duration+.5;
+                a.last=a.elapsed;a.seen[key]=a.elapsed;a.activeKey=key;a.busyUntil=a.elapsed+duration+.5;
                 if(this.assistantAudio)this.assistantAudio.pause();
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 let el=document.getElementById('assistantCaption');
@@ -3763,7 +3777,10 @@
                 const play=()=>{
                     if(!valid())return;const url=this.auraClips?.get(file);
                     if(!url||!this.assistantAudio){fallback();return;}
-                    const audio=this.assistantAudio;audio.onended=()=>{if(valid())a.busyUntil=a.elapsed;};audio.onerror=fallback;audio.src=url;
+                    const audio=this.assistantAudio;
+                    audio.onended=()=>{if(valid()){a.busyUntil=a.elapsed;a.captionUntil=Math.min(a.captionUntil,a.elapsed+1);a.activeKey=null;}};
+                    audio.onloadedmetadata=()=>{if(valid()&&Number.isFinite(audio.duration)){a.busyUntil=a.elapsed+audio.duration+.5;a.captionUntil=a.elapsed+audio.duration+1;}};
+                    audio.onerror=fallback;audio.src=url;
                     audio.play().catch(fallback);
                 };
                 if(this.auraClips?.has(file)||!file)play();
@@ -3775,7 +3792,7 @@
                 const a=this.assistantState;if(!a)return;a.elapsed+=dt;
                 if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}
                 if(a.pending&&a.elapsed>=a.busyUntil){const p=a.pending;a.pending=null;if(a.elapsed<=p.expires)this.assistantSay(p.key,p.priority);}
-                if(this.gameState.health<=25)this.assistantSay('low_health');
+                if(this.gameState.health<=25&&!this.cinematic&&!this.hero?.challenge)this.assistantSay('low_health');
                 if(a.elapsed-a.last>=55&&this.camera&&this.enemies){
                     const sectors=new Set();for(const e of this.enemies){if(e.userData.health<=0||e.userData.panicked)continue;const dx=e.position.x-this.camera.position.x,dz=e.position.z-this.camera.position.z;if(Math.hypot(dx,dz)<16)sectors.add(Math.floor((Math.atan2(dz,dx)+Math.PI)/(Math.PI/2))%4);}
                     if(sectors.size>=3)this.assistantSay('surrounded');
@@ -5251,7 +5268,7 @@
                     const dt=Math.min(delta,.1);
                     if(!this.cinematic){const defeated=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);if(defeated)this.startBossCinematic(defeated);}
                     if(this.cinematic){this.updateAssistant(dt);this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
-                    else if(this.hero.challenge){this.updateWeakPointChallenge(dt);}
+                    else if(this.hero.challenge){this.updateAssistant(dt);this.updateWeakPointChallenge(dt);}
                     else{
                     this.updateAssistant(dt);this.updateHero(dt);
                     if(this.gameState.isPlaying){this.updateEncounterClock(dt);
