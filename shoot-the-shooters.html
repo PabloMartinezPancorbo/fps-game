@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.6</span>
+                <span id="buildVersion">v4.7</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -600,7 +600,8 @@
             <label style="display:flex;justify-content:center;gap:6px;font-size:11px;color:#bfd8e9;margin-top:6px"><input id="combatSoundToggle" type="checkbox" checked> COMBAT SOUND EFFECTS</label>
             <label style="display:flex;justify-content:center;align-items:center;gap:8px;font-size:11px;color:#bfd8e9;margin-top:5px"><input id="musicToggle" type="checkbox" checked> CINEMATIC MUSIC <input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="35" style="width:70px;accent-color:#72d9ed"></label>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v4.6 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
+            <button id="replayEnding" type="button" hidden style="margin-top:7px;padding:6px 12px;border-radius:6px;border:1px solid #678b9c;background:#102638;color:#c2f8f1;font:600 11px sans-serif">REPLAY ENDING</button>
+            <div class="menu-footer"><span class="build-label">v4.7 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -843,6 +844,10 @@
                 // Start button
                 document.getElementById('startButton').addEventListener('click', () => this.startGame());
                 document.getElementById('restartButton').addEventListener('click', () => this.restartGame());
+                document.getElementById('replayEnding').addEventListener('click',()=>{
+                    if(this.gameState.isPlaying||this.campaignDifficultyFloor()===0)return;
+                    this.resetAssistant();this.initMusic();document.getElementById('startScreen').style.display='none';this.beginAuraFinale(true);
+                });
                 document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) this.gameOver(); this.resetAssistant(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
                 document.getElementById('menuButton').addEventListener('click', () => {
                     this.resetAssistant();document.getElementById('gameOverScreen').style.display = 'none';
@@ -3496,18 +3501,19 @@
                 return this.campaignFloor;
             }
             campaignDifficultyAllowed(key,mob=false){
-                const i=Object.keys(DIFFICULTIES).indexOf(key);return i>=0&&(mob||i>=this.campaignDifficultyFloor());
+                const i=Object.keys(DIFFICULTIES).indexOf(key);return i>=0&&i>=this.campaignDifficultyFloor();
             }
             applyDifficultySeal(){
                 const mob=document.querySelector('input[name="gameMode"]:checked').value==='bossMob',floor=this.campaignDifficultyFloor(),keys=Object.keys(DIFFICULTIES),radios=[...document.querySelectorAll('input[name="difficulty"]')];
-                for(const radio of radios){radio.disabled=!this.campaignDifficultyAllowed(radio.value,mob);radio.parentElement.style.opacity=radio.disabled?'.38':'1';radio.parentElement.title=radio.disabled?'Campaign difficulty sealed':'';}
+                for(const radio of radios){radio.disabled=!this.campaignDifficultyAllowed(radio.value,mob);radio.parentElement.style.opacity=radio.disabled?'.38':'1';radio.parentElement.title=radio.disabled?'Difficulty sealed in all modes':'';}
                 const selected=radios.find(r=>r.checked);
                 if(selected?.disabled){const next=radios.find(r=>!r.disabled);if(next)next.checked=true;}
-                const button=document.getElementById('startButton');button.disabled=!!this.auraStartPending||(!mob&&floor>=keys.length);
+                const button=document.getElementById('startButton');button.disabled=!!this.auraStartPending||floor>=keys.length;
                 let msg=document.getElementById('difficultySeal');
                 if(!msg){msg=document.createElement('div');msg.id='difficultySeal';msg.style.cssText='font:600 11px sans-serif;color:#ff9d9d;text-align:center;margin:5px 0';document.getElementById('difficultyDescription').after(msg);}
-                msg.textContent=mob||!floor?'':floor>=keys.length?'ALL CAMPAIGN DIFFICULTIES SEALED · Boss Mob remains available':'PREVIOUS DIFFICULTIES SEALED · Next: '+DIFFICULTIES[keys[floor]].name;
-                return mob||floor<keys.length;
+                msg.textContent=!floor?'':floor>=keys.length?'ALL DIFFICULTIES COMPLETED · Ending replay available':'PREVIOUS DIFFICULTIES SEALED IN ALL MODES · Next: '+DIFFICULTIES[keys[floor]].name;
+                const replay=document.getElementById('replayEnding');if(replay)replay.hidden=floor===0;
+                return floor<keys.length;
             }
             updateMenu() {
                 this.applyDifficultySeal();
@@ -3746,15 +3752,58 @@
                 this.auraVisual={el,finale,t:0,head:el.querySelector('#auraHead'),mouth:el.querySelector('#auraMouth'),teeth:el.querySelector('#auraTeeth'),eyes:el.querySelector('#auraEyes'),sweep:el.querySelector('#auraSweep'),label:el.querySelector('#auraLinkLabel'),endLabel:el.querySelector('#auraEndLabel'),particles:[...particles.children]};
             }
             hideAuraHologram(){if(this.auraVisual){this.auraVisual.el.remove();this.auraVisual=null;}}
-            beginAuraFinale(){
-                this.auraFinale={elapsed:0,audioFailed:false};this.showAuraHologram(true);
-                this.assistantSay('twist',true);
+            finalBossRevealEligible(victory,wave){return !!victory&&wave>=CAMPAIGN_WAVES;}
+            finaleAudioPath(){return 'audio/aura/finale.mp3?v=4.7';}
+            beginAuraFinale(returnToMenu=false){
+                const f=this.auraFinale={elapsed:0,status:'loading',returnToMenu,finishedFor:0,attempt:0};
+                this.showAuraHologram(true);
+                const controls=document.createElement('div');controls.style.cssText='position:absolute;bottom:10%;left:10%;right:10%;z-index:230;display:flex;align-items:center;flex-direction:column;gap:7px;pointer-events:auto;text-align:center;color:#e0fffa;font:600 13px sans-serif';
+                const status=document.createElement('div'),play=document.createElement('button'),skip=document.createElement('button');
+                play.type=skip.type='button';play.textContent='PLAY AURA TRANSMISSION';skip.textContent='Continue without audio';
+                play.style.cssText='background:#b5fff1;color:#052b31;border:0;border-radius:8px;padding:11px 18px;font-weight:800';skip.style.cssText='background:#17262c;color:#c3d9dc;border:1px solid #6f8c91;border-radius:6px;padding:7px 10px';
+                controls.append(status,play,skip);this.auraVisual.el.appendChild(controls);Object.assign(f,{controls,statusEl:status,playButton:play,skipButton:skip});
+                play.addEventListener('click',()=>this.playAuraFinale(f));
+                skip.addEventListener('click',()=>this.finishAuraFinale(f));
+                this.playAuraFinale(f);
+            }
+            setFinaleStatus(f,status,message=''){
+                if(this.auraFinale!==f)return;
+                f.status=status;f.statusEl.textContent=message;
+                f.controls.style.display=status==='playing'||status==='ended'?'none':'flex';
+                f.playButton.hidden=status==='loading';f.skipButton.hidden=status==='loading';
+            }
+            playAuraFinale(f){
+                if(this.auraFinale!==f)return;
+                const audio=this.assistantAudio;if(!audio){this.setFinaleStatus(f,'blocked','Audio is unavailable on this device.');return;}
+                const valid=()=>this.auraFinale===f;
+                this.setFinaleStatus(f,'loading','Receiving AURA transmission…');
+                audio.onpause=null;audio.onplaying=null;audio.onended=null;audio.onerror=null;audio.onloadedmetadata=null;
+                const url=new URL(this.finaleAudioPath(),document.baseURI).href;
+                if(audio.src!==url||audio.error){audio.src=url;audio.load();f.elapsed=0;}
+                else if(audio.ended){audio.currentTime=0;f.elapsed=0;}
+                audio.muted=false;audio.volume=1;
+                audio.onended=()=>{if(valid()){f.elapsed=Number.isFinite(audio.duration)?audio.duration:35.87;f.finishedFor=0;this.setFinaleStatus(f,'ended');}};
+                audio.onerror=()=>{if(valid())this.setFinaleStatus(f,'blocked','Recording could not load. Tap to retry.');};
+                audio.onplaying=()=>{if(valid())this.setFinaleStatus(f,'playing');};
+                audio.onpause=()=>{if(valid()&&f.status==='playing'&&!audio.ended)this.setFinaleStatus(f,'blocked','Transmission paused. Tap to resume.');};
+                const attempt=++f.attempt;
+                let watchdog=setTimeout(()=>{if(valid()&&f.attempt===attempt&&f.status==='loading')this.setFinaleStatus(f,'blocked','Tap to play the ending.');},5000);
+                try{Promise.resolve(audio.play()).then(()=>{clearTimeout(watchdog);if(valid()&&f.attempt===attempt&&!audio.paused&&!audio.ended)this.setFinaleStatus(f,'playing');},()=>{clearTimeout(watchdog);if(valid()&&f.attempt===attempt)this.setFinaleStatus(f,'blocked','Browser blocked playback. Tap to hear AURA.');});}
+                catch(_){clearTimeout(watchdog);if(valid())this.setFinaleStatus(f,'blocked','Tap to hear AURA.');}
+            }
+            finishAuraFinale(f){
+                if(this.auraFinale!==f)return;
+                this.auraFinale=null;
+                if(this.assistantAudio){const a=this.assistantAudio;a.onended=a.onerror=a.onplaying=a.onpause=a.onloadedmetadata=null;a.pause();a.volume=.88;}
+                this.hideAuraHologram();
+                if(f.returnToMenu){document.getElementById('startScreen').style.display='flex';this.updateMenu();}
+                else document.getElementById('gameOverScreen').style.display='flex';
             }
             updateAuraHologram(dt){
                 const v=this.auraVisual;if(!v)return;
                 v.t+=Math.min(.2,Math.max(0,dt));const f=this.auraFinale,audio=this.assistantAudio;
                 const playing=audio&&!audio.paused&&!audio.ended&&Number.isFinite(audio.currentTime);
-                const t=playing?audio.currentTime:v.t,c=v.finale?this.auraCorruption(t):0,amp=this.auraEnvelope(v.finale,t),smile=c*c,opening=3+amp*15+smile*6;
+                const t=v.finale&&f?(f.status==='playing'&&Number.isFinite(audio?.currentTime)?audio.currentTime:f.elapsed):playing?audio.currentTime:v.t,c=v.finale?this.auraCorruption(t):0,amp=v.finale&&f?.status!=='playing'?0:this.auraEnvelope(v.finale,t),smile=c*c,opening=3+amp*15+smile*6;
                 v.el.style.color='rgb('+Math.round(102+153*c)+','+Math.round(255-212*c)+','+Math.round(237-177*c)+')';
                 v.head.setAttribute('transform','translate('+(Math.sin(t*1.4)*3+c*Math.sin(t*35)*2)+' '+(Math.sin(t*1.1)*3)+') rotate('+(Math.sin(t*.85)*1.7+c*Math.sin(t*8)*2)+' 200 210)');
                 const blink=Math.pow(Math.max(0,Math.cos(t*1.63)),95);v.eyes.setAttribute('transform','translate(0 '+(173*blink*.88)+') scale(1 '+(1-blink*.88)+')');
@@ -3762,12 +3811,11 @@
                 v.sweep.setAttribute('y',65+(t*55)%270);
                 for(let i=0;i<v.particles.length;i++){const angle=i*2.399+t*(.08+i%3*.025),rad=132+(i%7)*5;v.particles[i].setAttribute('cx',200+Math.cos(angle)*rad);v.particles[i].setAttribute('cy',215+Math.sin(angle)*rad*1.12);}
                 if(v.finale&&f){
-                    f.elapsed+=Math.min(.2,Math.max(0,dt));v.label.textContent=c>.8?'A U R A · ACCESS OVERRIDE':c>.1?'A U R A · SIGNAL CORRUPTED':'A U R A · NEURAL LINK';
+                    if(f.status==='playing'&&Number.isFinite(audio?.currentTime))f.elapsed=audio.currentTime;
+                    v.label.textContent=c>.8?'A U R A · ACCESS OVERRIDE':c>.1?'A U R A · SIGNAL CORRUPTED':'A U R A · NEURAL LINK';
                     v.el.style.opacity=String(c>.1&&Math.sin(t*29)>.95?.78:1);
                     if(t>31)v.endLabel.textContent='PREVIOUS DIFFICULTIES SEALED';
-                    if(f.elapsed>40||(f.elapsed>34&&audio?.ended&&!f.audioFailed)||f.audioFailed&&f.elapsed>36){
-                        this.hideAuraHologram();this.auraFinale=null;document.getElementById('gameOverScreen').style.display='flex';
-                    }
+                    if(f.status==='ended'){f.finishedFor+=Math.min(.2,Math.max(0,dt));if(f.finishedFor>=2)this.finishAuraFinale(f);}
                 }
             }
             auraLine(key){
@@ -3815,6 +3863,7 @@
                 this.auraClips=new Map();
                 if(typeof Audio==='undefined'||typeof fetch==='undefined')return Promise.resolve();
                 this.assistantAudio=new Audio();this.assistantAudio.preload='auto';this.assistantAudio.volume=.88;
+                this.finalePreload=new Audio(this.finaleAudioPath());this.finalePreload.preload='auto';
                 const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip'].map(async name=>{
                     const response=await fetch(name);if(!response.ok)throw Error('Voice pack '+name+' unavailable');
                     const entries=this.auraArchiveEntries(await response.arrayBuffer());
@@ -3847,7 +3896,7 @@
                 Promise.resolve(this.auraIntroLoading||this.auraLoading).finally(()=>{clearTimeout(timer);ready();});
             }
             resetAssistant(){
-                if(this.assistantAudio){this.assistantAudio.pause();this.assistantAudio.onended=null;this.assistantAudio.onerror=null;}
+                if(this.assistantAudio){const a=this.assistantAudio;a.onended=a.onerror=a.onplaying=a.onpause=a.onloadedmetadata=null;a.pause();a.volume=.88;}
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 this.assistantState={last:-Infinity,seen:{},elapsed:0,captionUntil:0,busyUntil:0,serial:0,pending:null,criticalLast:-Infinity};
                 document.getElementById('assistantCaption')?.remove();this.hideAuraHologram();this.auraFinale=null;
@@ -3922,7 +3971,7 @@
             
             gameOver(victory=false) {
                 if (!this.gameState.isPlaying) return;
-                this.lastCampaignVictory=!!(victory&&this.gameMode!=='bossMob'&&this.gameState.wave>=CAMPAIGN_WAVES);
+                this.lastCampaignVictory=this.finalBossRevealEligible(victory,this.gameState.wave);
                 if(this.lastCampaignVictory)this.advanceCampaignDifficulty(this.difficultyKey);
                 
                 debug('Game Over!');

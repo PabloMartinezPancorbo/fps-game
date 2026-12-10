@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.6
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.7
 
 ## Game modes
 
@@ -378,3 +378,8 @@ Layered additive glow, sparks, brighter muzzle flashes, colored impact bursts, g
 ### v4.6 — Original adaptive cinematic soundtrack
 
 An original procedural Web Audio soundtrack adds seven musical scenes: Solaris, Awakening, Nightfall, Siege, Crimson, Aftermath and Reveal. Harmonic pads, melodic motifs, bass pulses and synthesized percussion evolve with campaign waves and boss encounters; the final reveal shifts to dissonant harmonies. Independent music volume (35% default) and mute controls, AURA dialogue ducking, bounded 48-note polyphony and menu fade-out. No Epidemic Sound recordings or melodies are copied or redistributed. 2,464 deterministic assertions passed; browser audio and subjective musical quality remain unverified.
+
+
+### v4.7 — Shared finale and global difficulty seals
+
+Final boss victory in Campaign, full Boss Mob or individual final boss practice triggers the identical recorded AURA reveal and seals the completed difficulty and every lower tier across all modes. Expert completion seals all modes; the ending remains replayable from the main menu for any completed tier. Earlier boss victories and defeats do not seal difficulty. The original Part 3 MP3 was extracted and ZIP CRC verified (573,901 bytes) and is served directly at audio/aura/finale.mp3; no browser ZIP decoding is needed for the twist. Playback follows the MP3 timeline and waits for its actual ended event, with explicit tap-to-play recovery and an optional manual continue if audio is unavailable. Prior campaign completions can use Replay Ending without replaying 61 waves. 2477 deterministic assertions passed; real device audio still needs verification.
