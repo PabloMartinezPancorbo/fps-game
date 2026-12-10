@@ -461,4 +461,14 @@ assert(script.includes("cv.width=1024;cv.height=512"));
 assert(script.includes("this.cityArchitecture.batches[kind]=batch"));
 console.log('Instanced architecture, vegetation decay and UV occlusion wiring passed.');
 
-assert.equal(g.bossSpec(40).tier,7);assert(g.bossSpec(40).spider);assert.equal(g.bossSpec(50).tier,4);assert.equal(g.bossSpec(60).tier,5);assert.equal(g.bossSpec(61).tier,6);assert.equal(g.chooseEnemyType(0,31),'spider');assert.equal(g.themeIndex(40),7);assert.equal(g.themeIndex(60),5);assert(g.spiderLegPose(-1,0,0,1).y>g.spiderLegPose(1,0,0,1).y);assert(g.spiderLegPose(1,0,Math.PI,1).y>g.spiderLegPose(-1,0,Math.PI,1).y);assert(script.includes("d.spec.boss?30:9"));assert(script.includes("audio/assistant/"));console.log('New campaign mapping, spider alternating gait and Nova wiring passed.');
+assert.equal(g.bossSpec(40).tier,7);assert(g.bossSpec(40).spider);assert.equal(g.bossSpec(50).tier,4);assert.equal(g.bossSpec(60).tier,5);assert.equal(g.bossSpec(61).tier,6);assert.equal(g.chooseEnemyType(0,31),'spider');assert.equal(g.themeIndex(40),7);assert.equal(g.themeIndex(60),5);assert(g.spiderLegPose(-1,0,0,1).y>g.spiderLegPose(1,0,0,1).y);assert(g.spiderLegPose(1,0,Math.PI,1).y>g.spiderLegPose(-1,0,Math.PI,1).y);assert(script.includes("d.spec.boss?30:9"));assert(script.includes("aura-voice-pack-01.zip"));console.log('New campaign mapping, spider alternating gait and Nova wiring passed.');
+
+const aura=Object.create(FPSGame.prototype);
+assert.equal(aura.auraLine('boss_40')[0],'spider_intro');assert.equal(aura.auraLine('boss_50')[0],'reaper_intro');assert.equal(aura.auraLine('boss_60')[0],'omega_intro');assert.equal(aura.auraLine('boss_61')[0],'final_boss');
+assert.equal(aura.auraLine('invasion')[0],'first_contact');assert.equal(aura.auraLine('boss_down')[0],'boss_defeated');assert.equal(aura.auraLine('reaper_throw')[0],'reaper_throw');
+const voiceState={elapsed:100,last:90,criticalLast:-Infinity,seen:{}};
+assert(!aura.auraCanSpeak(voiceState,'surrounded'));assert(aura.auraCanSpeak(voiceState,'spider_leap'));assert(aura.auraCanSpeak(voiceState,'boss_40',true));
+voiceState.seen.spider_leap=95;assert(!aura.auraCanSpeak(voiceState,'spider_leap'));voiceState.seen.intro=0;assert(!aura.auraCanSpeak(voiceState,'intro',true));
+voiceState.elapsed=150;assert(aura.auraCanSpeak(voiceState,'surrounded'));
+assert(script.includes("this.peacefulOpening=peaceful?23:0"));assert(script.includes("new DecompressionStream('deflate-raw')"));assert(script.includes("startsWith('unclassified_')"));
+console.log('AURA event mapping, warning throttling, intro timing and archive loading wiring passed.');
