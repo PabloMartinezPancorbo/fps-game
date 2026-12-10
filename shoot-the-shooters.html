@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.1</span>
+                <span id="buildVersion">v5.2</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.1 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.2 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -1205,8 +1205,8 @@
                             pathLine(a,pts.slice(0,3),'#647082',1.5);pathLine(h,pts.slice(0,3),'#dddddd',2);
                         }
                         const red=role==='chest'?[[[37,68],[78,84],[104,111]],[[219,68],[178,84],[152,111]]]:
-                            role==='helmet'?[[[32,107],[98,131],[124,172]],[[224,107],[158,131],[132,172]]]:
-                            role==='forearm'||role==='shin'||role==='shoulder'?[[[39,66],[69,108],[105,135]],[[217,66],[187,108],[151,135]]]:[];
+                            role==='helmet'?[]:
+                            role==='shoulder'?[[[43,115],[81,139],[116,151]]]:role==='forearm'||role==='shin'?[[[39,66],[69,108],[105,135]],[[217,66],[187,108],[151,135]]]:[];
                         for(const pts of red){pathLine(a,pts,'#100e17',10);pathLine(h,pts,'#484848',9);pathLine(a,pts,'#e91b3e',4);pathLine(e,pts,'#ff2448',5);}
                     }else{
                         for(let yy=0;yy<256;yy+=5){pathLine(a,[[0,yy],[256,yy]],'#222632',1);pathLine(h,[[0,yy],[256,yy]],'#929292',1);}
@@ -2330,6 +2330,14 @@
                 const n=g.attributes.normal;if(n?.getX)for(let j=0;j<rings.length;j++){const a=j*(segments+1),b=a+segments,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l);}
                 g.computeBoundingSphere();return g;
             }
+            reaperVisorGeometry(side=1){
+                // Outer corners rise; inner tips descend towards the nose. One light per eye.
+                // A narrow tapered blade follows the front curvature of the helmet (-Z).
+                const q=side<0?-1:1,points=[[.012,-.012,-.145],[.030,.020,-.149],[.092,.054,-.118],[.075,.022,-.135]];
+                const positions=points.flatMap(([x,y,z])=>[q*x,y,z]),uv=[0,0,.25,1,1,1,.8,0];
+                const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));
+                g.setIndex(q>0?[0,1,2,0,2,3]:[0,2,1,0,3,2]);g.computeVertexNormals();g.computeBoundingSphere();return g;
+            }
             buildReaperAnatomy(enemy){
                 const d=enemy.userData,p=this.reaperProportions(),retired=new Set();
                 // Retain rig, joint pivots and combat blade objects, removing generic body shells.
@@ -2354,8 +2362,7 @@
                 shell(d.head,0,0,0,.245,p.headHeight,.245,'helmet',black);
                 shell(d.head,0,-.028,-.084,.181,.173,.10,'helmet',trim);
                 for(const q of [-1,1]){
-                    const eye=part(d.head,new THREE.BoxGeometry(.067,.018,.014),red,q*.053,.018,-.133,null,1,false);eye.rotation.z=-q*.43;
-                    const iris=part(d.head,new THREE.BoxGeometry(.042,.008,.009),white,q*.053,.018,-.142,null,1,false);iris.rotation.z=-q*.43;
+                    const eye=part(d.head,this.reaperVisorGeometry(q),red,0,0,0,null,1,false);eye.userData.reaperVisor=true;
                     const horn=part(d.head,new THREE.ConeGeometry(.041,.31,16),black,q*.176,.065,.035,null,1,false);horn.rotation.z=-q*1.19;horn.rotation.x=.30;
                     const cheek=shell(d.head,q*.082,-.048,-.025,.070,.126,.105,'detail',black,q);cheek.rotation.z=-q*.23;
                 }
@@ -2368,13 +2375,10 @@
                     shell(knee,0,-.025,-.055,.13,.12,.095,'detail',trim,q);ball(knee,0,-.37,0,.052);
                     shell(knee,0,-.405,-.055,.17,.108,.29,'boot',black,q);
                     arm.position.set(q*p.shoulderX,p.shoulderY-p.hip,0);ball(arm,0,0,0,.075);
-                    // A two-piece articulated pauldron with a raised crest, swept outer tip and recessed red light.
+                    // One continuous sculpted pauldron, with no separate floating lower shell.
                     const shoulder=part(arm,this.reaperPauldronGeometry(q,0),d.armor,0,0,0,'shoulder',q,false);
                     shoulder.userData.reaperPauldron=true;
-                    const under=part(arm,this.reaperPauldronGeometry(q,1),trim,0,0,0,'shoulder',q,false);
-                    under.userData.reaperPauldron=true;
-                    const slot=part(arm,new THREE.SphereGeometry(.032,16,10),red,q*.067,-.043,-.121,'shoulder',q,false);
-                    slot.scale.set(1.45,.38,.24);slot.rotation.z=-q*.34;slot.userData.reaperPauldron=true;
+                    // The crimson light is already part of the registered shoulder emissive atlas.
                     shell(arm,0,-.137,0,.119,.24,.143,'upperArm',d.armor,q);
                     const elbow=pivot(arm,0,-p.upperArm,0);ball(elbow,0,0,0,.057);
                     shell(elbow,0,-.123,-.01,.146,.229,.166,'forearm',d.armor,q);
