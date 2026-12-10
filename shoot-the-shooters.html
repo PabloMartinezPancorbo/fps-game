@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.7</span>
+                <span id="buildVersion">v4.8</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -601,7 +601,7 @@
             <label style="display:flex;justify-content:center;align-items:center;gap:8px;font-size:11px;color:#bfd8e9;margin-top:5px"><input id="musicToggle" type="checkbox" checked> CINEMATIC MUSIC <input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="35" style="width:70px;accent-color:#72d9ed"></label>
             <button id="startButton" type="button">START GAME</button>
             <button id="replayEnding" type="button" hidden style="margin-top:7px;padding:6px 12px;border-radius:6px;border:1px solid #678b9c;background:#102638;color:#c2f8f1;font:600 11px sans-serif">REPLAY ENDING</button>
-            <div class="menu-footer"><span class="build-label">v4.7 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v4.8 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -3840,7 +3840,9 @@
                     boss_down:['boss_defeated','Its energy signature is fading. Excellent work, Commander. We’ve bought ourselves a little more time.',7.9],
                     twist:['unclassified_02_20_12','',35.87],
                     victory:['victory','The hostile network is shutting down. Energy readings are stabilising across the city. You did it, Commander. Against every possible prediction… you did it. It has been an honour fighting alongside you.',16],
-                    defeat:['defeat','Commander? Commander, respond! I’m losing your signal… I’m sorry.',7.4]
+                    defeat:['defeat','Commander? Commander, respond! I’m losing your signal… I’m sorry.',7.4],
+                    defeat_standard:['defeat_standard','Good night, Commander.',1.725],
+                    defeat_boss:['defeat_boss','Well, you tried.',3.475]
                 };return lines[key]||null;
             }
             auraArchiveEntries(buffer){
@@ -3864,7 +3866,7 @@
                 if(typeof Audio==='undefined'||typeof fetch==='undefined')return Promise.resolve();
                 this.assistantAudio=new Audio();this.assistantAudio.preload='auto';this.assistantAudio.volume=.88;
                 this.finalePreload=new Audio(this.finaleAudioPath());this.finalePreload.preload='auto';
-                const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip'].map(async name=>{
+                const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip','aura-voice-pack-04.zip'].map(async name=>{
                     const response=await fetch(name);if(!response.ok)throw Error('Voice pack '+name+' unavailable');
                     const entries=this.auraArchiveEntries(await response.arrayBuffer());
                     for(const entry of entries){
@@ -3902,7 +3904,7 @@
                 document.getElementById('assistantCaption')?.remove();this.hideAuraHologram();this.auraFinale=null;
             }
             auraCanSpeak(a,key,priority=false){
-                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),once=['intro','invasion','victory','defeat','twist'].includes(key);
+                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),once=['intro','invasion','victory','defeat','defeat_standard','defeat_boss','twist'].includes(key);
                 if(once&&a.seen[key]!==undefined)return false;
                 if(critical)return a.elapsed-(a.seen[key]??-Infinity)>30&&a.elapsed-a.criticalLast>8;
                 if(priority)return true;
@@ -3911,7 +3913,7 @@
             assistantSay(key,priority=false){
                 if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
                 const a=this.assistantState,data=this.auraLine(key);if(!data||key==='wave'||!this.auraCanSpeak(a,key,priority))return;
-                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),end=['victory','defeat','twist'].includes(key);
+                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),end=['victory','defeat','defeat_standard','defeat_boss','twist'].includes(key);
                 if(a.elapsed<a.busyUntil&&!end&&(!critical||a.activeKey==='intro'||(a.activeKey==='spider_leap'&&key!=='spider_leap')||(a.activeKey==='reaper_throw'&&key!=='reaper_throw'))){
                     if(priority)a.pending={key,priority,expires:a.elapsed+25};
                     return;
@@ -3930,7 +3932,7 @@
                     if(line&&typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}
                 };
                 const play=()=>{
-                    if(!valid())return;const url=this.auraClips?.get(file);
+                    if(!valid())return;const url=this.auraClips?.get(file)||(['defeat_standard','defeat_boss'].includes(file)?'audio/aura/'+file+'.mp3':null);
                     if(!url||!this.assistantAudio){fallback();return;}
                     const audio=this.assistantAudio;
                     audio.onended=()=>{if(valid()){a.busyUntil=a.elapsed;a.captionUntil=Math.min(a.captionUntil,a.elapsed+1);a.activeKey=null;}};
@@ -3969,6 +3971,7 @@
                 this.startGame();
             }
             
+            defeatVoice(wave){return BOSS_WAVES.includes(wave)?'defeat_boss':'defeat_standard';}
             gameOver(victory=false) {
                 if (!this.gameState.isPlaying) return;
                 this.lastCampaignVictory=this.finalBossRevealEligible(victory,this.gameState.wave);
@@ -4010,7 +4013,8 @@
                 document.getElementById('restartButton').textContent=this.lastCampaignVictory?'NEXT CHALLENGE':'PLAY AGAIN';
                 if(this.lastCampaignVictory){this.beginAuraFinale();}else{
                     document.getElementById('gameOverScreen').style.display = 'flex';
-                    if(!victory||this.gameState.wave>=CAMPAIGN_WAVES)this.assistantSay(victory?'victory':'defeat',true);
+                    if(!victory&&this.gameState.health<=0)this.assistantSay(this.defeatVoice(this.gameState.wave),true);
+                    else if(victory&&this.gameState.wave>=CAMPAIGN_WAVES)this.assistantSay('victory',true);
                 }
             }
             
