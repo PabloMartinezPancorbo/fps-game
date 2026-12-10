@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.2
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.3
 
 ## Game modes
 
@@ -340,7 +340,7 @@ Player and enemy shots leave persistent blackened terrain decals, with larger ma
 Campaign opens with seven simulated seconds of peaceful solarpunk exploration before the first enemy spawn. Boss practice still starts immediately. The 1024×512 spherical sky uses a cached five-octave procedural cloud field, interpolated wave-dependent sky colours, and an enlarged moon that becomes visible later. A 52-tower decorative skyline adds stepped crowns, glass cores, spires, fins and illuminated sign panels; instanced gardens, tree canopies and solar panels fade from the environment as the campaign deteriorates. Permanent world materials progressively darken and neon intensifies, with crimson highlights on wave 51. World texture resolution doubles to 512×512 and compatible secondary UV coordinates support baked ambient occlusion on floors, walls, façades and themed cover. Dynamic directional shadow bounds are focused around the player. Existing collision/navigation geometry, boss mechanics, persistent scorch marks, weapons and difficulty remain unchanged. The seven-second opening and per-wave visual evolution are deliberate design choices; vegetation is decorative, the sky is procedural rather than a photographic skybox, and changes are applied at wave boundaries. 2,319 logic/mock assertions pass. Actual WebGL rendering, mobile frame rate and live Pages deployment remain unverified.
 
 
-## v4.2 — AURA cinematic voice integration
+## v4.3 — AURA cinematic voice integration
 
 The 61-wave v4.0 campaign now uses the uploaded Arabella ElevenLabs recordings. Three original ZIP files are retained in the root; the game preloads them, reads local ZIP headers, and turns the 17 classified MP3 entries into reusable audio object URLs. Stored entries work directly; deflated entries require browser DecompressionStream('deflate-raw'). Missing files, unsupported archive compression or rejected audio playback fall back to browser speech synthesis where available, with subtitles retained. The unidentified Part 3 recording is intentionally not played. Spider web and victory use fallback speech until their recordings are positively identified or supplied. Filenames follow the supplied pack labels; spoken content has not been transcribed or independently matched.
 
@@ -354,3 +354,12 @@ Campaign opening is now 23 simulated seconds to accommodate the 22.4-second narr
 - Uses actual MP3 duration metadata when available, avoids cutting off the opening or interrupting imminent attack warnings with lower-priority dialogue, and suppresses generic repeated wave announcements.
 - Advances subtitle and dialogue timing during weak-point challenges; suppresses low-health calls during boss defeat cinematics.
 - Verified 2,375 deterministic smoke assertions including event mapping and audio wiring. Real-device audio playback still requires browser verification.
+
+
+### v4.3 — The AURA revelation
+
+- Opening and full-campaign finale feature an animated translucent SVG holographic face with turquoise illumination, blinking eyes, scanlines, a facial wireframe, moving particles and mouth animation driven by the 10 Hz amplitude envelopes extracted from the actual intro and finale recordings.
+- On final campaign victory, the 35.87-second recording in Part 3 is provisionally used as the finale. The hologram transitions from turquoise to red between seconds 23 and 28, develops a smile and glitches, and shows the difficulty seal before the score screen. The spoken text and exact laugh onset were not independently transcribed; cue timing is provisional. The finale still completes if audio cannot play.
+- Completing a campaign permanently seals the completed difficulty and every lower difficulty in localStorage on the current browser. Next Challenge returns to the menu and selects an eligible higher tier. Completing Expert seals the campaign; Boss Mob and boss practice remain available at all difficulties. Browser storage can be cleared by the player, so the seal is not server-enforced.
+- Sky texture resolution rises from 1024×512 to 4096×2048 (16× the texels), with 2048×1024 fallback for devices with smaller texture limits. Doubled cloud field dimensions, six noise octaves, bilinear interpolation and texture filtering reduce pixelated clouds.
+- 2,396 deterministic logic/mock assertions pass; real-device rendering, audio, timing, frame rate and actual Pages publication require verification.
