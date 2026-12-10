@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.5
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.6
 
 ## Game modes
 
@@ -373,3 +373,8 @@ Easy now restores full health between waves and recovers 3 HP/s up to 75 HP afte
 ### v4.5 — Cinematic combat effects
 
 Layered additive glow, sparks, brighter muzzle flashes, colored impact bursts, grenade fireballs, plasma illumination and enhanced boss death explosions complement existing smoke and permanent scorch decals. A procedural Web Audio engine provides distinct gun, rifle, plasma, explosion, saber, shield, power, web and hit sounds; distance attenuation, voice ducking, compression and a 14-voice limit reduce overload. Menu combat sound toggle leaves AURA narration unchanged. Visual sprites are capped at 128. No external sound assets or gameplay balance changes. 2,432 deterministic mock/logic assertions passed; actual browser audio quality, WebGL visuals and mobile performance remain unverified.
+
+
+### v4.6 — Original adaptive cinematic soundtrack
+
+An original procedural Web Audio soundtrack adds seven musical scenes: Solaris, Awakening, Nightfall, Siege, Crimson, Aftermath and Reveal. Harmonic pads, melodic motifs, bass pulses and synthesized percussion evolve with campaign waves and boss encounters; the final reveal shifts to dissonant harmonies. Independent music volume (35% default) and mute controls, AURA dialogue ducking, bounded 48-note polyphony and menu fade-out. No Epidemic Sound recordings or melodies are copied or redistributed. 2,464 deterministic assertions passed; browser audio and subjective musical quality remain unverified.
