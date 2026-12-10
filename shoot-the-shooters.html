@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.5</span>
+                <span id="buildVersion">v3.6</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.5 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.6 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -2019,7 +2019,7 @@
                         let mesh=null;gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});
                         if(!mesh||!mesh.skeleton||!mesh.geometry.attributes.skinIndex)throw Error('Expected rigged humanoid body');
                         const names=new Set(mesh.skeleton.bones.map(b=>b.name));
-                        for(const name of ['pelvis','spine_03','Head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r'])if(!names.has(name))throw Error('Missing joint '+name);
+                        for(const name of ['pelvis','spine_03','Head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','thigh_l','calf_l','foot_l','ball_l','thigh_r','calf_r','foot_r','ball_r'])if(!names.has(name))throw Error('Missing joint '+name);
                         this.reaperModelTemplate={scene:gltf.scene,mesh};
                         for(const e of this.enemies)if(e.userData.reaperAnatomy&&e.userData.health>0)this.installReaperModel(e);
                     }catch(error){this.reaperModelFailed=true;console.warn('Reaper GLB validation failed',error);}
@@ -2032,6 +2032,24 @@
                 const joint=(y>.89&&y<1.06)||(y>.49&&y<.58);
                 const f=(joint?.55:.82)+.10*front+.10*edge;
                 return [.024*f,.025*f,.028*f];
+            }
+            reaperArmourSurface(x,y,z,nx,ny,nz){
+                // Paint shaped armour zones directly on the anatomical mesh, not repeated
+                // rectangles. Smooth transitions keep the original skinned silhouette.
+                const smooth=(a,b,t)=>{const v=Math.max(0,Math.min(1,(t-a)/(b-a)));return v*v*(3-2*v);};
+                const band=(a,b,t,w=.018)=>smooth(a,a+w,t)*(1-smooth(b-w,b,t));
+                const ax=Math.abs(x),front=smooth(-.02,.07,z),side=smooth(.12,.24,ax);
+                const chest=band(1.15,1.49,y)*front*(1-smooth(.25,.33,ax));
+                const abdomen=band(.98,1.18,y)*front*(1-smooth(.11,.21,ax));
+                const thigh=band(.64,.91,y)*front*(1-smooth(.22,.29,ax));
+                const shin=band(.12,.46,y)*(.5+.5*front);
+                const boot=1-smooth(.12,.19,y);
+                const arm=band(.32,.83,ax,.035)*band(1.20,1.54,y,.035);
+                const plate=Math.max(chest,abdomen*.75,thigh*.8,shin,boot,arm);
+                const seam=Math.max(chest*(1-smooth(.014,.032,ax)),abdomen*Math.pow(Math.max(0,Math.cos((y-.025)*105)),14),shin*Math.pow(Math.max(0,Math.cos(ax*52)),16),arm*Math.pow(Math.max(0,Math.cos(ax*44)),18));
+                const relief=.006*plate*(1-.8*seam);
+                const shade=.024+.051*plate-.024*seam+.012*Math.max(0,nz)*plate;
+                return {relief,colour:[shade*.94,shade*.96,shade],plate};
             }
             makeReaperBodyMaterial(d){
                 // r128 does NOT infer skinning from SkinnedMesh: replacement materials must
@@ -2058,7 +2076,16 @@
                     body.bind(new THREE.Skeleton(bones,t.mesh.skeleton.boneInverses.map(m=>m.clone())),t.mesh.bindMatrix.clone());
                     geometry=t.mesh.geometry.clone();body.geometry=geometry;
                     const pos=geometry.attributes.position,norm=geometry.attributes.normal,index=geometry.index,colors=new Float32Array(pos.count*3),kept=[];
-                    for(let i=0;i<pos.count;i++)colors.set(this.reaperBodyColour(pos.getY(i),norm.getX(i),norm.getY(i),norm.getZ(i)),i*3);
+                    const soleIndices=[];
+                    for(let i=0;i<pos.count;i++){
+                        const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=norm.getX(i),ny=norm.getY(i),nz=norm.getZ(i);
+                        const a=this.reaperArmourSurface(x,y,z,nx,ny,nz);
+                        colors.set(a.colour,i*3);
+                        if(y<.022)soleIndices.push(i);
+                        // No inflation on the sole, so stance measurement stays accurate.
+                        const relief=y<.025?0:a.relief;pos.setXYZ(i,x+nx*relief,y+ny*relief,z+nz*relief);
+                    }
+                    pos.needsUpdate=true;geometry.computeVertexNormals();
                     geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
                     // Remove the unarmoured human face, preserving the neck. The existing
                     // custom horned helmet is visible in its place.
@@ -2072,7 +2099,9 @@
                     body.raycast=()=>{};
                     const map=new Map(bones.map(b=>[b.name,b])),rest=new Map(bones.map(b=>[b.name,b.quaternion.clone()]));
                     root.rotation.y=Math.PI;root.position.y=.010;d.rig.add(root);
-                    d.reaperImported={root,body,map,rest,material,hidden:[]};
+                    d.rig.updateWorldMatrix(true,true);
+                    const feet=['l','r'].map(q=>{const f=d.rig.worldToLocal(map.get('foot_'+q).getWorldPosition(new THREE.Vector3())),b=d.rig.worldToLocal(map.get('ball_'+q).getWorldPosition(new THREE.Vector3()));return b.sub(f).normalize();});
+                    d.reaperImported={root,body,map,rest,material,hidden:[],soleIndices:soleIndices.filter((_,i)=>i%2===0),feet};
                     this.animateDuelBlade(d,d.gunGroup,1);this.animateDuelBlade(d,d.secondBlade,-1);this.syncReaperModel(d);
                     // Remove the old visible shells only after a successful rig assembly.
                     // Preserve helmet, chest lamps, pectoral/shoulder plates and hands' weapons.
@@ -2080,7 +2109,9 @@
                         if(!node)continue;
                         for(const o of node.children)if(o.isMesh){
                             const role=o.userData.armourRole;
-                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||role==='chest'&&Math.abs(o.position.x)>.05)||d.arms.includes(node)&&role==='shoulder';
+                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&o.material.isMeshBasicMaterial||d.arms.includes(node)&&role==='shoulder';
+                            if(keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
+                            if(keep&&d.arms.includes(node)&&role==='shoulder')o.scale.multiplyScalar(.82);
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
                         }
                     }
@@ -2103,6 +2134,20 @@
                 const correction=new THREE.Quaternion().setFromUnitVectors(axis,direction.normalize());
                 bone.quaternion.copy(correction.multiply(rest));bone.updateWorldMatrix(true,true);
             }
+            reaperGroundOffset(lowest,airborne){
+                return airborne||!Number.isFinite(lowest)?0:Math.max(-.20,Math.min(.20,.005-lowest));
+            }
+            groundReaperBody(d){
+                const data=d.reaperImported;
+                if(!data||Math.abs(d.jumpV||0)>.01||!data.soleIndices.length||typeof data.body.boneTransform!=='function')return;
+                // r128 updates the attached bindMatrixInverse in updateMatrixWorld, not
+                // updateWorldMatrix. This is needed before CPU sampling skinned vertices.
+                d.rig.updateMatrixWorld(true);
+                const v=new THREE.Vector3();let lowest=Infinity;
+                for(const i of data.soleIndices){data.body.boneTransform(i,v);data.body.localToWorld(v);d.rig.worldToLocal(v);lowest=Math.min(lowest,v.y);}
+                const offset=this.reaperGroundOffset(lowest,false);
+                data.root.position.y+=offset;d.torso.position.y+=offset;d.rig.updateWorldMatrix(true,true);d.rig.updateMatrixWorld(true);
+            }
             syncReaperModel(d){
                 const data=d.reaperImported;if(!data)return;
                 const v=()=>new THREE.Vector3(),world=o=>o.getWorldPosition(v());
@@ -2114,8 +2159,17 @@
                     const q=i===0?'l':'r',hip=d.legs[i],knee=d.knees[i],arm=d.arms[i],elbow=d.reaperElbows[i],blade=i===0?d.secondBlade:d.gunGroup,wrist=blade.parent;
                     this.aimReaperBone(data,'thigh_'+q,'calf_'+q,world(hip),world(knee));
                     this.aimReaperBone(data,'calf_'+q,'foot_'+q,world(knee),knee.localToWorld(v().set(0,-.37,0)));
+                    // Preserve the anatomical foot pitch relative to the floor instead of
+                    // letting it inherit the calf's downward pointing rotation.
+                    const foot=data.map.get('foot_'+q),from=world(foot),local=d.rig.worldToLocal(from.clone());
+                    const toeDirection=data.feet[i].clone();if(Math.abs(d.jumpV||0)>.01)toeDirection.y-=.20;
+                    this.aimReaperBone(data,'foot_'+q,'ball_'+q,from,d.rig.localToWorld(local.add(toeDirection)));
                     this.aimReaperBone(data,'upperarm_'+q,'lowerarm_'+q,world(arm),world(elbow));
                     this.aimReaperBone(data,'lowerarm_'+q,'hand_'+q,world(elbow),world(wrist));
+                }
+                this.groundReaperBody(d);
+                for(let i=0;i<2;i++){
+                    const q=i===0?'l':'r',blade=i===0?d.secondBlade:d.gunGroup,wrist=blade.parent;
                     // The animated existing blades remain combat-authoritative, but their grips
                     // are repositioned to follow the actual skinned hand rather than floating.
                     const hand=data.map.get('hand_'+q);
@@ -2339,7 +2393,7 @@
                 d.torso.rotation.x=-d.hit*.19+(d.dashTime>0?-.24:0);
                 if(d.secondBlade)this.animateDuelBlade(d,d.secondBlade,-1);
                 if(d.reaperAnatomy){
-                    const gait=this.reaperGait(d.phase,d.stride,enemy.position.y>.08,d.dashTime>0);
+                    const gait=this.reaperGait(d.phase,d.stride,Math.abs(d.jumpV||0)>.01,d.dashTime>0);
                     for(let i=0;i<2;i++){d.legs[i].rotation.x=gait.hips[i];d.knees[i].rotation.x=gait.knees[i];}
                     d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.head.rotation.y=-gait.twist*.8;
                 }
