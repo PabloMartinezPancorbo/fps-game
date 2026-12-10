@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.6</span>
+                <span id="buildVersion">v5.7</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.6 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.7 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -2406,7 +2406,8 @@
                 // Remove generic robot armour; retain all four weapon groups, muzzles and hook line.
                 for(const node of [d.torso,d.head,...d.legs,...d.knees,...d.arms,...lower])for(const o of [...node.children])if(o.isMesh){node.remove(o);o.geometry.dispose();retired.add(o.material);}
                 const metal=(color,roughness=.47,metalness=.68)=>{const m=new THREE.MeshStandardMaterial({color,roughness,metalness,envMapIntensity:.65});m.userData={noHDArmour:true};return m;};
-                const gold=metal(0xb88a3d),pale=metal(0xe8c477,.39),blue=metal(0x526d91,.44),dark=metal(0x182636,.62,.48),face=metal(0x7896b5,.46);
+                const gold=metal(0x714009,.38,.88),pale=metal(0xa36a1b,.35,.84),blue=metal(0x122b49,.45,.76),dark=metal(0x080f1b,.68,.45),face=metal(0x29496a,.42,.72);
+                for(const m of [gold,pale,blue,dark,face]){m.envMapIntensity=.42;m.normalMap=this.surfaceLibrary?.elite?.normalMap||null;if(m.normalScale?.set)m.normalScale.set(.24,.24);}
                 const light=new THREE.MeshBasicMaterial({color:0xffd275,toneMapped:false}),white=new THREE.MeshBasicMaterial({color:0xfff4ce,toneMapped:false}),eye=new THREE.MeshBasicMaterial({color:0xb6efff,toneMapped:false});
                 const mesh=(parent,g,m,x,y,z,keep=false)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;o.userData.omegaPlate=keep;parent.add(o);return o;};
                 const shell=(parent,x,y,z,w,h,l,role,m=gold,keep=false)=>mesh(parent,this.sculptArmourGeometry(w,h,l,role,4),m,x,y,z,keep);
@@ -2417,13 +2418,12 @@
                 shell(d.torso,0,.30,0,.63,.47,.33,'chest',blue,true);
                 shell(d.torso,0,.105,0,.37,.20,.25,'waist',dark);
                 shell(d.torso,0,-.06,0,.42,.21,.27,'pelvis',gold,true);
-                // Tapered golden chest bands meet a central luminous sun reactor.
-                for(const q of [-1,1]){
-                    const plate=shell(d.torso,q*.135,.34,-.108,.27,.23,.15,'chest',gold,true);plate.rotation.z=q*.27;
-                    const crest=shell(d.torso,q*.13,.17,-.10,.20,.17,.10,'detail',pale,true);crest.rotation.z=-q*.27;
-                }
-                ring(d.torso,0,.32,-.201,.094,.018,pale);ring(d.torso,0,.32,-.220,.073,.009,light);
-                const reactor=mesh(d.torso,new THREE.SphereGeometry(.060,24,16),white,0,.32,-.225,true);reactor.scale.set(1,1,.45);
+                // A single angular cuirass with a tapered sternum and inset gold ribs.
+                const plateGeo=(points,depth=.025)=>{const sh=new THREE.Shape();points.forEach(([x,y],i)=>i?sh.lineTo(x,y):sh.moveTo(x,y));sh.closePath();const g=new THREE.ExtrudeGeometry(sh,{depth,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.009,bevelThickness:.007,curveSegments:1});g.translate(0,0,-depth/2);return g;};
+                const breast=mesh(d.torso,plateGeo([[-.276,.13],[-.23,.245],[-.08,.205],[0,.165],[.08,.205],[.23,.245],[.276,.13],[.185,-.025],[.075,-.13],[0,-.19],[-.075,-.13],[-.185,-.025]],.055),gold,0,.30,-.181,true);breast.userData.omegaCuirass=true;
+                for(const q of [-1,1]){const rib=mesh(d.torso,plateGeo([[0,.015],[q*.19,.13],[q*.20,.09],[q*.025,-.035]],.012),pale,0,.30,-.219,true);rib.raycast=()=>{};}
+                ring(d.torso,0,.32,-.233,.094,.018,pale);ring(d.torso,0,.32,-.251,.073,.009,light);
+                const reactor=mesh(d.torso,new THREE.SphereGeometry(.060,24,16),white,0,.32,-.26,true);reactor.scale.set(1,1,.45);
                 joint(d.torso,0,.55,0,.067);
                 d.head.position.set(0,p.headCenter-p.hip,0);
                 shell(d.head,0,0,0,.247,.25,.22,'helmet',blue,true);
@@ -2456,7 +2456,7 @@
                     const weapon=i===0?d.secondBlade:d.gunGroup;
                     wrist.add(weapon);weapon.position.set(0,-.055,-.025);
                     // The secondary arms are additional anatomical limbs, not floating guns.
-                    const aux=lower[i];aux.position.set(q*.29,.27,.09);joint(aux,0,0,0,.074);
+                    const aux=lower[i];aux.position.set(q*.35,.22,.04);joint(aux,0,0,0,.074);
                     shell(aux,q*.035,-.11,0,.145,.24,.16,'upperArm',blue,true);
                     const ae=pivot(aux,q*.045,-.235,0);joint(ae,0,0,0,.058);
                     shell(ae,0,-.105,0,.155,.22,.17,'forearm',gold,true);
@@ -2464,6 +2464,15 @@
                     const device=i===0?d.hookArm:d.machineArm;aw.add(device);device.position.set(0,-.045,-.028);
                     d.reaperElbows.push(elbow);d.omegaLowerArms.push({arm:aux,elbow:ae,side:q});
                 }
+                // Replace the enormous legacy texture-wrapped boxes with compact functional weapon meshes.
+                // Preserve the groups and all muzzle objects referenced by combat code.
+                for(const weapon of [d.gunGroup,d.secondBlade,d.machineArm,d.hookArm])for(const o of [...weapon.children])if(o.isMesh){weapon.remove(o);o.geometry.dispose();retired.add(o.material);}
+                const tube=(parent,x,y,z,r1,r2,len,m)=>{const o=mesh(parent,new THREE.CylinderGeometry(r1,r2,len,20),m,x,y,z,true);o.rotation.x=Math.PI/2;return o;};
+                const housing=(parent,w,h,l,z)=>{const o=mesh(parent,this.sculptArmourGeometry(w,l,h,'forearm',4),blue,0,0,z,true);o.rotation.x=Math.PI/2;return o;};
+                housing(d.gunGroup,.24,.24,.49,-.25);tube(d.gunGroup,0,0,-.53,.083,.103,.22,gold);tube(d.gunGroup,0,0,-.65,.058,.072,.08,dark);ring(d.gunGroup,0,0,-.70,.062,.010,light);d.muzzle.position.set(0,0,-.72);
+                housing(d.machineArm,.145,.15,.34,-.16);for(const x of [-.042,.042])tube(d.machineArm,x,0,-.40,.025,.032,.36,pale);d.machineMuzzle.position.set(0,0,-.61);
+                housing(d.hookArm,.15,.15,.28,-.12);for(const q of [-1,1]){const prong=mesh(d.hookArm,plateGeo([[0,0],[q*.074,.015],[q*.093,.11],[q*.05,.19],[q*.026,.14],[q*.042,.075]],.025),gold,0,0,-.23,true);prong.rotation.x=-Math.PI/2;}d.hookMuzzle.position.set(0,0,-.43);
+                tube(d.secondBlade,0,0,-.13,.045,.048,.25,dark);tube(d.secondBlade,0,0,-.26,.061,.052,.08,pale);this.addSaberEnergy(d.secondBlade,0xffad31,1.30,.028,0,0,-.95,Math.PI/2);
                 d.omegaAnatomy=true;
                 const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of retired)if(!used.has(m)&&m!==d.armor&&m!==d.glow)m.dispose();
             }
@@ -2975,9 +2984,10 @@
                     d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.torso.rotation.z=gait.sway||0;d.head.rotation.y=-gait.twist*.8;
                 }
                 if(d.omegaAnatomy){
-                    d.arms[1].rotation.set(.62,0,.18);d.reaperElbows[1].rotation.set(.35,0,0);d.gunGroup.rotation.set(-1.40+(d.recoil||0)*.12,0,0);d.gunGroup.position.set(0,-.055,-.025);
-                    for(const a of d.omegaLowerArms){a.arm.rotation.set(.50,0,a.side*.42);a.elbow.rotation.set(.48,0,0);}
-                    d.machineArm.rotation.x=-1.42+(d.recoil||0)*.12;d.hookArm.rotation.x=-1.42;
+                    d.arms[1].rotation.set(.48,0,.84);d.reaperElbows[1].rotation.set(.45,0,0);d.gunGroup.rotation.set(-1.40+(d.recoil||0)*.12,0,-.60);d.gunGroup.position.set(0,-.055,-.025);
+                    for(const a of d.omegaLowerArms){a.arm.rotation.set(.25,0,a.side*.48);a.elbow.rotation.set(.60,0,0);}
+                    d.arms[0].rotation.z-=.55;
+                    d.machineArm.rotation.set(-1.42+(d.recoil||0)*.12,0,-.30);d.hookArm.rotation.set(-1.42,0,.30);
                 }else if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 if(d.armor.userData?.hdArmour){
                     const m=d.armor,u=m.userData;m.color.copy(u.hdTint);
