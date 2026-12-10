@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.3
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.4
 
 ## Game modes
 
@@ -308,3 +308,8 @@ Nine anatomical shell profiles replace the base rectangular armour, with distinc
 ## v3.3 — Reaper anatomical redesign
 
 Wave 40's Reaper and its shadow clone now use a dedicated humanoid rig with a smaller tapered helmet, swept horns, angular red eyes, narrow waist, layered chest, separate neck, elongated legs, articulated elbows and mechanical hands. The split cape uses a dynamically deformed mesh. The existing saber groups and muzzle are retained and reparented to wrist joints; idle, guard, and attack poses follow the arms. The design preserves uploaded Reaper armour on major plates and uses contrasting plain metal for mask and joints. Health, damage, movement speed and encounter timers remain unchanged; visible raycast geometry and weapon transforms are different. 1960 mock/logic assertions passed, including anatomy, rig construction and weapon attachment. Real WebGL appearance, saber alignment, and mobile performance require browser testing. Other bosses retain v3.2 body shapes.
+
+
+## v3.4 — Rigged humanoid Reaper
+
+`reaper-base.glb` is the Quaternius Universal Base Characters SuperHero_Male (CC0), supplied by the user: 12,566 source triangles, 65 skeletal joints, 621,376 bytes. The Three.js r128 GLTFLoader is loaded from jsDelivr. The model is loaded once on first Reaper encounter; failure leaves the existing procedural model playable. Each Reaper gets cloned bones, geometry and material. The body uses a dark metallic anatomical colour treatment, with the existing custom helmet, cape, selected HD armour panels and sabers retained; unarmoured head triangles are omitted. Limb bone directions follow the existing combat rig; saber grips follow the imported hand positions. Existing procedural raycast proxies are retained, so exact visible surface and hit surface can differ. No combat tuning changes. 1970 logic/mock assertions pass. Actual loader, bone deformation, visual alignment, Pages publication and device performance have not been verified in a browser. Other humanoids retain existing models.
