@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.0</span>
+                <span id="buildVersion">v5.1</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.0 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.1 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -2295,6 +2295,41 @@
             // Hand-authored low-poly hard-surface art. Detail meshes are cosmetic:
             // existing combat meshes, vulnerable core/head tags, muzzle positions and collision radii remain authoritative.
             reaperProportions(){return {hip:.98,knee:.46,headCenter:1.70,headHeight:.235,shoulderX:.345,shoulderY:1.47,upperArm:.275,forearm:.265,waist:.31,chest:.60,pelvis:.39};}
+            reaperPauldronGeometry(side=1,layer=0){
+                // Closed, mirrored hard-surface shells along the shoulder-to-elbow axis.
+                // Sweep the outer lip backwards and downwards; preserve a raised, pointed crest.
+                const q=side<0?-1:1,segments=32,positions=[],uv=[],indices=[];
+                const rings=layer===0?[
+                    [-.087,.025,.033,.074,.005],[-.073,.065,.068,.105,.004],
+                    [-.020,.087,.090,.136,0],[.054,.081,.103,.153,.012],
+                    [.124,.047,.094,.138,.027],[.187,.001,.054,.082,.048],
+                    [.220,-.035,.012,.024,.060],[.224,-.039,.004,.008,.063]
+                ]:[
+                    [-.050,-.050,.028,.079,.005],[-.025,-.066,.050,.103,.010],
+                    [.045,-.076,.063,.119,.015],[.103,-.105,.055,.103,.030],
+                    [.152,-.138,.033,.063,.043],[.176,-.162,.006,.015,.053]
+                ];
+                for(let j=0;j<rings.length;j++){
+                    const [x,y,ry,rz,z]=rings[j];
+                    for(let i=0;i<=segments;i++){
+                        const angle=Math.PI/2+i*2*Math.PI/segments,c=Math.cos(angle),sn=Math.sin(angle);
+                        // Superellipse yields broad beveled faces, with no faceted box silhouette.
+                        positions.push(q*x,y+ry*Math.sign(c)*Math.pow(Math.abs(c),.66),z+rz*Math.sign(sn)*Math.pow(Math.abs(sn),.76));
+                        uv.push(i/segments,j/(rings.length-1));
+                    }
+                }
+                const tri=(a,b,c)=>q>0?indices.push(a,b,c):indices.push(a,c,b);
+                for(let j=0;j<rings.length-1;j++)for(let i=0;i<segments;i++){
+                    const a=j*(segments+1)+i,b=a+1,c=a+segments+1,d=c+1;tri(a,b,c);tri(b,d,c);
+                }
+                for(const j of [0,rings.length-1]){
+                    const [x,y,, ,z]=rings[j],k=positions.length/3;positions.push(q*x,y,z);uv.push(.5,j===0?0:1);
+                    for(let i=0;i<segments;i++){const a=j*(segments+1)+i;if(j===0)tri(k,a+1,a);else tri(k,a,a+1);}
+                }
+                const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();
+                const n=g.attributes.normal;if(n?.getX)for(let j=0;j<rings.length;j++){const a=j*(segments+1),b=a+segments,x=n.getX(a)+n.getX(b),y=n.getY(a)+n.getY(b),z=n.getZ(a)+n.getZ(b),l=Math.hypot(x,y,z)||1;n.setXYZ(a,x/l,y/l,z/l);n.setXYZ(b,x/l,y/l,z/l);}
+                g.computeBoundingSphere();return g;
+            }
             buildReaperAnatomy(enemy){
                 const d=enemy.userData,p=this.reaperProportions(),retired=new Set();
                 // Retain rig, joint pivots and combat blade objects, removing generic body shells.
@@ -2333,7 +2368,13 @@
                     shell(knee,0,-.025,-.055,.13,.12,.095,'detail',trim,q);ball(knee,0,-.37,0,.052);
                     shell(knee,0,-.405,-.055,.17,.108,.29,'boot',black,q);
                     arm.position.set(q*p.shoulderX,p.shoulderY-p.hip,0);ball(arm,0,0,0,.075);
-                    const shoulder=shell(arm,q*.01,.025,0,.235,.185,.265,'shoulder',d.armor,q);shoulder.rotation.z=q*.25;
+                    // A two-piece articulated pauldron with a raised crest, swept outer tip and recessed red light.
+                    const shoulder=part(arm,this.reaperPauldronGeometry(q,0),d.armor,0,0,0,'shoulder',q,false);
+                    shoulder.userData.reaperPauldron=true;
+                    const under=part(arm,this.reaperPauldronGeometry(q,1),trim,0,0,0,'shoulder',q,false);
+                    under.userData.reaperPauldron=true;
+                    const slot=part(arm,new THREE.SphereGeometry(.032,16,10),red,q*.067,-.043,-.121,'shoulder',q,false);
+                    slot.scale.set(1.45,.38,.24);slot.rotation.z=-q*.34;slot.userData.reaperPauldron=true;
                     shell(arm,0,-.137,0,.119,.24,.143,'upperArm',d.armor,q);
                     const elbow=pivot(arm,0,-p.upperArm,0);ball(elbow,0,0,0,.057);
                     shell(elbow,0,-.123,-.01,.146,.229,.166,'forearm',d.armor,q);
@@ -2483,7 +2524,7 @@
                             const role=o.userData.armourRole;
                             const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||d.arms.includes(node)&&role==='shoulder';
                             if(keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
-                            if(keep&&d.arms.includes(node)&&role==='shoulder')o.scale.multiplyScalar(.82);
+                            if(keep&&d.arms.includes(node)&&role==='shoulder'&&!o.userData.reaperPauldron)o.scale.multiplyScalar(.82);
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
                         }
                     }
