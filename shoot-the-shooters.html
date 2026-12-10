@@ -697,8 +697,12 @@
         <div id="debugConsole"></div>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+    <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+    <script type="module">
+        import * as Three from 'three';
+        import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+        window.THREE={...Three,GLTFLoader};
+    </script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -871,7 +875,8 @@
                 
                 // Setup renderer
                 this.renderer.autoClear = false;
-                this.renderer.outputEncoding=THREE.sRGBEncoding;
+                this.renderer.outputColorSpace=THREE.SRGBColorSpace;
+                this.renderer.useLegacyLights=true; // Transitional lighting parity; recalibrate before dropping legacy mode.
                 this.renderer.toneMapping=THREE.ACESFilmicToneMapping;
                 this.renderer.toneMappingExposure=1.05;
                 this.onWindowResize();
@@ -947,14 +952,14 @@
                 const img=ctx.createImageData(256,256);
                 for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,k=Math.round(164+7*Math.cos(x*Math.PI/64)*Math.cos(y*Math.PI/128)+(rnd()-.5)*38);img.data[i]=img.data[i+1]=img.data[i+2]=k;img.data[i+3]=255;}
                 ctx.putImageData(img,0,0);ctx.strokeStyle='rgba(25,30,37,.16)';ctx.lineWidth=2;ctx.strokeRect(0,0,256,256);
-                const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(30,30);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return tex;
+                const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(30,30);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return tex;
             }
             prepareSerpentSkin(){
                 // Shared, power-of-two canvases remain valid before/after asynchronous texture loading.
                 const size=1024,cv=document.createElement('canvas'),mask=document.createElement('canvas'),height=document.createElement('canvas');
                 for(const c of [cv,mask,height])c.width=c.height=size;
                 const ctx=cv.getContext('2d'),ec=mask.getContext('2d'),hc=height.getContext('2d');if(!ctx||!ec||!hc)return;
-                const setup=(c,srgb)=>{const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());return tex;};
+                const setup=(c,srgb)=>{const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());return tex;};
                 const skin={map:setup(cv,true),emissiveMap:setup(mask,true),bumpMap:setup(height,false),source:'procedural'};
                 this.serpentSkin=skin;
                 const rebuildMasks=()=>{
@@ -1070,8 +1075,8 @@
                     for(let i=0;i<count;i++){const x=rnd()*size,y=rnd()*size;const bright=rnd()>.5;a.fillStyle=bright?'rgba(255,255,255,.095)':'rgba(18,24,32,.12)';a.fillRect(x,y,1+rnd()*(kind==='weapon'?7:3),1);if(i%3===0){h.fillStyle=bright?'rgba(255,255,255,.08)':'rgba(0,0,0,.10)';h.fillRect(x,y,2,1);q.fillStyle=bright?'rgba(255,255,255,.12)':'rgba(0,0,0,.10)';q.fillRect(x,y,2,1);}}
                     const ao=document.createElement('canvas');ao.width=ao.height=size*hd;const ac=ao.getContext('2d');ac.scale(hd,hd);ac.fillStyle='#fff';ac.fillRect(0,0,size,size);
                     if(['floor','wall','cover','facade','ruin'].includes(kind)){const nx=kind==='facade'?3:kind==='floor'||kind==='wall'?2:1,ny=kind==='facade'?4:nx;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*size/nx,y=j*size/ny,w=size/nx,l=size/ny;ac.fillStyle='#3b3b3b';ac.fillRect(x,y,w,l);ac.fillStyle='#a2a2a2';ac.fillRect(x+3,y+3,w-6,l-6);ac.fillStyle='#fff';ac.fillRect(x+8,y+8,w-16,l-16);if(kind==='facade'){ac.fillStyle='#888';ac.fillRect(x+10,y+10,65,42);}}}
-                    const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
-                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),normalMap:texture(this.normalFromHeight(relief,2.2),false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null,aoMap:hd===2?texture(ao,false):null};
+                    const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
+                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),normalMap:texture(this.normalFromHeight(relief,2.2),false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null,aoMap:hd===2?texture(ao,false):null};if(this.surfaceLibrary[kind].aoMap)this.surfaceLibrary[kind].aoMap.channel=1;
                 }
                 const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');
                 if(ctx){const g=ctx.createRadialGradient(64,64,4,64,64,63);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.40,'rgba(0,0,0,.42)');g.addColorStop(.72,'rgba(0,0,0,.19)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);this.contactTexture=new THREE.CanvasTexture(cv);}
@@ -1089,11 +1094,11 @@
                 for(let f=0;f<6;f++)for(let i=0;i<4;i++){const j=f*4+i;uv.setXY(j,uv.getX(j)*dims[f][0]/tile,uv.getY(j)*dims[f][1]/tile);}uv.needsUpdate=true;
                 return geometry;
             }
-            worldBox(w,h,l,kind){const g=this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);g.setAttribute('uv2',g.attributes.uv.clone());return g;}
+            worldBox(w,h,l,kind){const g=this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);g.setAttribute('uv1',g.attributes.uv.clone());return g;}
             createAtmosphericSky(){
                 const cv=document.createElement('canvas');cv.width=4096;cv.height=2048;const ctx=cv.getContext('2d');if(!ctx)return;
                 if(this.renderer?.capabilities?.maxTextureSize<4096){cv.width=2048;cv.height=1024;}
-                this.skyCanvas=cv;this.skyTexture=new THREE.CanvasTexture(cv);this.skyTexture.encoding=THREE.sRGBEncoding;this.skyTexture.minFilter=THREE.LinearMipmapLinearFilter;this.skyTexture.magFilter=THREE.LinearFilter;this.skyTexture.anisotropy=Math.min(8,this.renderer?.capabilities?.getMaxAnisotropy?.()||1);
+                this.skyCanvas=cv;this.skyTexture=new THREE.CanvasTexture(cv);this.skyTexture.colorSpace=THREE.SRGBColorSpace;this.skyTexture.minFilter=THREE.LinearMipmapLinearFilter;this.skyTexture.magFilter=THREE.LinearFilter;this.skyTexture.anisotropy=Math.min(8,this.renderer?.capabilities?.getMaxAnisotropy?.()||1);
                 this.skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,64,40),new THREE.MeshBasicMaterial({map:this.skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));
                 this.skyDome.renderOrder=-1000;this.skyDome.raycast=()=>{};this.scene.add(this.skyDome);
                 this.paintAtmosphericSky(CAMPAIGN_THEMES[0]);
@@ -1139,12 +1144,12 @@
                 for(let i=0;i<280;i++){const x=rnd()*512,y=rnd()*256,r=2+rnd()*21;
                     for(const px of [x-512,x,x+512]){const g=ctx.createRadialGradient(px-r*.15,y-r*.16,r*.15,px,y,r);g.addColorStop(0,'rgba(45,65,94,.35)');g.addColorStop(.68,'rgba(70,90,118,.24)');g.addColorStop(.86,'rgba(240,248,255,.30)');g.addColorStop(1,'rgba(240,248,255,0)');ctx.fillStyle=g;ctx.fillRect(px-r,y-r,r*2,r*2);}
                 }
-                const texture=new THREE.CanvasTexture(cv);texture.encoding=THREE.sRGBEncoding;return texture;
+                const texture=new THREE.CanvasTexture(cv);texture.colorSpace=THREE.SRGBColorSpace;return texture;
             }
             createWeaponLighting(){
                 const fill=new THREE.HemisphereLight(0xd5eaff,0x536074,1.45);fill.layers.set(1);this.camera.add(fill);
-                const key=new THREE.PointLight(0xd5e9ff,1.3,4);key.position.set(-.65,.8,.25);key.layers.set(1);this.camera.add(key);
-                const rim=new THREE.PointLight(0x67aaff,.75,3);rim.position.set(.7,.15,-1);rim.layers.set(1);this.camera.add(rim);
+                const key=new THREE.PointLight(0xd5e9ff,1.3,4,1);key.position.set(-.65,.8,.25);key.layers.set(1);this.camera.add(key);
+                const rim=new THREE.PointLight(0x67aaff,.75,3,1);rim.position.set(.7,.15,-1);rim.layers.set(1);this.camera.add(rim);
             }
             createContactShadowBatch(solids){
                 if(!this.contactTexture)return null;
@@ -1214,7 +1219,7 @@
                     for(let n=0;n<850;n++){const xx=rnd()*256,yy=rnd()*256,len=1+rnd()*5;a.fillStyle=rnd()>.5?'#b9c9e00c':'#00000016';a.fillRect(xx,yy,len,1);if(n%4===0){h.fillStyle='#dddddd18';h.fillRect(xx,yy,len,1);}}
                     for(const ctx of [a,h,q,m,e])ctx.restore();
                 }
-                const make=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
+                const make=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
                 return {key:'reaper',ready:true,map:make(canvases[0],true),normalMap:make(this.normalFromHeight(canvases[1],2.6),false),roughnessMap:make(canvases[2],false),metalnessMap:make(canvases[3],false),emissiveMap:make(canvases[4],true),width:size,height:size,reaperAtlas:true};
             }
             requestArmourSkin(key){
@@ -1232,7 +1237,7 @@
                             const cv=document.createElement('canvas'),dim=v=>cap.isWebGL2?Math.min(limit,v):Math.min(limit,2**Math.ceil(Math.log2(v)));
                             cv.width=dim(img.width);cv.height=dim(img.height);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);source=cv;
                         }
-                        const make=(source,srgb)=>{const t=new THREE.Texture(source);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(8,cap.getMaxAnisotropy());t.needsUpdate=true;return t;};
+                        const make=(source,srgb)=>{const t=new THREE.Texture(source);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=srgb?THREE.SRGBColorSpace:THREE.NoColorSpace;t.anisotropy=Math.min(8,cap.getMaxAnisotropy());t.needsUpdate=true;return t;};
                         const n=512,base=document.createElement('canvas'),em=document.createElement('canvas'),bump=document.createElement('canvas'),rough=document.createElement('canvas');
                         for(const c of [base,em,bump,rough])c.width=c.height=n;
                         const ctx=base.getContext('2d'),ec=em.getContext('2d'),bc=bump.getContext('2d'),rc=rough.getContext('2d');
@@ -1350,7 +1355,7 @@
                 // Ground
                 const groundGeometry = new THREE.PlaneGeometry(CITY.half*2,CITY.half*2);
                 const groundMaterial=this.surfaceMaterial('floor',0x687281,{envMapIntensity:.45});
-                const guv=groundGeometry.attributes.uv;for(let i=0;i<guv.count;i++)guv.setXY(i,guv.getX(i)*CITY.half/2,guv.getY(i)*CITY.half/2);guv.needsUpdate=true;groundGeometry.setAttribute('uv2',guv.clone());
+                const guv=groundGeometry.attributes.uv;for(let i=0;i<guv.count;i++)guv.setXY(i,guv.getX(i)*CITY.half/2,guv.getY(i)*CITY.half/2);guv.needsUpdate=true;groundGeometry.setAttribute('uv1',guv.clone());
                 const ground = new THREE.Mesh(groundGeometry, groundMaterial);
                 ground.rotation.x = -Math.PI / 2;
                 ground.receiveShadow = true;
@@ -1475,7 +1480,7 @@
                 const materials={tower:towerMat,rib:ribMat,glass:glassMat,cyan:neon(0x36cfff),pink:neon(0xe84cff),amber:neon(0xffb363),green:foliage,solar,spire:ribMat,trees:foliage};this.cityArchitecture={materials,batches:{}};
                 for(const [kind,items] of Object.entries(lists)){
                     const geo=kind==='spire'?new THREE.ConeGeometry(.5,1,5):kind==='trees'?new THREE.IcosahedronGeometry(.5,2):new THREE.BoxGeometry(1,1,1);
-                    if(kind==='tower'){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,uv.getY(i)*12);geo.setAttribute('uv2',uv.clone());}
+                    if(kind==='tower'){const uv=geo.attributes.uv;for(let i=0;i<uv.count;i++)uv.setXY(i,uv.getX(i)*2,uv.getY(i)*12);geo.setAttribute('uv1',uv.clone());}
                     const batch=new THREE.InstancedMesh(geo,materials[kind],items.length),o=new THREE.Object3D();
                     items.forEach(([x,y,z,w,h,d,ry,rx],i)=>{o.position.set(x,y,z);o.scale.set(w,h,d);o.rotation.set(rx,ry,0);o.updateMatrix();batch.setMatrixAt(i,o.matrix);});batch.instanceMatrix.needsUpdate=true;batch.frustumCulled=false;batch.raycast=()=>{};batch.receiveShadow=['green','solar','trees'].includes(kind);this.scene.add(batch);this.cityArchitecture.batches[kind]=batch;
                 }
@@ -1507,7 +1512,7 @@
                 for(const o of this.scene.children){if(!o.isMesh||o===this.ground||o===this.skyDome||o===this.cityMoon||o===this.cityMoonRing||Object.values(this.cityArchitecture?.batches||{}).includes(o))continue;
                     const m=o.material;if(!m?.isMeshStandardMaterial||seen.has(m))continue;seen.add(m);
                     // Only world meshes use this material, and each receives compatible UV2.
-                    if(m.map){const kind=Object.keys(this.surfaceLibrary).find(k=>this.surfaceLibrary[k].map===m.map);if(kind&&this.surfaceLibrary[kind].aoMap){for(const mesh of this.scene.children)if(mesh.material===m&&mesh.geometry?.attributes?.uv&&!mesh.geometry.attributes.uv2)mesh.geometry.setAttribute('uv2',mesh.geometry.attributes.uv.clone());m.aoMap=this.surfaceLibrary[kind].aoMap;m.aoMapIntensity=.88;m.needsUpdate=true;}}
+                    if(m.map){const kind=Object.keys(this.surfaceLibrary).find(k=>this.surfaceLibrary[k].map===m.map);if(kind&&this.surfaceLibrary[kind].aoMap){for(const mesh of this.scene.children)if(mesh.material===m&&mesh.geometry?.attributes?.uv&&!mesh.geometry.attributes.uv1)mesh.geometry.setAttribute('uv1',mesh.geometry.attributes.uv.clone());m.aoMap=this.surfaceLibrary[kind].aoMap;m.aoMapIntensity=.88;m.needsUpdate=true;}}
                     this.cityBaseMaterials.push({m,color:m.color.clone(),metal:m.metalness});
                 }
                 this.ground.material.aoMap=this.surfaceLibrary.floor.aoMap;this.ground.material.aoMapIntensity=.85;this.ground.material.needsUpdate=true;
@@ -2396,9 +2401,8 @@
                 return {relief,colour:[shade*.78,shade*.88,shade*1.10],plate};
             }
             makeReaperBodyMaterial(d){
-                // r128 does NOT infer skinning from SkinnedMesh: replacement materials must
-                // explicitly opt in, or the visible body remains in its bind pose.
-                return new THREE.MeshStandardMaterial({color:d.shadowClone?0xbda1ff:0xe0e6ef,skinning:true,vertexColors:true,normalMap:this.surfaceLibrary?.grip?.normalMap||null,metalness:.56,roughness:.49,envMapIntensity:.42,transparent:!!d.shadowClone,opacity:d.shadowClone?.55:1});
+                // r160 infers skinning from SkinnedMesh; keep the actual bound skeleton.
+                return new THREE.MeshStandardMaterial({color:d.shadowClone?0xbda1ff:0xe0e6ef,vertexColors:true,normalMap:this.surfaceLibrary?.grip?.normalMap||null,metalness:.56,roughness:.49,envMapIntensity:.42,transparent:!!d.shadowClone,opacity:d.shadowClone?.55:1});
             }
             reaperMotionProfile(speed,heightScale=2.35){
                 // Distance-driven gait. Step length is measured in arena units and scaled
@@ -2467,7 +2471,7 @@
                     material=this.makeReaperBodyMaterial(d);
                     material.userData={noHDArmour:true};body.material=material;body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;
                     // Ray hits continue to use the existing articulated combat proxy, since
-                    // r128 skinned-mesh raycasting does not reliably match a deformed mesh.
+                    // skinned-mesh raycasting does not reliably match a deformed mesh.
                     body.raycast=()=>{};
                     const map=new Map(bones.map(b=>[b.name,b])),rest=new Map(bones.map(b=>[b.name,b.quaternion.clone()]));
                     root.rotation.y=Math.PI;root.position.y=.010;d.rig.add(root);
@@ -2511,12 +2515,12 @@
             }
             groundReaperBody(d){
                 const data=d.reaperImported;
-                if(!data||Math.abs(d.jumpV||0)>.01||!data.soleIndices.length||typeof data.body.boneTransform!=='function')return;
-                // r128 updates the attached bindMatrixInverse in updateMatrixWorld, not
+                if(!data||Math.abs(d.jumpV||0)>.01||!data.soleIndices.length||typeof data.body.applyBoneTransform!=='function')return;
+                // The renderer updates the attached bindMatrixInverse in updateMatrixWorld, not
                 // updateWorldMatrix. This is needed before CPU sampling skinned vertices.
                 d.rig.updateMatrixWorld(true);
                 const v=new THREE.Vector3();let lowest=Infinity;
-                for(const i of data.soleIndices){data.body.boneTransform(i,v);data.body.localToWorld(v);d.rig.worldToLocal(v);lowest=Math.min(lowest,v.y);}
+                for(const i of data.soleIndices){v.fromBufferAttribute(data.body.geometry.attributes.position,i);data.body.applyBoneTransform(i,v);data.body.localToWorld(v);d.rig.worldToLocal(v);lowest=Math.min(lowest,v.y);}
                 const offset=this.reaperGroundOffset(lowest,false);
                 data.root.position.y+=offset;d.torso.position.y+=offset;d.rig.updateWorldMatrix(true,true);d.rig.updateMatrixWorld(true);
             }
@@ -4365,7 +4369,7 @@
                         const i=(y*128+x)*4,shade=smoke?Math.round(156+60*n):Math.round(15+24*n+45*r);
                         p[i]=shade;p[i+1]=smoke?shade:shade*.72;p[i+2]=smoke?shade:shade*.54;p[i+3]=Math.round(255*Math.min(1,alpha));
                     }
-                    ctx.putImageData(image,0,0);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+                    ctx.putImageData(image,0,0);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;
                 };
                 this.combatTextures={soot:make(false),smoke:make(true)};return this.combatTextures;
             }
@@ -5710,7 +5714,7 @@
                 if(!this.renderer.capabilities.isWebGL2){this.bloomUnavailable=true;return;}
                 const resources=[];
                 try{
-                    const target=(depth=false)=>{const t=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:depth,stencilBuffer:false});t.texture.generateMipmaps=false;resources.push(t);return t;};
+                    const target=(depth=false)=>{const t=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:this.renderer.extensions.has('EXT_color_buffer_float')?THREE.HalfFloatType:THREE.UnsignedByteType,depthBuffer:depth,stencilBuffer:false});t.texture.generateMipmaps=false;resources.push(t);return t;};
                     const vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
                     const material=(uniforms,fragment)=>{const m=new THREE.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending});resources.push(m);return m;};
                     const bright=material({source:{value:null},texel:{value:new THREE.Vector2(1,1)}},`
@@ -5739,8 +5743,10 @@
                         void main(){
                             vec3 base=texture2D(source,vUv).rgb,halo=texture2D(glow,vUv).rgb*strength;
                             gl_FragColor=vec4(base+halo,1.0);
-                            #include <encodings_fragment>
+                            #include <tonemapping_fragment>
+                            #include <colorspace_fragment>
                         }`);
+                    composite.toneMapped=true;
                     const scene=new THREE.Scene(),camera=new THREE.Camera(),geometry=new THREE.PlaneGeometry(2,2);resources.push(geometry);
                     const quad=new THREE.Mesh(geometry,bright);quad.frustumCulled=false;scene.add(quad);
                     this.bloom={scene,camera,quad,bright,blur,composite,world:target(true),a:target(),b:target(),size:new THREE.Vector2(),resources,w:0,h:0};
