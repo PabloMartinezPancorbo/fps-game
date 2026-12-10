@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.9
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.1
 
 ## Game modes
 
@@ -338,3 +338,10 @@ Player and enemy shots leave persistent blackened terrain decals, with larger ma
 ## v3.9 — The Fall of Solaris
 
 Campaign opens with seven simulated seconds of peaceful solarpunk exploration before the first enemy spawn. Boss practice still starts immediately. The 1024×512 spherical sky uses a cached five-octave procedural cloud field, interpolated wave-dependent sky colours, and an enlarged moon that becomes visible later. A 52-tower decorative skyline adds stepped crowns, glass cores, spires, fins and illuminated sign panels; instanced gardens, tree canopies and solar panels fade from the environment as the campaign deteriorates. Permanent world materials progressively darken and neon intensifies, with crimson highlights on wave 51. World texture resolution doubles to 512×512 and compatible secondary UV coordinates support baked ambient occlusion on floors, walls, façades and themed cover. Dynamic directional shadow bounds are focused around the player. Existing collision/navigation geometry, boss mechanics, persistent scorch marks, weapons and difficulty remain unchanged. The seven-second opening and per-wave visual evolution are deliberate design choices; vegetation is decorative, the sky is procedural rather than a photographic skybox, and changes are applied at wave boundaries. 2,319 logic/mock assertions pass. Actual WebGL rendering, mobile frame rate and live Pages deployment remain unverified.
+
+
+## v4.1 — AURA cinematic voice integration
+
+The 61-wave v4.0 campaign now uses the uploaded Arabella ElevenLabs recordings. Three original ZIP files are retained in the root; the game preloads them, reads local ZIP headers, and turns the 17 classified MP3 entries into reusable audio object URLs. Stored entries work directly; deflated entries require browser DecompressionStream('deflate-raw'). Missing files, unsupported archive compression or rejected audio playback fall back to browser speech synthesis where available, with subtitles retained. The unidentified Part 3 recording is intentionally not played. Spider web and victory use fallback speech until their recordings are positively identified or supplied. Filenames follow the supplied pack labels; spoken content has not been transcribed or independently matched.
+
+Campaign opening is now 23 simulated seconds to accommodate the 22.4-second narration. Boss practice starts immediately. AURA introduces the seven boss encounters, warns about critical health, leap attacks, webs, thrown blades and nearby enemy encirclement, reacts to shadow clones and berserk activation, and narrates boss defeat and campaign conclusion. Routine dialogue uses a 55-second global cooldown and 100-second same-line cooldown; critical warnings have an 8-second shared and 30-second per-line cooldown. Audio is single-channel, with priority queuing or critical interruption. No combat balance changes. 2,369 logic/mock assertions pass; browser ZIP decompression, autoplay policy, actual dialogue alignment and live Pages publication still require device validation.
