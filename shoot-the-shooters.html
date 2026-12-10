@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.7</span>
+                <span id="buildVersion">v5.8</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.7 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.8 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -1851,7 +1851,7 @@
                 if(d.spec.tier===6&&part!=='core'){d.shieldFlash=.5;return false;}
                 if(d.spec.tier===2&&part==='body')return false;
                 const amount=(lethal?(d.spec.armored?(d.spec.boss?300:240)*(1+ARSENAL.damageStep*this.arsenalTier()):d.health):damage)*(this.hero?.berserk>0?RAGE.damage:1);
-                const before=d.health;d.health=Math.max(0,d.health-amount);d.hit=1;this.chargeRage(before-d.health);return true;
+                const before=d.health,multiplier=d.spec.tier===5&&part==='core'?3:1;d.health=Math.max(0,d.health-amount*multiplier);d.hit=1;this.chargeRage(before-d.health);return true;
             }
             spawnModeWave(){this.spawnCampaignWave(this.gameState.wave);if(this.renderer)this.assistantSay(BOSS_WAVES.includes(this.gameState.wave)?'boss_'+this.gameState.wave:this.gameState.wave===1?'invasion':'wave',BOSS_WAVES.includes(this.gameState.wave)||this.gameState.wave===1);}
             spawnCampaignWave(wave){
@@ -2423,7 +2423,9 @@
                 const breast=mesh(d.torso,plateGeo([[-.276,.13],[-.23,.245],[-.08,.205],[0,.165],[.08,.205],[.23,.245],[.276,.13],[.185,-.025],[.075,-.13],[0,-.19],[-.075,-.13],[-.185,-.025]],.055),gold,0,.30,-.181,true);breast.userData.omegaCuirass=true;
                 for(const q of [-1,1]){const rib=mesh(d.torso,plateGeo([[0,.015],[q*.19,.13],[q*.20,.09],[q*.025,-.035]],.012),pale,0,.30,-.219,true);rib.raycast=()=>{};}
                 ring(d.torso,0,.32,-.233,.094,.018,pale);ring(d.torso,0,.32,-.251,.073,.009,light);
-                const reactor=mesh(d.torso,new THREE.SphereGeometry(.060,24,16),white,0,.32,-.26,true);reactor.scale.set(1,1,.45);
+                const reactor=mesh(d.torso,new THREE.SphereGeometry(.072,32,20),new THREE.MeshBasicMaterial({color:0xffd477,toneMapped:false}),0,.32,-.271,true);reactor.scale.set(1,1,.65);reactor.userData.bossPart='core';d.omegaCore=reactor;
+                d.omegaCoreMuzzle=pivot(d.torso,0,.32,-.33);d.omegaCoreClock=3;d.omegaCoreCharge=0;
+                const coreRim=ring(d.torso,0,.32,-.276,.083,.005,light);d.omegaCoreRim=coreRim;
                 joint(d.torso,0,.55,0,.067);
                 d.head.position.set(0,p.headCenter-p.hip,0);
                 shell(d.head,0,0,0,.247,.25,.22,'helmet',blue,true);
@@ -2984,9 +2986,9 @@
                     d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.torso.rotation.z=gait.sway||0;d.head.rotation.y=-gait.twist*.8;
                 }
                 if(d.omegaAnatomy){
-                    d.arms[1].rotation.set(.48,0,.84);d.reaperElbows[1].rotation.set(.45,0,0);d.gunGroup.rotation.set(-1.40+(d.recoil||0)*.12,0,-.60);d.gunGroup.position.set(0,-.055,-.025);
-                    for(const a of d.omegaLowerArms){a.arm.rotation.set(.25,0,a.side*.48);a.elbow.rotation.set(.60,0,0);}
-                    d.arms[0].rotation.z-=.55;
+                    d.arms[1].rotation.set(.48,0,1.12);d.reaperElbows[1].rotation.set(.45,0,0);d.gunGroup.rotation.set(-1.40+(d.recoil||0)*.12,0,-.60);d.gunGroup.position.set(0,-.055,-.025);
+                    for(const a of d.omegaLowerArms){a.arm.rotation.set(.25,0,a.side*.28);a.elbow.rotation.set(.60,0,0);}
+                    d.arms[0].rotation.z=Math.min(-.78,d.arms[0].rotation.z-.80);
                     d.machineArm.rotation.set(-1.42+(d.recoil||0)*.12,0,-.30);d.hookArm.rotation.set(-1.42,0,.30);
                 }else if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 if(d.armor.userData?.hdArmour){
@@ -3208,11 +3210,32 @@
                 if(this.hero.shield>0)return;
                 this.hero.bossForce={enemy,kind,time:duration};
             }
+            updateOmegaCore(enemy,dt){
+                const d=enemy.userData;
+                if(!d.omegaCoreMuzzle||d.health<=0)return;
+                if(d.omegaCoreCharge>0){
+                    d.omegaCoreCharge=Math.max(0,d.omegaCoreCharge-dt);
+                    const progress=1-d.omegaCoreCharge/1.1;
+                    d.omegaCore.material.color.setHex(progress>.5?0xffffff:0xffe7a1);
+                    if(d.omegaCoreCharge===0){
+                        this.enemyShoot(enemy,'blaster',d.omegaCoreMuzzle);
+                        d.omegaCoreClock=d.health<d.maxHealth*.35?3.4:5.2;
+                        d.omegaCore.material.color.setHex(0xffd477);
+                    }
+                    return;
+                }
+                d.omegaCoreClock=Math.max(0,(d.omegaCoreClock??3)-dt);
+                if(d.omegaCoreClock===0){
+                    d.omegaCoreCharge=1.1;
+                    d.omegaCore.material.color.setHex(0xffe7a1);
+                }
+            }
             updateOmega(enemy,dt){
                 const d=enemy.userData,p=enemy.position,origin=this.enemyAimPoint(enemy),to=this.camera.position.clone().sub(origin),dist=to.length();
                 this.updateSaberMelee(enemy,dt,18);
                 if(!this.gameState.isPlaying)return;
                 d.attackTimer-=dt;
+                this.updateOmegaCore(enemy,dt);
                 // Independent weapons fire even while the hook or saber is active.
                 d.megaClock=(d.megaClock??.2)-dt;d.machineClock=(d.machineClock??.6)-dt;
                 if(d.megaClock<=0){this.enemyShoot(enemy,'blaster',d.muzzle);d.megaClock=d.health<d.maxHealth*.35?1.25:1.8;}
@@ -3492,13 +3515,14 @@
                 const hud=document.getElementById('bossHUD');hud.hidden=!boss;document.getElementById('ui').classList.toggle('boss-active',!!boss);
                 if(!boss)return;
                 const d=boss.userData,t=d.spec.tier,pct=Math.max(0,100*d.health/d.maxHealth),phase=pct>66.67?1:pct>33.33?2:3;
-                let status=t===1?'CONCUSSIVE PLASMA':t===2?'TARGET HEAD':t===3?'SHIELD CYCLE':t===4?'DUAL SABERS':t===5?'FOUR WEAPONS':d.shieldUp?'CORE SHIELDED':'TARGET CORE';
+                let status=t===1?'CONCUSSIVE PLASMA':t===2?'TARGET HEAD':t===3?'SHIELD CYCLE':t===4?'DUAL SABERS':t===5?'TARGET CHEST CORE':d.shieldUp?'CORE SHIELDED':'TARGET CORE';
                 if(d.spec.spider)status=d.spiderLeap?'LEAP · EVADE':d.spiderClimb?'WALL CRAWLING':'ELECTRIC WEB';
                 if(d.shieldUp)status=t===6?'CORE SHIELDED':'SHIELDED';
                 if(d.venomWarning>0)status='VENOM SPIT INCOMING';
                 else if(d.serpent)status=d.biteState==='opening'||d.biteState==='snapping'?'BITE INCOMING':d.snakeDashTime>0?'CHARGING':'RECOVERING · AIM AT HEAD';
                 if(d.rollWarning>0)status='ROLLING ATTACK INCOMING';else if(d.rollTime>0)status='ROLLING · VULNERABLE';
                 if(t===4){const clone=this.enemies.find(e=>e.userData.shadowClone&&e.userData.health>0);if(clone)status='SHADOW CLONE '+Math.ceil(clone.userData.cloneLife)+'s';else if(!d.cloneSummoned)status='CLONE IN '+Math.ceil(Math.max(0,SIGNATURE.cloneAt-(d.encounterAge||0)))+'s';}
+                if(d.omegaCoreCharge>0)status='CORE CHARGING · EVADE';
                 if(d.orbitalWarning>0)status='ORBITAL STRIKE · EVADE';
                 if(d.fanWarning>0)status='SWEEP BARRAGE INCOMING';
                 if(d.bossCharge>0&&t===1)status='SHOCKWAVE INCOMING';
