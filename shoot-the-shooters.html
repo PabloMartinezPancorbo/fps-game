@@ -1117,7 +1117,7 @@
                     const tint=m.color.clone();if(skin.key==='robot')tint.lerp(new THREE.Color(0xffffff),.72);else tint.setHex(d.shadowClone?0xbda1ff:0xffffff);
                     m.color.copy(tint);m.map=skin.map;m.bumpMap=skin.bumpMap;m.bumpScale=skin.key==='robot'?.009:.018;
                     m.roughnessMap=skin.roughnessMap;m.roughness=1;m.metalness=skin.key==='robot'?.53:.68;m.envMapIntensity=1.35;
-                    if(skin.emissiveMap){m.emissive.setHex(0xffffff);m.emissiveMap=skin.emissiveMap;m.emissiveIntensity=1.75;}
+                    if(skin.emissiveMap){m.emissive.setHex(d.shadowClone?0xbda1ff:0xffffff);m.emissiveMap=skin.emissiveMap;m.emissiveIntensity=1.75;}
                     m.userData=m.userData||{};Object.assign(m.userData,{hdArmour:skin.key,hdTint:tint,hdEmission:skin.emissiveMap?1.75:0});m.needsUpdate=true;
                 });
             }
@@ -2494,7 +2494,7 @@
                     const clone=this.spawnEnemy('boss','saber'),c=clone.userData;
                     c.shadowClone=true;c.cloneLife=SIGNATURE.cloneLife+dt;c.reinforcement=true;c.spec={...c.spec,boss:false,name:'Shadow Reaper',reward:0};
                     c.health=c.maxHealth=Math.round(d.maxHealth*.28);c.damage=Math.max(1,Math.round(d.damage*.55));c.speed=d.speed*.85;
-                    clone.traverse(o=>{if(o.material){o.material.transparent=true;o.material.opacity=.55;if(o.material.emissive)o.material.emissive.setHex(0x28104d);}});
+                    clone.traverse(o=>{if(o.material){const m=o.material;m.transparent=true;m.opacity=.55;if(m.userData?.hdArmour){m.userData.hdTint.setHex(0xbda1ff);m.color.copy(m.userData.hdTint);m.emissive.setHex(0xbda1ff);}else if(m.emissive)m.emissive.setHex(0x28104d);}});
                     this.energyBurst(this.enemyAimPoint(clone),3,0xb186ff,.8);this.hero.feedback='SHADOW CLONE · 30s';this.hero.feedbackTime=2;
                 }
                 for(let i=this.enemies.length-1;i>=0;i--){
