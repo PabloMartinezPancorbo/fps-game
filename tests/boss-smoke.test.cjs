@@ -370,18 +370,18 @@ assert(script.includes('body.bind(new THREE.Skeleton(bones,'));
 assert(script.includes('o.material===d.reaperCapeMaterial||'));
 console.log('Imported humanoid palette, loader fallback and integration wiring passed.');
 
-const reaperMat=ag.makeReaperBodyMaterial({});assert.equal(reaperMat.skinning,true);assert.equal(reaperMat.vertexColors,true);assert(reaperMat.envMapIntensity<.5);
+const reaperMat=ag.makeReaperBodyMaterial({});assert.equal(reaperMat.skinning,undefined);assert.equal(reaperMat.vertexColors,true);assert(reaperMat.envMapIntensity<.5);
 assert(front.every(v=>v<.035));
 const idle=ag.reaperGait(0,0),stepA=ag.reaperGait(Math.PI/2,1),stepB=ag.reaperGait(3*Math.PI/2,1),jump=ag.reaperGait(0,1,true);
 assert(idle.knees.every(v=>v>0));assert(stepA.hips[0]>stepA.hips[1]);assert(stepB.hips[0]<stepB.hips[1]);assert(stepA.knees[1]>stepA.knees[0]);assert(stepB.knees[0]>stepB.knees[1]);assert(jump.knees.every(v=>v>.5));
 assert(script.includes('material=this.makeReaperBodyMaterial(d)'));
-console.log('Reaper r128 skinning, black palette and alternating gait checks passed.');
+console.log('Reaper r160 skinning, black palette and alternating gait checks passed.');
 
 const suit=ag.reaperArmourSurface(.12,1.35,.10,0,0,1),unarmoured=ag.reaperArmourSurface(.05,1.08,-.10,0,0,-1);
 assert(suit.plate>unarmoured.plate);assert(suit.relief>unarmoured.relief);assert(suit.relief<=.006);assert(suit.colour.every(v=>v>=0&&v<.14));assert(suit.colour[2]>suit.colour[0]);
 assert(Math.abs(ag.reaperGroundOffset(.105,false)+.1)<1e-9);
 assert.equal(ag.reaperGroundOffset(-.4,false),.2);assert.equal(ag.reaperGroundOffset(.3,true),0);assert.equal(ag.reaperGroundOffset(Infinity,false),0);
-assert(script.includes('data.body.boneTransform(i,v)'));assert(script.includes("'foot_'+q,'ball_'+q"));
+assert(script.includes('data.body.applyBoneTransform(i,v)'));assert(script.includes("'foot_'+q,'ball_'+q"));
 console.log('Reaper anatomical armour and grounded sole correction passed.');
 
 const slow=ag.reaperMotionProfile(1.2),fast=ag.reaperMotionProfile(9),stop=ag.reaperMotionProfile(0);
@@ -453,7 +453,7 @@ let spawned=0;city.peacefulOpening=7;city.gameState={wave:1};city.applyCampaignT
 assert(city.updatePeacefulOpening(6));assert.equal(spawned,0);assert(city.updatePeacefulOpening(1));assert.equal(spawned,1);assert.equal(city.updatePeacefulOpening(1),false);assert.equal(spawned,1);
 console.log('Solaris opening, progressive city decay and cloud palette tests passed.');
 
-assert(script.includes("geo.setAttribute('uv2',uv.clone())"));
+assert(script.includes("geo.setAttribute('uv1',uv.clone())"));
 assert(script.includes("a.batches.trees.visible=p.green>.08"));
 assert(script.includes("this.captureCityMaterials()"));
 assert(script.includes("this.ground.material.aoMap=this.surfaceLibrary.floor.aoMap"));
