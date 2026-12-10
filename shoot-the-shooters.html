@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.3</span>
+                <span id="buildVersion">v3.4</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.3 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.4 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -638,6 +638,7 @@
     </div>
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -1764,7 +1765,7 @@
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
                 if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);this.refineBossVisuals(enemy);}
                 this.polishEnemySurfaces(enemy);
-                this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy); this.updateEnemyCount();
+                this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy);if(enemy.userData.reaperAnatomy)this.requestReaperModel(enemy); this.updateEnemyCount();
                 return enemy;
             }
 
@@ -2007,6 +2008,114 @@
                 d.reaperAnatomy=true;d.reaperCapeMaterial=metal(0x121526,.90);d.reaperCapeMaterial.metalness=.05;d.reaperCapeMaterial.side=THREE.DoubleSide;
                 const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of retired)if(!used.has(m)&&m!==d.armor&&m!==d.glow)m.dispose();
             }
+            requestReaperModel(enemy){
+                // One download per game. The procedural Reaper remains fully playable on failure.
+                if(this.reaperModelTemplate){this.installReaperModel(enemy);return;}
+                if(this.reaperModelLoading||this.reaperModelFailed||!THREE.GLTFLoader)return;
+                this.reaperModelLoading=true;
+                new THREE.GLTFLoader().load('reaper-base.glb',gltf=>{
+                    this.reaperModelLoading=false;
+                    try{
+                        let mesh=null;gltf.scene.traverse(o=>{if(o.isSkinnedMesh&&!mesh)mesh=o;});
+                        if(!mesh||!mesh.skeleton||!mesh.geometry.attributes.skinIndex)throw Error('Expected rigged humanoid body');
+                        const names=new Set(mesh.skeleton.bones.map(b=>b.name));
+                        for(const name of ['pelvis','spine_03','Head','upperarm_l','lowerarm_l','hand_l','upperarm_r','lowerarm_r','hand_r','thigh_l','calf_l','foot_l','thigh_r','calf_r','foot_r'])if(!names.has(name))throw Error('Missing joint '+name);
+                        this.reaperModelTemplate={scene:gltf.scene,mesh};
+                        for(const e of this.enemies)if(e.userData.reaperAnatomy&&e.userData.health>0)this.installReaperModel(e);
+                    }catch(error){this.reaperModelFailed=true;console.warn('Reaper GLB validation failed',error);}
+                },undefined,error=>{this.reaperModelLoading=false;this.reaperModelFailed=true;console.warn('Reaper GLB unavailable; using procedural body',error);});
+            }
+            reaperBodyColour(y,nx,ny,nz){
+                // Restrained colour zones on the actual anatomical surface. The uploaded ornate
+                // artwork remains on separate hard plates rather than wallpapering the body.
+                const front=Math.max(0,nz),edge=Math.min(1,Math.abs(nx)*.65+Math.abs(ny)*.35);
+                const joint=(y>.89&&y<1.06)||(y>.49&&y<.58);
+                const f=(joint?.62:.86)+.14*front+.16*edge;
+                return [.105*f,.145*f,.215*f];
+            }
+            installReaperModel(enemy){
+                const d=enemy.userData,t=this.reaperModelTemplate;if(!t||d.reaperImported||!d.reaperAnatomy)return false;
+                let root,body,material,geometry;
+                try{
+                    // Object3D.clone alone shares Skeleton references. Rebuild bone bindings for
+                    // each encounter and each shadow clone using the matching cloned node tree.
+                    root=t.scene.clone(true);
+                    const original=[],cloned=[];t.scene.traverse(o=>original.push(o));root.traverse(o=>cloned.push(o));
+                    if(original.length!==cloned.length)throw Error('Skeleton clone hierarchy mismatch');
+                    const nodes=new Map(original.map((o,i)=>[o,cloned[i]]));body=nodes.get(t.mesh);
+                    const bones=t.mesh.skeleton.bones.map(b=>nodes.get(b));
+                    if(bones.some(b=>!b))throw Error('Incomplete skeleton clone');
+                    body.bind(new THREE.Skeleton(bones,t.mesh.skeleton.boneInverses.map(m=>m.clone())),t.mesh.bindMatrix.clone());
+                    geometry=t.mesh.geometry.clone();body.geometry=geometry;
+                    const pos=geometry.attributes.position,norm=geometry.attributes.normal,index=geometry.index,colors=new Float32Array(pos.count*3),kept=[];
+                    for(let i=0;i<pos.count;i++)colors.set(this.reaperBodyColour(pos.getY(i),norm.getX(i),norm.getY(i),norm.getZ(i)),i*3);
+                    geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
+                    // Remove the unarmoured human face, preserving the neck. The existing
+                    // custom horned helmet is visible in its place.
+                    for(let i=0;i<index.count;i+=3){const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);if(Math.max(pos.getY(a),pos.getY(b),pos.getY(c))<1.585)kept.push(a,b,c);}
+                    if(kept.length<index.count*.7)throw Error('Unexpected body topology');
+                    geometry.setIndex(kept);geometry.computeBoundingSphere();
+                    material=new THREE.MeshStandardMaterial({color:d.shadowClone?0xbda1ff:0xffffff,vertexColors:true,metalness:.64,roughness:.36,envMapIntensity:1.35,transparent:!!d.shadowClone,opacity:d.shadowClone?.55:1});
+                    material.userData={noHDArmour:true};body.material=material;body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;
+                    // Ray hits continue to use the existing articulated combat proxy, since
+                    // r128 skinned-mesh raycasting does not reliably match a deformed mesh.
+                    body.raycast=()=>{};
+                    const map=new Map(bones.map(b=>[b.name,b])),rest=new Map(bones.map(b=>[b.name,b.quaternion.clone()]));
+                    root.rotation.y=Math.PI;root.position.y=.010;d.rig.add(root);
+                    d.reaperImported={root,body,map,rest,material,hidden:[]};
+                    this.syncReaperModel(d);
+                    // Remove the old visible shells only after a successful rig assembly.
+                    // Preserve helmet, chest lamps, pectoral/shoulder plates and hands' weapons.
+                    for(const node of [d.torso,...d.legs,...d.knees,...d.arms,...d.reaperElbows,...d.reaperElbows.map(e=>e.children.find(c=>c.isGroup))]){
+                        if(!node)continue;
+                        for(const o of node.children)if(o.isMesh){
+                            const role=o.userData.armourRole;
+                            const keep=node===d.torso&&(o.material.isMeshBasicMaterial||role==='chest'&&Math.abs(o.position.x)>.05)||d.arms.includes(node)&&role==='shoulder';
+                            if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
+                        }
+                    }
+                    return true;
+                }catch(error){
+                    if(d.reaperImported)for(const o of d.reaperImported.hidden)o.visible=true;
+                    if(root?.parent)root.parent.remove(root);if(geometry)geometry.dispose();if(material)material.dispose();
+                    d.reaperImported=null;console.warn('Reaper model setup failed; using procedural body',error);return false;
+                }
+            }
+            aimReaperBone(data,name,childName,start,end){
+                const bone=data.map.get(name),child=data.map.get(childName);if(!bone||!child)return;
+                const rest=data.rest.get(name);
+                // Express desired direction in the bone parent's coordinate system, including
+                // the existing rig's nonuniform scale. Preserve bind-pose twist.
+                const from=bone.parent.worldToLocal(start.clone()),to=bone.parent.worldToLocal(end.clone()),direction=to.sub(from);
+                if(direction.lengthSq()<1e-8)return;
+                const axis=child.position.clone().applyQuaternion(rest).normalize();
+                const correction=new THREE.Quaternion().setFromUnitVectors(axis,direction.normalize());
+                bone.quaternion.copy(correction.multiply(rest));bone.updateMatrixWorld(true);
+            }
+            syncReaperModel(d){
+                const data=d.reaperImported;if(!data)return;
+                const v=()=>new THREE.Vector3(),world=o=>o.getWorldPosition(v());
+                data.root.position.y=.010+(d.torso.position.y-(d.torsoBaseY??.98));
+                d.rig.updateMatrixWorld(true);
+                for(let i=0;i<2;i++){
+                    // The GLB faces +Z; the arena rig faces -Z. Rotation by pi reverses its
+                    // left/right world X coordinates, matching these procedural joint indices.
+                    const q=i===0?'l':'r',hip=d.legs[i],knee=d.knees[i],arm=d.arms[i],elbow=d.reaperElbows[i],blade=i===0?d.secondBlade:d.gunGroup,wrist=blade.parent;
+                    this.aimReaperBone(data,'thigh_'+q,'calf_'+q,world(hip),world(knee));
+                    this.aimReaperBone(data,'calf_'+q,'foot_'+q,world(knee),knee.localToWorld(v().set(0,-.37,0)));
+                    this.aimReaperBone(data,'upperarm_'+q,'lowerarm_'+q,world(arm),world(elbow));
+                    this.aimReaperBone(data,'lowerarm_'+q,'hand_'+q,world(elbow),world(wrist));
+                    // The animated existing blades remain combat-authoritative, but their grips
+                    // are repositioned to follow the actual skinned hand rather than floating.
+                    const hand=data.map.get('hand_'+q);
+                    const grip=hand.localToWorld(v().set(0,.075,0));
+                    blade.position.copy(wrist.worldToLocal(grip));
+                    blade.position.z-=.025;
+                }
+                data.material.emissive.setHex(d.shadowClone?0x28104d:0x40060b);
+                data.material.emissiveIntensity=d.shadowClone?.22:Math.min(.55,d.hit||0);
+                data.body.skeleton.update();
+            }
             reaperCapeData(side,phase=0,stride=0){
                 const positions=[],uv=[],indices=[],rows=12,cols=6;
                 for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const v=j/rows,u=i/cols,spread=.105+.24*v;positions.push(side*(.13+.19*v)+(u-.5)*spread*2,-1.29*v+.055*Math.sin(u*5+side)*v*v,.04+.19*v+Math.sin(u*3*Math.PI+side*.6+phase*.8)*.055*v+.14*stride*v*v+.045*Math.sin(phase+v*5)*v*v);uv.push(u,1-v);}
@@ -2193,6 +2302,7 @@
                 const materials=new Set(),geometries=new Set();
                 enemy.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)materials.add(obj.material);});
                 geometries.forEach(g=>g.dispose()); materials.forEach(m=>m.dispose());
+                const skeleton=enemy.userData.reaperImported?.body?.skeleton;if(skeleton?.boneTexture)skeleton.boneTexture.dispose();
                 this.scene.remove(enemy);
             }
 
@@ -2222,7 +2332,7 @@
                     if(d.hit>0)m.color.lerp(new THREE.Color(0xff5c50),Math.min(.28,d.hit*.28));
                     m.emissiveIntensity=u.hdEmission+d.hit*.65;
                 }else{d.armor.emissive.setHex(d.hit>0?0x8e2020:0x000000);d.armor.emissiveIntensity=d.hit;}
-                this.animateBossArt(d,delta);
+                this.animateBossArt(d,delta);if(d.reaperImported)this.syncReaperModel(d);
             }
 
             hasSaber(enemy){const d=enemy.userData;return d.loadout==='saber'||d.spec.tier===5;}
@@ -2633,7 +2743,7 @@
                     const clone=this.spawnEnemy('boss','saber'),c=clone.userData;
                     c.shadowClone=true;c.cloneLife=SIGNATURE.cloneLife+dt;c.reinforcement=true;c.spec={...c.spec,boss:false,name:'Shadow Reaper',reward:0};
                     c.health=c.maxHealth=Math.round(d.maxHealth*.28);c.damage=Math.max(1,Math.round(d.damage*.55));c.speed=d.speed*.85;
-                    clone.traverse(o=>{if(o.material){const m=o.material;m.transparent=true;m.opacity=.55;if(m.userData?.hdArmour){m.userData.hdTint.setHex(0xbda1ff);m.color.copy(m.userData.hdTint);m.emissive.setHex(0xbda1ff);}else if(m.emissive)m.emissive.setHex(0x28104d);}});
+                    clone.traverse(o=>{if(o.material){const m=o.material;m.transparent=true;m.opacity=.55;if(m===c.reaperImported?.material)m.color.setHex(0xbda1ff);if(m.userData?.hdArmour){m.userData.hdTint.setHex(0xbda1ff);m.color.copy(m.userData.hdTint);m.emissive.setHex(0xbda1ff);}else if(m.emissive)m.emissive.setHex(0x28104d);}});
                     this.energyBurst(this.enemyAimPoint(clone),3,0xb186ff,.8);this.hero.feedback='SHADOW CLONE · 30s';this.hero.feedbackTime=2;
                 }
                 for(let i=this.enemies.length-1;i>=0;i--){
