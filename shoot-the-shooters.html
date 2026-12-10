@@ -3842,7 +3842,8 @@
                     victory:['victory','The hostile network is shutting down. Energy readings are stabilising across the city. You did it, Commander. Against every possible prediction… you did it. It has been an honour fighting alongside you.',16],
                     defeat:['defeat','Commander? Commander, respond! I’m losing your signal… I’m sorry.',7.4],
                     defeat_standard:['defeat_standard','Good night, Commander.',1.725],
-                    defeat_boss:['defeat_boss','Well, you tried.',3.475]
+                    defeat_boss:['defeat_boss','Well, you tried.',3.475],
+                    isolated:['isolated','',4]
                 };return lines[key]||null;
             }
             auraArchiveEntries(buffer){
@@ -3860,12 +3861,18 @@
                 }
                 return entries;
             }
+            auraDirectPath(file){
+                if(file==='isolated')return encodeURI('ElevenLabs_2026-12-10T03_37_29_Arabella - Mysterious and Emotive_eleven_v4.mp3');
+                if(['defeat_standard','defeat_boss'].includes(file))return 'audio/aura/'+file+'.mp3';
+                return null;
+            }
             prepareAuraAudio(){
                 if(this.auraLoading)return this.auraLoading;
                 this.auraClips=new Map();
                 if(typeof Audio==='undefined'||typeof fetch==='undefined')return Promise.resolve();
                 this.assistantAudio=new Audio();this.assistantAudio.preload='auto';this.assistantAudio.volume=.88;
                 this.finalePreload=new Audio(this.finaleAudioPath());this.finalePreload.preload='auto';
+                this.isolatedPreload=new Audio(this.auraDirectPath('isolated'));this.isolatedPreload.preload='auto';
                 const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip','aura-voice-pack-04.zip'].map(async name=>{
                     const response=await fetch(name);if(!response.ok)throw Error('Voice pack '+name+' unavailable');
                     const entries=this.auraArchiveEntries(await response.arrayBuffer());
@@ -3900,7 +3907,7 @@
             resetAssistant(){
                 if(this.assistantAudio){const a=this.assistantAudio;a.onended=a.onerror=a.onplaying=a.onpause=a.onloadedmetadata=null;a.pause();a.volume=.88;}
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
-                this.assistantState={last:-Infinity,seen:{},elapsed:0,captionUntil:0,busyUntil:0,serial:0,pending:null,criticalLast:-Infinity};
+                this.assistantState={last:-Infinity,seen:{},elapsed:0,captionUntil:0,busyUntil:0,serial:0,pending:null,criticalLast:-Infinity,isolationTime:0,isolationAnnounced:false};
                 document.getElementById('assistantCaption')?.remove();this.hideAuraHologram();this.auraFinale=null;
             }
             auraCanSpeak(a,key,priority=false){
@@ -3925,14 +3932,14 @@
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 let el=document.getElementById('assistantCaption');
                 if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20e8;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
-                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';el.textContent='AURA · '+line;el.hidden=key==='twist';a.captionUntil=a.elapsed+duration+1;
+                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';el.textContent='AURA · '+line;el.hidden=!line;a.captionUntil=a.elapsed+duration+1;
                 const valid=()=>this.assistantState===a&&a.serial===serial;
                 let fellBack=false;
                 const fallback=()=>{if(!valid()||fellBack)return;fellBack=true;if(key==='twist'&&this.auraFinale)this.auraFinale.audioFailed=true;if(this.assistantAudio)this.assistantAudio.pause();
                     if(line&&typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}
                 };
                 const play=()=>{
-                    if(!valid())return;const url=this.auraClips?.get(file)||(['defeat_standard','defeat_boss'].includes(file)?'audio/aura/'+file+'.mp3':null);
+                    if(!valid())return;const url=this.auraClips?.get(file)||this.auraDirectPath(file);
                     if(!url||!this.assistantAudio){fallback();return;}
                     const audio=this.assistantAudio;
                     audio.onended=()=>{if(valid()){a.busyUntil=a.elapsed;a.captionUntil=Math.min(a.captionUntil,a.elapsed+1);a.activeKey=null;}};
@@ -3940,16 +3947,33 @@
                     audio.onerror=fallback;audio.src=url;
                     audio.play().catch(fallback);
                 };
-                if(this.auraClips?.has(file)||!file)play();
+                if(this.auraClips?.has(file)||!file||file==='isolated')play();
                 else if(this.auraLoading)Promise.race([this.auraLoading,new Promise(resolve=>setTimeout(resolve,1200))]).then(play);
                 else play();
                 if(end)setTimeout(()=>{if(valid())el.hidden=true;},(duration+1)*1000);
+            }
+            updateIsolationVoice(dt){
+                const a=this.assistantState;
+                if(!a||!this.gameState.isPlaying||this.cinematic||this.hero?.challenge||this.peacefulOpening>0||!this.camera){if(a)a.isolationTime=0;return;}
+                const p=this.camera.position;let nearest=Infinity;
+                for(const e of this.enemies){
+                    if(e.userData.health<=0||e.userData.dying)continue;
+                    nearest=Math.min(nearest,Math.hypot(e.position.x-p.x,e.position.z-p.z));
+                }
+                // Require actual living enemies, sustained separation, and hysteresis.
+                if(!Number.isFinite(nearest)||nearest<=24){a.isolationTime=0;a.isolationAnnounced=false;return;}
+                if(nearest<32){a.isolationTime=0;return;}
+                a.isolationTime+=dt;
+                if(a.isolationTime<4||a.isolationAnnounced||a.pending||a.elapsed<a.busyUntil||!this.auraCanSpeak(a,'isolated'))return;
+                const serial=a.serial;this.assistantSay('isolated');
+                if(a.serial!==serial)a.isolationAnnounced=true;
             }
             updateAssistant(dt){
                 const a=this.assistantState;if(!a)return;a.elapsed+=dt;
                 if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}
                 if(a.pending&&a.elapsed>=a.busyUntil){const p=a.pending;a.pending=null;if(a.elapsed<=p.expires)this.assistantSay(p.key,p.priority);}
                 if(this.gameState.health<=25&&!this.cinematic&&!this.hero?.challenge)this.assistantSay('low_health');
+                this.updateIsolationVoice(dt);
                 if(a.elapsed-a.last>=55&&this.camera&&this.enemies){
                     const sectors=new Set();for(const e of this.enemies){if(e.userData.health<=0||e.userData.panicked)continue;const dx=e.position.x-this.camera.position.x,dz=e.position.z-this.camera.position.z;if(Math.hypot(dx,dz)<16)sectors.add(Math.floor((Math.atan2(dz,dx)+Math.PI)/(Math.PI/2))%4);}
                     if(sectors.size>=3)this.assistantSay('surrounded');
