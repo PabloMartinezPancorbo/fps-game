@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.0
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.1
 
 ## Game modes
 
@@ -277,3 +277,24 @@ The game now builds a shared procedural UV surface library at startup. Ten 256×
 - Weapons: all six weapon categories use lit materials, detailed receiver rails and vents where appropriate, textured grips, smoother barrels and saber hilts, and dedicated camera-space lighting. Sabers have layered additive glow and plasma geometry is smoother. This is local geometric glow, not a full-screen bloom pass.
 
 The Three.js r128 runtime, adaptive pixel ratio, existing physics, boss attacks, damage rules, hitboxes and campaign progression are retained. No engine upgrade or external glTF model integration is included. The logic and mock-art suite passes 734 assertions (698 existing plus 36 surface-system checks). Real-device rendering, lighting quality, texture appearance and frame rate are not verified by these tests. Visual improvements should be checked in all districts, on all six bosses and with each weapon.
+
+
+## v3.1 — HD Armour Collection
+
+Seven original uploaded PNG files are now integrated directly, without renaming or recompressing the repository assets. The original artwork takes precedence over the procedural armour surfaces, which remain available as a fallback during loading or if an image fails.
+
+| Encounter | Artwork file |
+|---|---|
+| Titan Mecha | `file_0000000035b881f48aca744d181c1230.png` |
+| Aegis Warden, including rolling shell | `file_00000000cee881f4a574537ff219299c.png` |
+| Sith Reaper and shadow clone | `file_000000009eec8243a850a3ecfc007e1d.png` |
+| Omega Godframe | `file_00000000c71081f4bcc52a4cab8a2dc6.png` |
+| Crimson Annihilator | `file_00000000f2a48210a028654056390832.png` |
+| Wave 51 supporting robots | `file_00000000f1e481f489a05126b84a2149.png` |
+| Standard and elite robots | `file_00000000700c81f4b51a88671cc62add.png` |
+
+The skin cache requests only the encountered armour families, shares maps among enemies, and keeps original base-colour resolution where supported by the renderer. WebGL1 or texture-size limits may require a runtime canvas resize. Each skin derives 512×512 approximate bump, roughness and (where applicable) coloured emission maps from its artwork. These are artistic estimates, not calibrated PBR maps. Bevelled panels receive normalised UVs; authored boss colours are preserved and ordinary robots retain a mild faction tint. Cape cloth, grip materials, energy blades, and existing bespoke serpent materials are protected from replacement. Aegis's rolling shell and Reaper's translucent clone use their corresponding skins. Hit feedback remains visible without extinguishing the energy channels.
+
+The chapter lighting has been adjusted toward neutral highlights, lower ambient fill and reduced crimson overlay strength. Weapon base colours are darker gunmetal. No geometry, encounter timing or combat balance changes are included. The earlier optional `serpent-skin.png` is not present under that filename in main; its existing fallback path remains unchanged.
+
+The regression suite passes 762 assertions (734 previous and 28 new). All seven source filenames were verified in main; actual browser texture decoding, WebGL rendering, device frame rates and GitHub Pages deployment remain to be checked.
