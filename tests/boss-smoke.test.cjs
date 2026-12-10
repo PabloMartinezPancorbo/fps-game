@@ -320,7 +320,7 @@ for(const role of ['chest','helmet','thigh','shin','upperArm','forearm','boot','
  assert(p.every(Number.isFinite));assert(u.every(v=>v>=0&&v<=1));
  for(let i=0;i<p.length;i+=3)assert(Math.abs(p[i])<=.250001&&Math.abs(p[i+1])<=.400001&&Math.abs(p[i+2])<=.200001);
  const sides=role==='chest'||role==='helmet'?24:16;
- for(let j=0;j<anatomy.anatomyProfile(role).length;j++){
+ for(let j=0;j<anatomy.anatomyProfile(role,4).length;j++){
  const a=j*(sides+1),b=a+sides;assert(Math.hypot(...p.slice(a*3,a*3+3).map((v,k)=>v-p[b*3+k]))<1e-8);assert.equal(u[a*2],0);assert.equal(u[b*2],1);}
  const A=p.slice(idx[0]*3,idx[0]*3+3),B=p.slice(idx[1]*3,idx[1]*3+3),C=p.slice(idx[2]*3,idx[2]*3+3),ab=B.map((v,i)=>v-A[i]),ac=C.map((v,i)=>v-A[i]);
  assert((ab[1]*ac[2]-ab[2]*ac[1])*A[0]+(ab[0]*ac[1]-ab[1]*ac[0])*A[2]>0);
@@ -331,3 +331,14 @@ assert(JSON.stringify(anatomy.armourRegion('thigh',-1))!==JSON.stringify(anatomy
 const atlasPoints=[[0,0],[1,1]],atlasGeo={attributes:{uv:{count:2,getX(i){return atlasPoints[i][0]},getY(i){return atlasPoints[i][1]},setXY(i,x,y){atlasPoints[i]=[x,y]}}}};
 anatomy.mapAnatomyUV(atlasGeo,'helmet');assert.deepEqual(atlasPoints[0],[.34,.53]);assert.deepEqual(atlasPoints[1],[.66,.94]);anatomy.mapAnatomyUV(atlasGeo,'helmet');assert.deepEqual(atlasPoints[1],[.66,.94]);
 console.log('Anatomical shell topology, outward winding, atlas crop and seam checks passed.');
+
+const rp=anatomy.reaperProportions();
+assert((rp.headCenter+rp.headHeight/2)/rp.headHeight>7.5);
+assert(rp.hip>(rp.headCenter+rp.headHeight/2)*.5);
+assert(rp.waist<rp.chest*.6);assert(rp.pelvis>rp.waist);
+assert(anatomy.anatomyProfile('helmet',4)[0][1]<anatomy.anatomyProfile('helmet')[0][1]);
+const cloak=anatomy.reaperCapeData(1,0,0),movingCloak=anatomy.reaperCapeData(1,1,1);
+assert.equal(cloak.positions.length/3,91);assert.equal(cloak.indices.length,432);
+assert(cloak.indices.every(i=>i>=0&&i<91));assert(cloak.positions.every(Number.isFinite));
+assert(JSON.stringify(cloak.positions)!==JSON.stringify(movingCloak.positions));
+console.log('Reaper anatomical proportions and cloak topology passed.');
