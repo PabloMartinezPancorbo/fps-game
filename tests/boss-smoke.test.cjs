@@ -190,10 +190,11 @@ class ArtMaterial {constructor(o={}){Object.assign(this,o);this.color=new ArtCol
 class ArtGeo {constructor(...args){this.args=args;this.attributes={};}translate(){return this;}setAttribute(k,v){this.attributes[k]=v;}setIndex(v){this.index=v;}computeVertexNormals(){}computeBoundingSphere(){}dispose(){this.disposed=true;}}
 class ArtShape {moveTo(){}lineTo(){}closePath(){}}
 class ArtNode {constructor(){this.position=new ArtVec();this.rotation=new ArtVec();this.scale=new ArtVec(1,1,1);this.children=[];this.userData={};this.visible=true;}
- add(...nodes){for(const n of nodes){this.children.push(n);n.parent=this;}return this;}
+ add(...nodes){for(const n of nodes){if(n.parent)n.parent.remove(n);this.children.push(n);n.parent=this;}return this;}
+ remove(n){this.children=this.children.filter(c=>c!==n);if(n.parent===this)n.parent=null;return this;}
  traverse(fn){fn(this);this.children.forEach(n=>n.traverse(fn));}}
 class ArtMesh extends ArtNode {constructor(geometry,material){super();this.geometry=geometry;this.material=material;this.isMesh=true;}raycast(){return 'original hit';}}
-const THREE_ART={BufferGeometry:ArtGeo,Float32BufferAttribute:class {constructor(a,n){this.array=a;this.itemSize=n;}},Vector3:ArtVec,Group:ArtNode,Mesh:ArtMesh,MeshStandardMaterial:ArtMaterial,MeshBasicMaterial:ArtMaterial,BoxGeometry:ArtGeo,CylinderGeometry:ArtGeo,SphereGeometry:ArtGeo,TorusGeometry:ArtGeo,ExtrudeGeometry:ArtGeo,ShapeGeometry:ArtGeo,Shape:ArtShape,DoubleSide:2};
+const THREE_ART={BufferGeometry:ArtGeo,Float32BufferAttribute:class {constructor(a,n){this.array=a;this.itemSize=n;}},Vector3:ArtVec,Group:ArtNode,Mesh:ArtMesh,MeshStandardMaterial:ArtMaterial,MeshBasicMaterial:ArtMaterial,BoxGeometry:ArtGeo,CylinderGeometry:ArtGeo,ConeGeometry:ArtGeo,SphereGeometry:ArtGeo,TorusGeometry:ArtGeo,ExtrudeGeometry:ArtGeo,ShapeGeometry:ArtGeo,Shape:ArtShape,DoubleSide:2};
 const ArtGame=new Function('window','document','THREE',script+'\nreturn FPSGame;')({addEventListener(){}},{},THREE_ART);
 const ag=Object.create(ArtGame.prototype);
 for(const wave of [10,20,30,40,50,51]){
@@ -342,3 +343,17 @@ assert.equal(cloak.positions.length/3,91);assert.equal(cloak.indices.length,432)
 assert(cloak.indices.every(i=>i>=0&&i<91));assert(cloak.positions.every(Number.isFinite));
 assert(JSON.stringify(cloak.positions)!==JSON.stringify(movingCloak.positions));
 console.log('Reaper anatomical proportions and cloak topology passed.');
+
+const reaperRoot=new ArtNode(),reaperRig=new ArtNode();reaperRoot.add(reaperRig);
+const pivotR=(parent)=>{const n=new ArtNode();parent.add(n);return n;};
+const rd={spec:ag.bossSpec(40),rig:reaperRig,torso:pivotR(reaperRig),legs:[pivotR(reaperRig),pivotR(reaperRig)],armor:new ArtMaterial({color:0x222222}),phase:1,stride:.5};
+rd.head=pivotR(rd.torso);rd.arms=[pivotR(rd.torso),pivotR(rd.torso)];rd.knees=rd.legs.map(pivotR);
+rd.gunGroup=pivotR(rd.torso);rd.secondBlade=pivotR(rd.torso);rd.muzzle=pivotR(rd.gunGroup);rd.flash=new ArtMesh(new ArtGeo(),new ArtMaterial());rd.muzzle.add(rd.flash);reaperRoot.userData=rd;
+const oldShell=new ArtMesh(new ArtGeo(),rd.armor);rd.torso.add(oldShell);
+ag.buildReaperAnatomy(reaperRoot);ag.refineBossVisuals(reaperRoot);
+assert(rd.reaperAnatomy);assert(oldShell.geometry.disposed);assert(!rd.armor.disposed);
+assert.equal(rd.gunGroup.parent.parent,rd.reaperElbows[1]);assert.equal(rd.secondBlade.parent.parent,rd.reaperElbows[0]);assert.equal(rd.muzzle.parent,rd.gunGroup);
+assert.equal(rd.artPivots.filter(p=>p.kind==='reaperCloth').length,2);
+ag.animateDuelBlade(rd,rd.gunGroup,1);assert.equal(rd.gunGroup.position.y,-.052);assert(rd.arms[1].rotation.z>0);
+rd.saberGuard=1;ag.animateDuelBlade(rd,rd.secondBlade,-1);assert.equal(rd.secondBlade.position.y,-.052);
+console.log('Reaper rig assembly, weapon reparenting and idle/guard pose checks passed.');
