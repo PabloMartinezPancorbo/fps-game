@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v6.3</span>
+                <span id="buildVersion">v6.4</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v6.3 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v6.4 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -800,7 +800,8 @@
                 this.renderer = new THREE.WebGLRenderer({ 
                     canvas: this.canvas,
                     antialias: true,
-                    alpha: false
+                    alpha: false,
+                    powerPreference: 'high-performance'
                 });
                 this.clock = new THREE.Clock();
                 
@@ -878,7 +879,7 @@
                 this.renderer.shadowMap.enabled = true;
                 this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
                 this.renderer.setClearColor(0x080d22);
-                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+                this.renderer.setPixelRatio(this.renderResolutionLimits(this.renderWidth,this.renderHeight,window.devicePixelRatio).max);
                 
                 // Setup camera
                 this.camera.position.set(0, this.playerHeight, 8);
@@ -947,14 +948,14 @@
                 const img=ctx.createImageData(256,256);
                 for(let y=0;y<256;y++)for(let x=0;x<256;x++){const i=(y*256+x)*4,k=Math.round(164+7*Math.cos(x*Math.PI/64)*Math.cos(y*Math.PI/128)+(rnd()-.5)*38);img.data[i]=img.data[i+1]=img.data[i+2]=k;img.data[i+3]=255;}
                 ctx.putImageData(img,0,0);ctx.strokeStyle='rgba(25,30,37,.16)';ctx.lineWidth=2;ctx.strokeRect(0,0,256,256);
-                const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(30,30);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return tex;
+                const tex=new THREE.CanvasTexture(cv);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.repeat.set(30,30);tex.encoding=THREE.sRGBEncoding;tex.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());return tex;
             }
             prepareSerpentSkin(){
                 // Shared, power-of-two canvases remain valid before/after asynchronous texture loading.
                 const size=1024,cv=document.createElement('canvas'),mask=document.createElement('canvas'),height=document.createElement('canvas');
                 for(const c of [cv,mask,height])c.width=c.height=size;
                 const ctx=cv.getContext('2d'),ec=mask.getContext('2d'),hc=height.getContext('2d');if(!ctx||!ec||!hc)return;
-                const setup=(c,srgb)=>{const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;tex.anisotropy=Math.min(8,this.renderer.capabilities.getMaxAnisotropy());return tex;};
+                const setup=(c,srgb)=>{const tex=new THREE.CanvasTexture(c);tex.wrapS=tex.wrapT=THREE.RepeatWrapping;tex.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;tex.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());return tex;};
                 const skin={map:setup(cv,true),emissiveMap:setup(mask,true),bumpMap:setup(height,false),source:'procedural'};
                 this.serpentSkin=skin;
                 const rebuildMasks=()=>{
@@ -1018,7 +1019,7 @@
             prepareSurfaceLibrary(){
                 this.surfaceLibrary={};
                 for(const kind of ['floor','road','wall','cover','facade','ruin','armor','elite','weapon','grip']){
-                    const p=this.surfaceProfile(kind),size=256,rnd=this.surfaceRandom(p.seed),hd=['floor','road','wall','cover','facade','ruin'].includes(kind)?2:1;
+                    const p=this.surfaceProfile(kind),size=256,rnd=this.surfaceRandom(p.seed),hd=2;
                     const canvas=document.createElement('canvas'),relief=document.createElement('canvas'),rough=document.createElement('canvas'),emit=document.createElement('canvas');
                     for(const c of [canvas,relief,rough,emit])c.width=c.height=size*hd;
                     const a=canvas.getContext('2d'),h=relief.getContext('2d'),q=rough.getContext('2d'),e=emit.getContext('2d');if(!a||!h||!q||!e)continue;for(const c of [a,h,q,e])c.scale(hd,hd);
@@ -1070,7 +1071,7 @@
                     for(let i=0;i<count;i++){const x=rnd()*size,y=rnd()*size;const bright=rnd()>.5;a.fillStyle=bright?'rgba(255,255,255,.095)':'rgba(18,24,32,.12)';a.fillRect(x,y,1+rnd()*(kind==='weapon'?7:3),1);if(i%3===0){h.fillStyle=bright?'rgba(255,255,255,.08)':'rgba(0,0,0,.10)';h.fillRect(x,y,2,1);q.fillStyle=bright?'rgba(255,255,255,.12)':'rgba(0,0,0,.10)';q.fillRect(x,y,2,1);}}
                     const ao=document.createElement('canvas');ao.width=ao.height=size*hd;const ac=ao.getContext('2d');ac.scale(hd,hd);ac.fillStyle='#fff';ac.fillRect(0,0,size,size);
                     if(['floor','wall','cover','facade','ruin'].includes(kind)){const nx=kind==='facade'?3:kind==='floor'||kind==='wall'?2:1,ny=kind==='facade'?4:nx;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*size/nx,y=j*size/ny,w=size/nx,l=size/ny;ac.fillStyle='#3b3b3b';ac.fillRect(x,y,w,l);ac.fillStyle='#a2a2a2';ac.fillRect(x+3,y+3,w-6,l-6);ac.fillStyle='#fff';ac.fillRect(x+8,y+8,w-16,l-16);if(kind==='facade'){ac.fillStyle='#888';ac.fillRect(x+10,y+10,65,42);}}}
-                    const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
+                    const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());return t;};
                     this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),normalMap:texture(this.normalFromHeight(relief,2.2),false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null,aoMap:hd===2?texture(ao,false):null};
                 }
                 const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');
@@ -1218,7 +1219,7 @@
                     for(let n=0;n<850;n++){const xx=rnd()*256,yy=rnd()*256,len=1+rnd()*5;a.fillStyle=rnd()>.5?'#b9c9e00c':'#00000016';a.fillRect(xx,yy,len,1);if(n%4===0){h.fillStyle='#dddddd18';h.fillRect(xx,yy,len,1);}}
                     for(const ctx of [a,h,q,m,e])ctx.restore();
                 }
-                const make=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
+                const make=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(16,this.renderer.capabilities.getMaxAnisotropy());return t;};
                 return {key:'reaper',ready:true,map:make(canvases[0],true),normalMap:make(this.normalFromHeight(canvases[1],2.6),false),roughnessMap:make(canvases[2],false),metalnessMap:make(canvases[3],false),emissiveMap:make(canvases[4],true),width:size,height:size,reaperAtlas:true};
             }
             requestArmourSkin(key){
@@ -1236,8 +1237,8 @@
                             const cv=document.createElement('canvas'),dim=v=>cap.isWebGL2?Math.min(limit,v):Math.min(limit,2**Math.ceil(Math.log2(v)));
                             cv.width=dim(img.width);cv.height=dim(img.height);cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);source=cv;
                         }
-                        const make=(source,srgb)=>{const t=new THREE.Texture(source);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(8,cap.getMaxAnisotropy());t.needsUpdate=true;return t;};
-                        const n=512,base=document.createElement('canvas'),em=document.createElement('canvas'),bump=document.createElement('canvas'),rough=document.createElement('canvas');
+                        const make=(source,srgb)=>{const t=new THREE.Texture(source);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(16,cap.getMaxAnisotropy());t.needsUpdate=true;return t;};
+                        const n=Math.min(1024,limit),base=document.createElement('canvas'),em=document.createElement('canvas'),bump=document.createElement('canvas'),rough=document.createElement('canvas');
                         for(const c of [base,em,bump,rough])c.width=c.height=n;
                         const ctx=base.getContext('2d'),ec=em.getContext('2d'),bc=bump.getContext('2d'),rc=rough.getContext('2d');
                         ctx.drawImage(img,0,0,n,n);const pixels=ctx.getImageData(0,0,n,n),e=ec.createImageData(n,n),h=bc.createImageData(n,n),q=rc.createImageData(n,n);
@@ -2548,7 +2549,7 @@
                 const shell=(parent,x,y,z,w,h,l,role,m=gold,keep=false)=>mesh(parent,['upperArm','forearm','thigh','shin'].includes(role)?this.omegaMuscleGeometry(w,h,l,role):this.sculptArmourGeometry(w,h,l,role,4),m,x,y,z,keep);
                 const joint=(parent,x,y,z,r)=>{const o=mesh(parent,new THREE.SphereGeometry(r,24,18),blue,x,y,z,true);o.userData.omegaJoint=true;return o;};
                 const pivot=(parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;};
-                const ring=(parent,x,y,z,r,w,m,rx=0)=>{const o=mesh(parent,new THREE.TorusGeometry(r,w,10,48),m,x,y,z,true);o.rotation.x=rx;o.raycast=()=>{};return o;};
+                const ring=(parent,x,y,z,r,w,m,rx=0)=>{const o=mesh(parent,new THREE.TorusGeometry(r,w,12,128),m,x,y,z,true);o.rotation.x=rx;o.raycast=()=>{};return o;};
                 d.torso.position.y=p.hip;d.torsoBaseY=p.hip;
                 shell(d.torso,0,.30,.045,.76,.53,.27,'chest',blue,true);
                 const waist=shell(d.torso,0,.085,0,.405,.34,.32,'waist',blue,true);waist.userData.omegaBridge=true;
@@ -6182,10 +6183,23 @@
                 const height = Math.max(1, container.clientHeight || window.innerHeight);
                 this.camera.aspect = width / height;
                 this.camera.updateProjectionMatrix();
+                this.renderWidth=width;this.renderHeight=height;
+                const limits=this.renderResolutionLimits(width,height,window.devicePixelRatio);
+                this.renderer.setPixelRatio(Math.max(limits.min,Math.min(limits.max,this.renderer.getPixelRatio())));
                 this.renderer.setSize(width, height);
                 this.layoutWeapon();
             }
             
+            renderResolutionLimits(w=1,h=1,dpr=1){
+                // Native screen density where feasible; cap framebuffer size, not phone DPR at 2.
+                const native=Math.max(1,Number(dpr)||1),budget=Math.sqrt(3000000/Math.max(1,w*h));
+                const max=Math.max(1,Math.min(native,3.5,budget));
+                const min=Math.min(max,Math.max(1,Math.min(2.25,native*.85)));
+                return {min,max};
+            }
+            renderQualityDecision(fps,ratio,limits){
+                return fps<27?Math.max(limits.min,ratio*.90):fps>53?Math.min(limits.max,ratio+.12):ratio;
+            }
             // One world/weapon render, three low-cost fullscreen passes. Bloom targets bright
             // saturated emitters rather than adding a glow to ordinary diffuse surfaces.
             bloomDimensions(w,h){return {width:Math.max(1,Math.floor(w*.36)),height:Math.max(1,Math.floor(h*.36))};}
@@ -6194,7 +6208,7 @@
                 if(!this.renderer.capabilities.isWebGL2){this.bloomUnavailable=true;return;}
                 const resources=[];
                 try{
-                    const target=(depth=false)=>{const t=new THREE.WebGLRenderTarget(1,1,{minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:depth,stencilBuffer:false});t.texture.generateMipmaps=false;resources.push(t);return t;};
+                    const target=(depth=false)=>{const opts={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:depth,stencilBuffer:false};const msaa=depth&&typeof THREE.WebGLMultisampleRenderTarget==='function'&&(this.renderer.capabilities.maxSamples||0)>=2;const t=msaa?new THREE.WebGLMultisampleRenderTarget(1,1,opts):new THREE.WebGLRenderTarget(1,1,opts);if(msaa)t.samples=Math.min(2,this.renderer.capabilities.maxSamples);t.texture.generateMipmaps=false;resources.push(t);return t;};
                     const vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
                     const material=(uniforms,fragment)=>{const m=new THREE.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending});resources.push(m);return m;};
                     const bright=material({source:{value:null},texel:{value:new THREE.Vector2(1,1)}},`
@@ -6218,10 +6232,18 @@
                             c+=(texture2D(source,vUv+direction*3.230769).rgb+texture2D(source,vUv-direction*3.230769).rgb)*.070270;
                             gl_FragColor=vec4(c,1.0);
                         }`);
-                    const composite=material({source:{value:null},glow:{value:null},strength:{value:.75}},`
-                        uniform sampler2D source;uniform sampler2D glow;uniform float strength;varying vec2 vUv;
+                    const composite=material({source:{value:null},glow:{value:null},strength:{value:.75},texel:{value:new THREE.Vector2(1,1)},edgeAA:{value:1}},`
+                        uniform sampler2D source;uniform sampler2D glow;uniform float strength;uniform vec2 texel;uniform float edgeAA;varying vec2 vUv;
+                        float luminance(vec3 c){return dot(c,vec3(.299,.587,.114));}
+                        vec3 edgeSmooth(vec2 uv){
+                            vec3 m=texture2D(source,uv).rgb;if(edgeAA<.5)return m;
+                            float nw=luminance(texture2D(source,uv+texel*vec2(-1.,1.)).rgb),ne=luminance(texture2D(source,uv+texel*vec2(1.,1.)).rgb),sw=luminance(texture2D(source,uv+texel*vec2(-1.,-1.)).rgb),se=luminance(texture2D(source,uv+texel*vec2(1.,-1.)).rgb),lm=luminance(m);
+                            float lo=min(lm,min(min(nw,ne),min(sw,se))),hi=max(lm,max(max(nw,ne),max(sw,se)));if(hi-lo<max(.035,hi*.10))return m;
+                            vec2 dir=vec2(-((nw+ne)-(sw+se)),(nw+sw)-(ne+se));float reduce=max((nw+ne+sw+se)*.03125,.0078125);dir=clamp(dir/(min(abs(dir.x),abs(dir.y))+reduce),vec2(-6.),vec2(6.))*texel;
+                            vec3 a=.5*(texture2D(source,uv+dir*(-.166667)).rgb+texture2D(source,uv+dir*.166667).rgb);vec3 b=a*.5+.25*(texture2D(source,uv-dir*.5).rgb+texture2D(source,uv+dir*.5).rgb);float lb=luminance(b);return lb<lo||lb>hi?a:b;
+                        }
                         void main(){
-                            vec3 base=texture2D(source,vUv).rgb,halo=texture2D(glow,vUv).rgb*strength;
+                            vec3 base=edgeSmooth(vUv),halo=texture2D(glow,vUv).rgb*strength;
                             gl_FragColor=vec4(base+halo,1.0);
                             #include <encodings_fragment>
                         }`);
@@ -6258,7 +6280,7 @@
                     b.bright.uniforms.source.value=b.world.texture;b.bright.uniforms.texel.value.set(1/b.a.width,1/b.a.height);pass(b.bright,b.a);
                     b.blur.uniforms.source.value=b.a.texture;b.blur.uniforms.direction.value.set(1.65/b.a.width,0);pass(b.blur,b.b);
                     b.blur.uniforms.source.value=b.b.texture;b.blur.uniforms.direction.value.set(0,1.65/b.a.height);pass(b.blur,b.a);
-                    b.composite.uniforms.source.value=b.world.texture;b.composite.uniforms.glow.value=b.a.texture;pass(b.composite,null);
+                    b.composite.uniforms.source.value=b.world.texture;b.composite.uniforms.glow.value=b.a.texture;b.composite.uniforms.texel.value.set(1/w,1/h);b.composite.uniforms.edgeAA.value=b.world.isWebGLMultisampleRenderTarget?0:1;pass(b.composite,null);
                 }catch(error){
                     r.setRenderTarget(null);this.bloomUnavailable=true;
                     for(const resource of b.resources)resource.dispose();this.bloom=null;
@@ -6269,11 +6291,11 @@
                 if(!this.gameState.isPlaying||delta<=0||delta>.4)return;
                 this.qualityElapsed=(this.qualityElapsed||0)+delta;this.qualityFrames=(this.qualityFrames||0)+1;
                 if(this.qualityElapsed<4)return;
-                const fps=this.qualityFrames/this.qualityElapsed,ratio=this.renderer.getPixelRatio(),max=Math.min(window.devicePixelRatio,2);
+                const fps=this.qualityFrames/this.qualityElapsed,ratio=this.renderer.getPixelRatio(),limits=this.renderResolutionLimits(this.renderWidth,this.renderHeight,window.devicePixelRatio);
                 if(fps<32&&this.bloom&&!this.bloomPaused){this.bloomPaused=true;this.bloomRecovery=0;}
                 else if(this.bloomPaused){this.bloomRecovery=fps>55?(this.bloomRecovery||0)+1:0;if(this.bloomRecovery>=3){this.bloomPaused=false;this.bloomRecovery=0;}}
-                if(fps<27&&ratio>.76)this.renderer.setPixelRatio(Math.max(.75,ratio*.85));
-                else if(fps>53&&ratio<max&&!this.bloomPaused)this.renderer.setPixelRatio(Math.min(max,ratio+.1));
+                // Sacrifice bloom first. Never drop below the HD resolution floor.
+                const next=this.renderQualityDecision(fps,ratio,limits);if(Math.abs(next-ratio)>.001)this.renderer.setPixelRatio(next);
                 this.qualityElapsed=0;this.qualityFrames=0;
             }
             animate() {
