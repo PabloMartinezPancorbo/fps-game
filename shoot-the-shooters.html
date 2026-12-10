@@ -1413,7 +1413,8 @@
                     {ambient:0x557995,fill:.36,key:0x8ae9ff,power:1.30,rim:0xffb67d,rimPower:.58,sun:[-22,30,-12],near:44,far:190,exposure:1.02},
                     {ambient:0x6d7995,fill:.29,key:0xa6bfff,power:1.05,rim:0xff365e,rimPower:.83,sun:[25,17,15],near:28,far:150,exposure:1.00},
                     {ambient:0x77718e,fill:.36,key:0xffd197,power:1.55,rim:0x719bff,rimPower:.72,sun:[-12,32,-20],near:42,far:190,exposure:1.06},
-                    {ambient:0x806d80,fill:.31,key:0xff6162,power:1.35,rim:0xffb96b,rimPower:.85,sun:[-28,14,5],near:24,far:140,exposure:1.01}
+                    {ambient:0x806d80,fill:.31,key:0xff6162,power:1.35,rim:0xffb96b,rimPower:.85,sun:[-28,14,5],near:24,far:140,exposure:1.01},
+                    {ambient:0x615577,fill:.29,key:0xb7a6ff,power:1.22,rim:0xa34eff,rimPower:.95,sun:[-20,18,14],near:30,far:165,exposure:1.01}
                 ][index]||{ambient:0x7a8ab7,fill:.42,key:0x9bcaff,power:1.12,rim:0xe85cff,rimPower:.70,sun:[-19,29,11],near:43,far:210,exposure:1.02};
             }
             applyCampaignTheme(wave,relocate=false){
@@ -1696,7 +1697,7 @@
                 const amount=(lethal?(d.spec.armored?(d.spec.boss?300:240)*(1+ARSENAL.damageStep*this.arsenalTier()):d.health):damage)*(this.hero?.berserk>0?RAGE.damage:1);
                 const before=d.health;d.health=Math.max(0,d.health-amount);d.hit=1;this.chargeRage(before-d.health);return true;
             }
-            spawnModeWave(){this.spawnCampaignWave(this.gameState.wave);if(this.renderer)this.assistantSay(BOSS_WAVES.includes(this.gameState.wave)?'boss_'+this.gameState.wave:this.gameState.wave===1?'invasion':'wave',true);}
+            spawnModeWave(){this.spawnCampaignWave(this.gameState.wave);if(this.renderer)this.assistantSay(BOSS_WAVES.includes(this.gameState.wave)?'boss_'+this.gameState.wave:this.gameState.wave===1?'invasion':'wave',BOSS_WAVES.includes(this.gameState.wave)||this.gameState.wave===1);}
             spawnCampaignWave(wave){
                 const n=Math.min(24,this.difficulty.enemies+(wave-1)*this.difficulty.growth);
                 const tier=BOSS_WAVES.indexOf(wave),boss=tier>=0;
@@ -1971,7 +1972,7 @@
                 this.energyBurst(center,3.2*d.spiderScale,0xb782ff,.45);this.battleFlash(center,0xc5a0ff,5,12,.35);
                 enemy.updateMatrixWorld(true);
                 for(const leg of d.spiderLegs){const foot=leg.foot.getWorldPosition(new THREE.Vector3()),hit=this.terrainTrace(foot.clone().add(new THREE.Vector3(0,.65,0)),new THREE.Vector3(0,-1,0),2);
-                    if(hit){this.addScorch(hit,.55*d.spiderScale);this.smokePuff(hit.point,.3*d.spiderScale,1.1);}}
+                    if(hit){this.addScorch(hit,.55*d.spiderScale);this.smokePuff(hit.point,.3*d.spiderScale,1.1);if(this.renderer){const ring=new THREE.Mesh(new THREE.RingGeometry(.26*d.spiderScale,.39*d.spiderScale,16),new THREE.MeshStandardMaterial({color:0x25212b,roughness:.95,side:THREE.DoubleSide}));ring.rotation.x=-Math.PI/2;ring.position.copy(hit.point);ring.position.y+=.014;this.scene.add(ring);(this.wrecks??=[]).push(ring);}}}
                 const p=this.camera.position,dist=Math.hypot(p.x-center.x,p.z-center.z);
                 if(dist<2.05*d.spiderScale&&Math.abs(p.y-this.playerHeight-center.y)<2.5&&this.hero.shield<=0){this.takeDamage(d.spec.boss?30:9,enemy);this.hero.webSlow=2.5;}
             }
@@ -1992,7 +1993,7 @@
                 const speed=d.spec.boss?5.2:4.2,step=speed*dt;let moving=false;
                 if(d.spiderClimb){
                     const c=d.spiderClimb;p.y=Math.min(c.box.max.y,p.y+step*.82);d.rig.rotation.x=-Math.PI/2;moving=true;
-                    if(p.y>=c.box.max.y-.01){p.y=c.box.max.y;d.spiderRoof=c.box;d.spiderClimb=null;d.rig.rotation.x=0;}
+                    if(p.y>=c.box.max.y-.01){p.y=c.box.max.y;d.spiderRoof=c.box;d.spiderClimb=null;d.rig.rotation.x=0;p.x=Math.max(c.box.min.x+.15,Math.min(c.box.max.x-.15,p.x));p.z=Math.max(c.box.min.z+.15,Math.min(c.box.max.z-.15,p.z));}
                 }else if(distance>2.1*k){
                     const dx=route.x*step,dz=route.z*step,nx=p.x+dx,nz=p.z+dz;
                     if(this.canEnemyMove(enemy,nx,nz,p.y)){p.x=nx;p.z=nz;moving=true;}
@@ -2007,7 +2008,7 @@
                 const mouth=d.spiderBody.localToWorld(new THREE.Vector3(0,.65,-1)),to=hero.clone().sub(mouth),len=to.length();
                 if(d.webCd<=0&&len<45&&!this.firstSolidHit(mouth,to.clone().normalize(),len,.05)){this.spiderWeb(enemy);d.webCd=d.spec.boss?3.7:6;}
                 const bite=len<1.15*k+1;for(let i=0;i<2;i++)d.spiderJaws[i].rotation.z=(i?1:-1)*(.28+(bite?.28*Math.sin(d.spiderClock*5):0));
-                if(bite&&d.biteCd<=0&&this.hero.shield<=0){this.takeDamage(d.spec.boss?17:7,enemy);d.biteCd=1.8;}
+                if(bite&&d.biteCd<=0&&this.hero.shield<=0&&!this.firstSolidHit(mouth,to.clone().normalize(),len,.05)){this.takeDamage(d.spec.boss?17:7,enemy);d.biteCd=1.8;}
             }
             buildBossDetails(enemy){
                 const d=enemy.userData,t=d.spec.tier,rig=d.rig;
@@ -2635,7 +2636,7 @@
                     const g=new THREE.Group(),origin=enemy.position.clone(),mat=new THREE.MeshStandardMaterial({color:d.spec.armor,metalness:.7,roughness:.6}),geo=new THREE.BoxGeometry(1,1,1);
                     for(let i=0;i<(d.spec.boss?32:14);i++){const piece=new THREE.Mesh(geo,mat),a=i*2.39996;piece.scale.set(.07+Math.random()*.19,.06+Math.random()*.12,.07+Math.random()*.23).multiplyScalar(Math.min(2,d.spec.height));piece.position.set(origin.x,origin.y+.6*d.spec.height,origin.z);piece.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);piece.userData.v=new THREE.Vector3(Math.cos(a)*(2+Math.random()*5),2+Math.random()*4,Math.sin(a)*(2+Math.random()*5));g.add(piece);}
                     this.scene.add(g);this.wrecks.push(g);this.energyBurst(origin.clone().add(new THREE.Vector3(0,.5,0)),1.5*d.spec.height,0xffac64,.35);this.disposeEnemy(enemy);
-                }else{enemy.userData.type='wreck';d.flash.visible=false;if(d.spec.spider){enemy.position.y=0;d.rig.rotation.set(0,0,0);d.spiderBody.position.y=-.40;for(const leg of d.spiderLegs)leg.foot.position.y=.04;}else if(!d.spec.static&&!d.serpent){d.rig.rotation.z=Math.PI*.49*d.avoid;d.rig.position.y=.28;}enemy.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.castShadow=false;}});this.wrecks.push(enemy);}
+                }else{enemy.userData.type='wreck';d.flash.visible=false;if(d.spec.spider){enemy.position.y=Math.max(0,enemy.position.y);d.rig.rotation.set(0,0,0);d.spiderBody.position.y=-.40;for(const leg of d.spiderLegs)leg.foot.position.y=.04;}else if(!d.spec.static&&!d.serpent){d.rig.rotation.z=Math.PI*.49*d.avoid;d.rig.position.y=.28;}enemy.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.castShadow=false;}});this.wrecks.push(enemy);}
             }
             updateWrecks(dt){
                 for(const g of this.wrecks||[])if(!g.userData.spec)for(const p of g.children){const v=p.userData.v;if(!v)continue;v.y-=12*dt;p.position.addScaledVector(v,dt);p.rotation.x+=dt*4;p.rotation.z+=dt*3;if(p.position.y<=.08){p.position.y=.08;p.userData.v=null;}}
@@ -3666,7 +3667,7 @@
                 if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
                 const a=this.assistantState,lines={intro:'Welcome to Solaris. I am your tactical assistant, Nova. Something is wrong with the city network. Stay alert.',invasion:'Hostile machines detected. Move to cover. I will guide you through the invasion.',wave:'New hostile signals. Watch your surroundings.',boss_10:'Titan Mecha. Watch for heavy plasma and concussion.',boss_20:'Serpent Colossus. Aim for the head. Avoid its venom and charging bite.',boss_30:'Aegis Warden. Wait for the shield to drop. Strike while it rolls.',boss_40:'Arachnid Overlord. It climbs walls and fires electrified webs. Move when it marks a landing zone.',boss_50:'Sith Reaper. Your shots can be reflected. Keep moving and guard against both blades.',boss_60:'Omega Godframe. Four weapons. Avoid the hook and orbital strikes.',boss_61:'Crimson Annihilator. Target the exposed reactor core. This is our last chance.',spider_leap:'Incoming leap. Move out of the landing zone!',web_hit:'Electrified web. Your movement is impaired. Find cover.',low_health:'Your health is critical. Break contact and use cover.',boss_down:'Target eliminated. The remaining hostiles are retreating.'};
                 const line=lines[key];if(!line||(!priority&&(a.elapsed-a.last<18||a.elapsed-(a.seen[key]??-Infinity)<65)))return;
-                if(this.assistantAudio&&!this.assistantAudio.paused)return;
+                if(this.assistantAudio&&!this.assistantAudio.paused){if(!priority)return;this.assistantAudio.pause();}if(typeof speechSynthesis!=='undefined'&&speechSynthesis.speaking){if(!priority)return;speechSynthesis.cancel();}
                 a.last=a.elapsed;a.seen[key]=a.elapsed;let el=document.getElementById('assistantCaption');
                 if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20d9;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
                 el.textContent='NOVA · '+line;el.hidden=false;a.captionUntil=a.elapsed+Math.min(9,Math.max(4,line.length/15));
@@ -4747,7 +4748,7 @@
                 const e=c.enemy,d=e.userData,t=Math.min(1,(c.elapsed+=dt)/c.duration);
                 const tier=d.spec.tier;
                 // Each boss has a distinct mechanical shutdown.
-                if(tier===6){d.bossShield.visible=false;d.rig.position.y=-2.5*t*t;d.rig.rotation.z=.16*t*t;d.siegeCore.material.color.setHex(t>.65?0x26040c:0xffe5ae);d.siegeTurrets.forEach((p,i)=>{p.turret.rotation.z=t*(i%2?1:-1);});}
+                if(tier===7){d.spiderBody.position.y=-.42*t;for(const leg of d.spiderLegs){leg.parts.forEach(m=>m.rotation.z+=.005*leg.q);}}else if(tier===6){d.bossShield.visible=false;d.rig.position.y=-2.5*t*t;d.rig.rotation.z=.16*t*t;d.siegeCore.material.color.setHex(t>.65?0x26040c:0xffe5ae);d.siegeTurrets.forEach((p,i)=>{p.turret.rotation.z=t*(i%2?1:-1);});}
                 else if(tier===2){
                     d.head.rotation.x=-.45*Math.sin(t*Math.PI*5)*(1-t);d.head.position.y=(d.serpentDeathHeight??=d.head.position.y)*(1-t);
                     d.snakeJaw.rotation.x=-.65*(1-t);
