@@ -280,3 +280,35 @@ bot.add(new ArtMesh(new ArtGeo(),ordinaryMat),new ArtMesh(new ArtGeo(),skinMat),
 art.polishEnemySurfaces(bot);assert.equal(ordinaryMat.map,fakeMap);assert(skinMat.map.custom);assert.equal(glowMat.map,undefined);
 assert(script.includes('batch.raycast=()=>{};batch.renderOrder=1'));assert(script.includes('o.raycast=()=>{};o.renderOrder=1;enemy.add(o)'));
 console.log('Shared surface maps, metric UVs, texture determinism and non-interfering visual materials passed.');
+
+// Uploaded HD armour selection and image-derived map logic.
+const hd=Object.create(FPSGame.prototype);
+assert.equal(hd.armourSkinKey({boss:true,tier:1},10),'titan');
+assert.equal(hd.armourSkinKey({boss:true,tier:2},20),null);
+assert.equal(hd.armourSkinKey({boss:true,tier:3},30),'aegis');
+assert.equal(hd.armourSkinKey({boss:true,tier:4},40),'reaper');
+assert.equal(hd.armourSkinKey({boss:true,tier:5},50),'omega');
+assert.equal(hd.armourSkinKey({boss:true,tier:6},51),'annihilator');
+assert.equal(hd.armourSkinKey({boss:false,tier:4},40),'reaper');
+assert.equal(hd.armourSkinKey({boss:false},51),'siegeGuard');
+assert.equal(hd.armourSkinKey({boss:false},1),'robot');
+assert.deepEqual(hd.armourPixel(180,180,180,'titan').emission,[0,0,0]);
+assert.deepEqual(hd.armourPixel(255,70,10,'robot').emission,[0,0,0]);
+assert(hd.armourPixel(255,145,10,'titan').emission[0]>100);
+assert(hd.armourPixel(10,230,255,'aegis').emission[2]>100);
+assert(hd.armourPixel(255,15,10,'annihilator').emission[0]>100);
+assert.deepEqual(hd.armourPixel(70,10,10,'reaper').emission,[0,0,0]);
+for(const file of ['file_0000000035b881f48aca744d181c1230.png','file_00000000cee881f4a574537ff219299c.png','file_000000009eec8243a850a3ecfc007e1d.png','file_00000000c71081f4bcc52a4cab8a2dc6.png','file_00000000f2a48210a028654056390832.png','file_00000000f1e481f489a05126b84a2149.png','file_00000000700c81f4b51a88671cc62add.png'])assert(script.includes(file));
+const hdMaps={map:{},bumpMap:{},roughnessMap:{},emissiveMap:{}};
+const hg=Object.create(ArtGame.prototype);
+hg.surfaceLibrary={armor:{map:fakeMap},elite:{map:fakeMap}};
+const makeColor=(hex)=>({hex,clone(){return makeColor(this.hex)},setHex(v){this.hex=v;return this},copy(v){this.hex=v.hex;return this},lerp(){return this}});
+const skinBot=new ArtNode(),skinMeshMat=new ArtMaterial({color:0x333333});
+skinBot.userData={spec:{boss:true,tier:4},armor:skinMeshMat};
+skinMeshMat.isMeshStandardMaterial=true;skinMeshMat.color=makeColor(0x333333);skinMeshMat.emissive=makeColor(0);skinMeshMat.map=fakeMap;
+const customMat=new ArtMaterial({color:0xffffff});customMat.isMeshStandardMaterial=true;customMat.map={custom:true};
+const geom=new ArtGeo();geom.attributes.uv={};
+skinBot.add(new ArtMesh(geom,skinMeshMat),new ArtMesh(geom,customMat));
+hg.applyArmourSkin(skinBot,{...hdMaps,ready:true,key:'reaper'});
+assert.equal(skinMeshMat.map,hdMaps.map);assert.equal(skinMeshMat.emissiveMap,hdMaps.emissiveMap);assert.equal(skinMeshMat.bumpMap,hdMaps.bumpMap);assert.equal(skinMeshMat.color.hex,0xffffff);assert.equal(skinMeshMat.userData.hdArmour,'reaper');assert(customMat.map.custom);
+console.log('HD armour selection, colour masks and custom skin preservation passed.');
