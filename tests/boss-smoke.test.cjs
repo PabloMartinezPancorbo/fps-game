@@ -406,3 +406,18 @@ console.log('Speed-driven Reaper gait, stopping and spring cape stability passed
 
 const guardTime=mover.userData.reaperMotion.clock;ag.updateReaperMotion(mover,.1,false);assert(mover.userData.reaperMotion.clock>guardTime);assert.equal(mover.userData.reaperMotion.phase,stoppedPhase);assert(script.includes('d.knees[i].rotation.x=-gait.knees[i]'));
 console.log('Independent guard clock and anatomical knee bend passed.');
+
+const effects=Object.create(FPSGame.prototype);
+const bounds={min:{x:1,y:0,z:2},max:{x:4,y:5,z:6}};
+assert.deepEqual(effects.impactFace({x:.8,y:2,z:4},bounds,.2),{axis:'x',sign:-1});
+assert.deepEqual(effects.impactFace({x:2,y:5.1,z:4},bounds,.1),{axis:'y',sign:1});
+assert.deepEqual(effects.impactFace({x:2,y:2,z:6},bounds),{axis:'z',sign:1});
+assert(effects.roadSurface(0,18)>effects.roadSurface(20,20));
+assert(effects.roadSurface(56,20)>effects.roadSurface(20,20));
+const palettes=Array.from({length:7},(_,i)=>effects.cinematicLighting(i));
+assert.equal(new Set(palettes.map(p=>p.key)).size,7);
+assert(palettes.every(p=>p.fill>0&&p.power>0&&p.near<p.far));
+assert(palettes[4].rim!==palettes[4].key);assert(palettes[6].far<palettes[0].far);
+assert(script.includes('this.scorchBatches=[]'));assert(script.includes('batch.mesh.setMatrixAt(batch.mesh.count++,o.matrix)'));
+assert(script.includes('this.impactAtmosphere(hit,large?1.05:.19'));assert(script.includes('this.cinematicGrenade(point,radius)'));
+console.log('Persistent surface effect wiring, expanded face selection and seven lighting palettes passed.');
