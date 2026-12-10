@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.1
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.2
 
 ## Game modes
 
@@ -298,3 +298,8 @@ The skin cache requests only the encountered armour families, shares maps among 
 The chapter lighting has been adjusted toward neutral highlights, lower ambient fill and reduced crimson overlay strength. Weapon base colours are darker gunmetal. No geometry, encounter timing or combat balance changes are included. The earlier optional `serpent-skin.png` is not present under that filename in main; its existing fallback path remains unchanged.
 
 The regression suite passes 762 assertions (734 previous and 28 new). All seven source filenames were verified in main; actual browser texture decoding, WebGL rendering, device frame rates and GitHub Pages deployment remain to be checked.
+
+
+## v3.2 — Sculpted humanoid armour
+
+Nine anatomical shell profiles replace the base rectangular armour, with distinct atlas crops and mirrored limbs. Existing animated pivots and combat parameters remain; visible mesh surfaces used for ray hits do change. Mechanical bearings and joints use separate materials. Omega has a blue metallic face; Reaper has a sculpted helmet. Serpent and fortress base geometry remain intact. These are curated material crops, not bespoke character-specific UV unwraps. 1960 logic/mock assertions pass. Browser appearance and mobile performance remain unverified.
