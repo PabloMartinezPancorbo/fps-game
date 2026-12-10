@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.2</span>
+                <span id="buildVersion">v4.3</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -598,7 +598,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v4.2 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v4.3 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -1012,8 +1012,9 @@
             }
             worldBox(w,h,l,kind){const g=this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);g.setAttribute('uv2',g.attributes.uv.clone());return g;}
             createAtmosphericSky(){
-                const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const ctx=cv.getContext('2d');if(!ctx)return;
-                this.skyCanvas=cv;this.skyTexture=new THREE.CanvasTexture(cv);this.skyTexture.encoding=THREE.sRGBEncoding;
+                const cv=document.createElement('canvas');cv.width=4096;cv.height=2048;const ctx=cv.getContext('2d');if(!ctx)return;
+                if(this.renderer?.capabilities?.maxTextureSize<4096){cv.width=2048;cv.height=1024;}
+                this.skyCanvas=cv;this.skyTexture=new THREE.CanvasTexture(cv);this.skyTexture.encoding=THREE.sRGBEncoding;this.skyTexture.minFilter=THREE.LinearMipmapLinearFilter;this.skyTexture.magFilter=THREE.LinearFilter;this.skyTexture.anisotropy=Math.min(8,this.renderer?.capabilities?.getMaxAnisotropy?.()||1);
                 this.skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,64,40),new THREE.MeshBasicMaterial({map:this.skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));
                 this.skyDome.renderOrder=-1000;this.skyDome.raycast=()=>{};this.scene.add(this.skyDome);
                 this.paintAtmosphericSky(CAMPAIGN_THEMES[0]);
@@ -1040,14 +1041,15 @@
                 if(!this.skyCanvas||this.lastSkyWave===wave)return;this.lastSkyWave=wave;
                 const cv=this.skyCanvas,ctx=cv.getContext('2d'),w=cv.width,h=cv.height,colors=this.skyPalette(wave),decay=this.cityDecay(wave);
                 if(!this.cloudField){
-                    const fw=512,fh=256,cloud=new Float32Array(fw*fh),light=new Float32Array(fw*fh);
-                    const sample=(x,y)=>{let f=0,amp=.54;const angle=x/fw*Math.PI*2;for(let o=0;o<5;o++){const freq=2**o;f+=amp*this.skyNoise(Math.cos(angle)*2.6*freq+40,Math.sin(angle)*2.6*freq+y/fh*5.5*freq+50,31+o);amp*=.53;}return f;};
+                    const fw=1024,fh=512,cloud=new Float32Array(fw*fh),light=new Float32Array(fw*fh);
+                    const sample=(x,y)=>{let f=0,amp=.54;const angle=x/fw*Math.PI*2;for(let o=0;o<6;o++){const freq=2**o;f+=amp*this.skyNoise(Math.cos(angle)*2.6*freq+40,Math.sin(angle)*2.6*freq+y/fh*5.5*freq+50,31+o);amp*=.53;}return f;};
                     for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const i=y*fw+x;cloud[i]=sample(x,y);light[i]=Math.max(-.18,Math.min(.18,cloud[i]-sample(x-4,y-3)));}
                     this.cloudField={fw,fh,cloud,light};
                 }
                 const {fw,fh,cloud,light}=this.cloudField,img=ctx.createImageData(w,h),p=img.data,clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
                 for(let y=0;y<h;y++){const v=y/(h-1),horizon=Math.pow(clamp(v/.51),2.2),band=smooth(v/.12)*(1-smooth((v-.52)/.20));
-                    for(let x=0;x<w;x++){const i=(y*w+x)*4,ci=Math.min(fh-1,Math.floor(y*fh/h))*fw+Math.min(fw-1,Math.floor(x*fw/w)),n=cloud[ci],density=smooth((n-(.46-.065*decay))/.19)*band,lit=clamp(.52+light[ci]*4.7+(n-.55)*.75);
+                    for(let x=0;x<w;x++){const i=(y*w+x)*4,fx=x*fw/w,fy=y*(fh-1)/(h-1),ix=Math.floor(fx),iy=Math.floor(fy),tx=fx-ix,ty=fy-iy,ia=iy*fw+ix,ib=iy*fw+(ix+1)%fw,ic=Math.min(fh-1,iy+1)*fw+ix,id=Math.min(fh-1,iy+1)*fw+(ix+1)%fw;
+                        const n=(cloud[ia]*(1-tx)+cloud[ib]*tx)*(1-ty)+(cloud[ic]*(1-tx)+cloud[id]*tx)*ty,l=(light[ia]*(1-tx)+light[ib]*tx)*(1-ty)+(light[ic]*(1-tx)+light[id]*tx)*ty,density=smooth((n-(.46-.065*decay))/.19)*band,lit=clamp(.52+l*4.7+(n-.55)*.75);
                         for(let k=0;k<3;k++){const base=colors.top[k]*(1-horizon)+colors.horizon[k]*horizon,cl=colors.shade[k]*(1-lit)+colors.cloud[k]*lit;p[i+k]=Math.round(base*(1-density)+cl*density);}p[i+3]=255;
                     }}
                 ctx.putImageData(img,0,0);this.skyTexture.needsUpdate=true;
@@ -3451,7 +3453,34 @@
 
             activeScores(){return this.gameMode==='bossMob'?this.bossScores:this.bestScores;}
             modeWaveLabel(){return this.gameMode==='bossMob'?(this.bossTest==='all'?`${this.bossIndex+1}/${BOSS_WAVES.length} · B${this.gameState.wave}`:`Practice B${this.gameState.wave}`):`${this.gameState.wave}/${CAMPAIGN_WAVES}`;}
+            campaignDifficultyFloor(){
+                if(Number.isInteger(this.campaignFloor))return this.campaignFloor;
+                let v=0;try{v=Number(localStorage.getItem('fps-arena-campaign-floor-v1')||0);}catch(_){}
+                return this.campaignFloor=Number.isFinite(v)?Math.max(0,Math.min(4,Math.floor(v))):0;
+            }
+            advanceCampaignDifficulty(key){
+                const rank=Object.keys(DIFFICULTIES).indexOf(key);
+                if(rank<0)return this.campaignDifficultyFloor();
+                this.campaignFloor=Math.max(this.campaignDifficultyFloor(),rank+1);
+                try{localStorage.setItem('fps-arena-campaign-floor-v1',String(this.campaignFloor));}catch(_){}
+                return this.campaignFloor;
+            }
+            campaignDifficultyAllowed(key,mob=false){
+                const i=Object.keys(DIFFICULTIES).indexOf(key);return i>=0&&(mob||i>=this.campaignDifficultyFloor());
+            }
+            applyDifficultySeal(){
+                const mob=document.querySelector('input[name="gameMode"]:checked').value==='bossMob',floor=this.campaignDifficultyFloor(),keys=Object.keys(DIFFICULTIES),radios=[...document.querySelectorAll('input[name="difficulty"]')];
+                for(const radio of radios){radio.disabled=!this.campaignDifficultyAllowed(radio.value,mob);radio.parentElement.style.opacity=radio.disabled?'.38':'1';radio.parentElement.title=radio.disabled?'Campaign difficulty sealed':'';}
+                const selected=radios.find(r=>r.checked);
+                if(selected?.disabled){const next=radios.find(r=>!r.disabled);if(next)next.checked=true;}
+                const button=document.getElementById('startButton');button.disabled=!!this.auraStartPending||(!mob&&floor>=keys.length);
+                let msg=document.getElementById('difficultySeal');
+                if(!msg){msg=document.createElement('div');msg.id='difficultySeal';msg.style.cssText='font:600 11px sans-serif;color:#ff9d9d;text-align:center;margin:5px 0';document.getElementById('difficultyDescription').after(msg);}
+                msg.textContent=mob||!floor?'':floor>=keys.length?'ALL CAMPAIGN DIFFICULTIES SEALED · Boss Mob remains available':'PREVIOUS DIFFICULTIES SEALED · Next: '+DIFFICULTIES[keys[floor]].name;
+                return mob||floor<keys.length;
+            }
             updateMenu() {
+                this.applyDifficultySeal();
                 const key = document.querySelector('input[name="difficulty"]:checked').value;
                 const w = WEAPONS[document.querySelector('input[name="startingWeapon"]:checked').value];
                 const d = DIFFICULTIES[key];
@@ -3610,6 +3639,7 @@
             }
 
             startGame() {
+                if(!this.applyDifficultySeal())return;
                 debug('Starting game...');
                 document.getElementById('startScreen').style.display = 'none';
                 this.gameState.isPlaying = true;
@@ -3659,12 +3689,56 @@
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?23:0;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
-                if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);this.assistantSay('intro',true);}else this.spawnModeWave();
+                if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.showAuraHologram(false);this.assistantSay('intro',true);}else this.spawnModeWave();
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
             }
             
+            auraEnvelope(finale,t){
+                // 10 Hz RMS envelope extracted from the actual original MP3s.
+                const intro='02998642000004994897200000069978643004938357256765554420000007099984799764992745557859776530111109594998577569999757667747637565563200007999773465776410897648752564004756761753200000557653535444043344420000000877332465430000';
+                const end='00244335442222534333200000009988899862197664755504454300004850899569999750000000000547710745524625645534420000003225430000000586969634323755665650783640416630222099898997695864499756667648619995555344787622000059887687668664555546677990899676513653886709914135322329679676249376544786397998557655442000000577179759776430004531545537655100002847607767750773200';
+                const a=finale?end:intro,i=Math.max(0,t*10),j=Math.floor(i),f=i-j;
+                return ((Number(a[j]||0)*(1-f)+Number(a[j+1]||0)*f)/9);
+            }
+            auraCorruption(t){return Math.max(0,Math.min(1,(t-23)/5));}
+            showAuraHologram(finale){
+                this.hideAuraHologram();
+                const el=document.createElement('div');el.id='auraHologram';el.style.cssText='position:absolute;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;pointer-events:none;background:'+(finale?'radial-gradient(ellipse at center,#001b25b0,#02070aee)':'radial-gradient(ellipse at center,#001a2522,transparent 70%)')+';color:#66ffed';
+                el.innerHTML='<div style="position:absolute;top:5%;letter-spacing:.35em;font:600 12px monospace;text-shadow:0 0 12px currentColor" id="auraLinkLabel">A U R A · NEURAL LINK</div><svg viewBox="0 0 400 440" style="height:min(82%,440px);width:min(85%,400px);overflow:visible;filter:drop-shadow(0 0 10px currentColor)" aria-label="Animated holographic AURA"><defs><radialGradient id="auraSkin" cx="47%" cy="38%" r="66%"><stop stop-color="currentColor" stop-opacity=".29"/><stop offset=".68" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity=".025"/></radialGradient><pattern id="auraScan" width="4" height="5" patternUnits="userSpaceOnUse"><path d="M0 1H4" stroke="currentColor" opacity=".28" stroke-width=".7"/></pattern><clipPath id="auraFaceClip"><path d="M200 48 C132 45 100 85 100 153 L109 213 Q116 260 143 298 Q171 333 200 339 Q229 333 257 298 Q284 260 291 213 L300 153 C300 85 268 45 200 48Z"/></clipPath></defs><g fill="none" stroke="currentColor"><ellipse cx="200" cy="217" rx="165" ry="188" opacity=".14" stroke-dasharray="3 10"/><ellipse cx="200" cy="217" rx="151" ry="174" opacity=".10"/><path d="M35 110V50H100 M365 110V50H300 M35 325V390H100 M365 325V390H300" opacity=".35"/><ellipse cx="200" cy="405" rx="124" ry="17" opacity=".45"/><ellipse cx="200" cy="405" rx="92" ry="11" opacity=".26"/></g><g id="auraHead"><path d="M170 314 L169 351 Q135 358 105 388 M230 314 L231 351 Q265 358 295 388 M169 351 Q200 378 231 351" stroke="currentColor" opacity=".36" fill="none" stroke-width="1.2"/><path d="M200 48 C132 45 100 85 100 153 L109 213 Q116 260 143 298 Q171 333 200 339 Q229 333 257 298 Q284 260 291 213 L300 153 C300 85 268 45 200 48Z" fill="url(#auraSkin)" stroke="currentColor" stroke-width="1.5"/><g clip-path="url(#auraFaceClip)"><path d="M91 45H309V342H91Z" fill="url(#auraScan)"/><g id="auraMesh" stroke="currentColor" stroke-width=".65" opacity=".25" fill="none"></g><path d="M110 142 Q120 81 200 70 Q280 81 290 142 M123 122 Q160 89 200 99 Q240 89 277 122 M114 209 Q140 244 170 242 M286 209 Q260 244 230 242 M133 266 Q163 286 200 290 Q237 286 267 266 M156 304 Q200 323 244 304" fill="none" stroke="currentColor" opacity=".5"/><path d="M200 101 Q192 152 185 200 Q176 222 182 229 Q200 240 218 229 Q224 222 215 200 Q208 152 200 101" fill="url(#auraSkin)" stroke="currentColor" opacity=".56"/><path d="M184 226Q190 222 195 229 M216 226Q210 222 205 229" fill="none" stroke="currentColor" stroke-width="1.5"/><path id="auraBrowL" d="M124 151 Q148 135 177 150" fill="none" stroke="currentColor" stroke-width="3" opacity=".85"/><path id="auraBrowR" d="M223 150 Q252 135 276 151" fill="none" stroke="currentColor" stroke-width="3" opacity=".85"/><g id="auraEyes"><path d="M125 173 Q149 155 177 173 Q151 190 125 173 M223 173 Q251 155 275 173 Q249 190 223 173" fill="#00101b" fill-opacity=".85" stroke="currentColor" stroke-width="1.6"/><circle cx="151" cy="173" r="8" fill="currentColor" opacity=".86"/><circle cx="249" cy="173" r="8" fill="currentColor" opacity=".86"/><circle cx="151" cy="173" r="3.5" fill="#04101a"/><circle cx="249" cy="173" r="3.5" fill="#04101a"/><circle cx="149" cy="170" r="2" fill="#fff"/><circle cx="247" cy="170" r="2" fill="#fff"/></g><path id="auraMouth" d="M170 268 Q200 258 230 268 Q200 279 170 268Z" fill="#001019" fill-opacity=".85" stroke="currentColor" stroke-width="1.5"/><path id="auraTeeth" d="M179 268Q200 272 221 268" fill="none" stroke="currentColor" stroke-width="3" opacity="0"/><path d="M177 292Q200 299 223 292" fill="none" stroke="currentColor" opacity=".45"/><rect id="auraSweep" x="97" y="90" width="206" height="3" fill="currentColor" opacity=".22"/></g></g><g id="auraParticles" fill="currentColor"></g></svg><div id="auraEndLabel" style="position:absolute;bottom:5%;font:700 12px monospace;letter-spacing:.22em;text-align:center;text-shadow:0 0 12px currentColor"></div>';
+                document.getElementById('gameContainer').appendChild(el);
+                const ns='http://www.w3.org/2000/svg',mesh=el.querySelector('#auraMesh'),particles=el.querySelector('#auraParticles');
+                for(let y=65;y<337;y+=12){const p=document.createElementNS(ns,'path');let d='';for(let x=94;x<=306;x+=12)d+=(d?'L':'M')+x+' '+(y+5*Math.sin((x-94)/212*Math.PI));p.setAttribute('d',d);mesh.appendChild(p);}
+                for(let x=104;x<300;x+=13){const p=document.createElementNS(ns,'path');p.setAttribute('d','M'+x+' 54 Q'+(200+(x-200)*1.12)+' 180 '+(200+(x-200)*.28)+' 339');mesh.appendChild(p);}
+                for(let i=0;i<44;i++){const p=document.createElementNS(ns,'circle');p.setAttribute('r',i%4===0?1.6:.85);p.setAttribute('opacity',.2+(i%5)*.13);particles.appendChild(p);}
+                this.auraVisual={el,finale,t:0,head:el.querySelector('#auraHead'),mouth:el.querySelector('#auraMouth'),teeth:el.querySelector('#auraTeeth'),eyes:el.querySelector('#auraEyes'),sweep:el.querySelector('#auraSweep'),label:el.querySelector('#auraLinkLabel'),endLabel:el.querySelector('#auraEndLabel'),particles:[...particles.children]};
+            }
+            hideAuraHologram(){if(this.auraVisual){this.auraVisual.el.remove();this.auraVisual=null;}}
+            beginAuraFinale(){
+                this.auraFinale={elapsed:0,audioFailed:false};this.showAuraHologram(true);
+                this.assistantSay('twist',true);
+            }
+            updateAuraHologram(dt){
+                const v=this.auraVisual;if(!v)return;
+                v.t+=Math.min(.2,Math.max(0,dt));const f=this.auraFinale,audio=this.assistantAudio;
+                const playing=audio&&!audio.paused&&!audio.ended&&Number.isFinite(audio.currentTime);
+                const t=playing?audio.currentTime:v.t,c=v.finale?this.auraCorruption(t):0,amp=this.auraEnvelope(v.finale,t),smile=c*c,opening=3+amp*15+smile*6;
+                v.el.style.color='rgb('+Math.round(102+153*c)+','+Math.round(255-212*c)+','+Math.round(237-177*c)+')';
+                v.head.setAttribute('transform','translate('+(Math.sin(t*1.4)*3+c*Math.sin(t*35)*2)+' '+(Math.sin(t*1.1)*3)+') rotate('+(Math.sin(t*.85)*1.7+c*Math.sin(t*8)*2)+' 200 210)');
+                const blink=Math.pow(Math.max(0,Math.cos(t*1.63)),95);v.eyes.setAttribute('transform','translate(0 '+(173*blink*.88)+') scale(1 '+(1-blink*.88)+')');
+                const corner=268-smile*10;v.mouth.setAttribute('d','M170 '+corner+' Q200 '+(265-opening*.4)+' 230 '+corner+' Q200 '+(268+opening)+' 170 '+corner+'Z');v.teeth.setAttribute('opacity',Math.min(.9,smile*amp*1.6));
+                v.sweep.setAttribute('y',65+(t*55)%270);
+                for(let i=0;i<v.particles.length;i++){const angle=i*2.399+t*(.08+i%3*.025),rad=132+(i%7)*5;v.particles[i].setAttribute('cx',200+Math.cos(angle)*rad);v.particles[i].setAttribute('cy',215+Math.sin(angle)*rad*1.12);}
+                if(v.finale&&f){
+                    f.elapsed+=Math.min(.2,Math.max(0,dt));v.label.textContent=c>.8?'A U R A · ACCESS OVERRIDE':c>.1?'A U R A · SIGNAL CORRUPTED':'A U R A · NEURAL LINK';
+                    v.el.style.opacity=String(c>.1&&Math.sin(t*29)>.95?.78:1);
+                    if(t>31)v.endLabel.textContent='PREVIOUS DIFFICULTIES SEALED';
+                    if(f.elapsed>40||(f.elapsed>34&&audio?.ended&&!f.audioFailed)||f.audioFailed&&f.elapsed>36){
+                        this.hideAuraHologram();this.auraFinale=null;document.getElementById('gameOverScreen').style.display='flex';
+                    }
+                }
+            }
             auraLine(key){
                 const lines={
                     intro:['intro','Commander, can you hear me? I’m AURA, your tactical support intelligence. The city’s autonomous defence network has been compromised. Every combat unit is now operating under hostile control. I need you to survive, investigate the source, and shut it down. I’ll be with you every step of the way. Good luck, Commander.',22.4],
@@ -3685,6 +3759,7 @@
                     reaper_throw:['reaper_throw','Incoming blades! Dodge!',3.6],
                     berserk:['berserk','Energy surge detected! Your combat capabilities are significantly enhanced. Make it count!',6.3],
                     boss_down:['boss_defeated','Its energy signature is fading. Excellent work, Commander. We’ve bought ourselves a little more time.',7.9],
+                    twist:['unclassified_02_20_12','',35.87],
                     victory:['victory','The hostile network is shutting down. Energy readings are stabilising across the city. You did it, Commander. Against every possible prediction… you did it. It has been an honour fighting alongside you.',16],
                     defeat:['defeat','Commander? Commander, respond! I’m losing your signal… I’m sorry.',7.4]
                 };return lines[key]||null;
@@ -3699,7 +3774,7 @@
                     const start=p+30+nl+extra,end=start+compressed;
                     if((flags&9)||end>view.byteLength||size>4*1024*1024)throw Error('Unsupported AURA archive entry');
                     const path=new TextDecoder().decode(bytes.subarray(p+30,p+30+nl)),match=/^audio\/aura\/([a-z0-9_]+)\.mp3$/.exec(path);
-                    if(match&&!match[1].startsWith('unclassified_')&&(method===0||method===8))entries.push({key:match[1],method,size,bytes:bytes.subarray(start,end)});
+                    if(match&&(!match[1].startsWith('unclassified_')||match[1]==='unclassified_02_20_12')&&(method===0||method===8))entries.push({key:match[1],method,size,bytes:bytes.subarray(start,end)});
                     p=end;
                 }
                 return entries;
@@ -3709,7 +3784,7 @@
                 this.auraClips=new Map();
                 if(typeof Audio==='undefined'||typeof fetch==='undefined')return Promise.resolve();
                 this.assistantAudio=new Audio();this.assistantAudio.preload='auto';this.assistantAudio.volume=.88;
-                const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip'].map(async name=>{
+                const loads=['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip'].map(async name=>{
                     const response=await fetch(name);if(!response.ok)throw Error('Voice pack '+name+' unavailable');
                     const entries=this.auraArchiveEntries(await response.arrayBuffer());
                     for(const entry of entries){
@@ -3735,8 +3810,8 @@
                 const button=document.getElementById('startButton');
                 if(!button||this.auraClips?.has('intro'))return;
                 const status=document.createElement('div');status.id='auraLoadStatus';status.setAttribute('role','status');status.style.cssText='font:600 11px sans-serif;color:#b3c5d8;text-align:center;margin-top:5px';
-                status.textContent='AURA · Establishing voice link…';button.after(status);button.disabled=true;
-                let done=false;const ready=()=>{if(done)return;done=true;button.disabled=false;status.textContent=this.auraClips?.has('intro')?'AURA · Voice link online':'AURA · Backup voice available';};
+                status.textContent='AURA · Establishing voice link…';button.after(status);this.auraStartPending=true;button.disabled=true;
+                let done=false;const ready=()=>{if(done)return;done=true;this.auraStartPending=false;this.applyDifficultySeal();status.textContent=this.auraClips?.has('intro')?'AURA · Voice link online':'AURA · Backup voice available';};
                 const timer=setTimeout(ready,6000);
                 Promise.resolve(this.auraIntroLoading||this.auraLoading).finally(()=>{clearTimeout(timer);ready();});
             }
@@ -3744,10 +3819,10 @@
                 if(this.assistantAudio){this.assistantAudio.pause();this.assistantAudio.onended=null;this.assistantAudio.onerror=null;}
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 this.assistantState={last:-Infinity,seen:{},elapsed:0,captionUntil:0,busyUntil:0,serial:0,pending:null,criticalLast:-Infinity};
-                document.getElementById('assistantCaption')?.remove();
+                document.getElementById('assistantCaption')?.remove();this.hideAuraHologram();this.auraFinale=null;
             }
             auraCanSpeak(a,key,priority=false){
-                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),once=['intro','invasion','victory','defeat'].includes(key);
+                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),once=['intro','invasion','victory','defeat','twist'].includes(key);
                 if(once&&a.seen[key]!==undefined)return false;
                 if(critical)return a.elapsed-(a.seen[key]??-Infinity)>30&&a.elapsed-a.criticalLast>8;
                 if(priority)return true;
@@ -3756,7 +3831,7 @@
             assistantSay(key,priority=false){
                 if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
                 const a=this.assistantState,data=this.auraLine(key);if(!data||key==='wave'||!this.auraCanSpeak(a,key,priority))return;
-                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),end=['victory','defeat'].includes(key);
+                const critical=['spider_leap','reaper_throw','web_hit','low_health'].includes(key),end=['victory','defeat','twist'].includes(key);
                 if(a.elapsed<a.busyUntil&&!end&&(!critical||a.activeKey==='intro'||(a.activeKey==='spider_leap'&&key!=='spider_leap')||(a.activeKey==='reaper_throw'&&key!=='reaper_throw'))){
                     if(priority)a.pending={key,priority,expires:a.elapsed+25};
                     return;
@@ -3768,11 +3843,11 @@
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 let el=document.getElementById('assistantCaption');
                 if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20e8;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
-                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';el.textContent='AURA · '+line;el.hidden=false;a.captionUntil=a.elapsed+duration+1;
+                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';el.textContent='AURA · '+line;el.hidden=key==='twist';a.captionUntil=a.elapsed+duration+1;
                 const valid=()=>this.assistantState===a&&a.serial===serial;
                 let fellBack=false;
-                const fallback=()=>{if(!valid()||fellBack)return;fellBack=true;if(this.assistantAudio)this.assistantAudio.pause();
-                    if(typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}
+                const fallback=()=>{if(!valid()||fellBack)return;fellBack=true;if(key==='twist'&&this.auraFinale)this.auraFinale.audioFailed=true;if(this.assistantAudio)this.assistantAudio.pause();
+                    if(line&&typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}
                 };
                 const play=()=>{
                     if(!valid())return;const url=this.auraClips?.get(file);
@@ -3805,16 +3880,19 @@
             updatePeacefulOpening(dt){
                 if(!(this.peacefulOpening>0))return false;
                 this.peacefulOpening=Math.max(0,this.peacefulOpening-dt);
-                if(this.peacefulOpening===0){this.applyCampaignTheme(this.gameState.wave,false);this.spawnModeWave();this.showOpeningMessage('WARNING · HOSTILE SIGNALS',2);}
+                if(this.peacefulOpening===0){this.hideAuraHologram();this.applyCampaignTheme(this.gameState.wave,false);this.spawnModeWave();this.showOpeningMessage('WARNING · HOSTILE SIGNALS',2);}
                 return true;
             }
             restartGame() {
                 document.getElementById('gameOverScreen').style.display = 'none';
+                if(this.lastCampaignVictory){document.getElementById('startScreen').style.display='flex';this.updateMenu();return;}
                 this.startGame();
             }
             
             gameOver(victory=false) {
                 if (!this.gameState.isPlaying) return;
+                this.lastCampaignVictory=!!(victory&&this.gameMode!=='bossMob'&&this.gameState.wave>=CAMPAIGN_WAVES);
+                if(this.lastCampaignVictory)this.advanceCampaignDifficulty(this.difficultyKey);
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
@@ -3849,8 +3927,11 @@
                 document.getElementById('bossHUD').hidden=true;document.getElementById('ui').classList.remove('boss-active');
                 document.getElementById('finalScore').textContent = 'Final Score: ' + this.gameState.score+' · '+this.modeWaveLabel();
                 document.getElementById('finalRecord').textContent=this.gameMode==='bossMob'&&this.bossTest!=='all'?'Practice · score not recorded':(this.gameState.score>this.runStartBest?'New personal best! · ':'Personal best: ')+this.activeScores()[this.difficultyKey]+' ('+this.difficulty.name+')';
-                document.getElementById('gameOverScreen').style.display = 'flex';
-                if(!victory||this.gameState.wave>=CAMPAIGN_WAVES)this.assistantSay(victory?'victory':'defeat',true);
+                document.getElementById('restartButton').textContent=this.lastCampaignVictory?'NEXT CHALLENGE':'PLAY AGAIN';
+                if(this.lastCampaignVictory){this.beginAuraFinale();}else{
+                    document.getElementById('gameOverScreen').style.display = 'flex';
+                    if(!victory||this.gameState.wave>=CAMPAIGN_WAVES)this.assistantSay(victory?'victory':'defeat',true);
+                }
             }
             
             aimRay() {
@@ -5285,6 +5366,7 @@
                     }
                 }
                 
+                this.updateAuraHologram(delta);
                 this.updateContactShadows();
                 this.camera.layers.set(0);
                 this.renderer.clear();
