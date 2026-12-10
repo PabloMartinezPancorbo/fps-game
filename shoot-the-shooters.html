@@ -2569,7 +2569,7 @@
                             if(armed&&!h.thrown&&h.energy>=DUEL.guardCost&&(this.guardHeld||h.slash>.12)){
                                 this.duelClash(enemy,center.clone().addScaledVector(to,.48));
                             }else if(h.shield>0){h.shieldFlash=1;this.energyBurst(this.camera.position,.8,0x6cecff,.2);}
-                            else this.takeDamage(Math.max(1,Math.round(d.damage*(d.saberCombo===3?1.25:1))));
+                            else{this.smokePuff(this.camera.position.clone().addScaledVector(to,-.5),.19,.55);this.takeDamage(Math.max(1,Math.round(d.damage*(d.saberCombo===3?1.25:1))));}
                         }
                     }
                     return;
@@ -2763,7 +2763,7 @@
                 const b=heavy?this.makePlasmaBolt():new THREE.Mesh(new THREE.SphereGeometry(.095,8,6),new THREE.MeshBasicMaterial({color:0xff6a52}));
                 if(heavy){b.material.color.setHex(0xffe3b0);b.children[0].material.color.setHex(kind==='missile'?0xff073c:0xff4a32);b.children[1].material.color.setHex(0xff493c);b.lookAt(p.clone().add(to));b.scale.setScalar(kind==='missile'?1.6:1.25);}
                 b.position.copy(p);b.userData={velocity:to.multiplyScalar(kind==='missile'?19:heavy?30:55),damage:Math.max(1,Math.round(this.difficulty.damage*(kind==='missile'?1.7:heavy?1.2:.55))),isPlayerBullet:false,shooter:enemy,plasma:heavy,radius:heavy?.22:.095,unreturnable:heavy,siegeMissile:kind==='missile'};
-                this.scene.add(b);this.bullets.push(b);
+                this.scene.add(b);this.bullets.push(b);this.smokePuff(p,heavy?.46:.16,.7);if(heavy)this.battleFlash(p,0xff493c,3.4,8,.18);
             }
             launchBossBlade(enemy,origin,dir,returning,side=0){
                 if(this.bullets.length>=220)return false;
@@ -2792,6 +2792,7 @@
                 }
                 if(hit)this.impactAtmosphere(hit,.38,2.0,true);
                 p.addScaledVector(dir,travel);b.rotation.x+=dt*17;b.rotation.z+=dt*22;d.travel+=travel;
+                if(!hit)this.traceSaberSurface(b,dt,'y',1.19,.25,false,0xff3453);
                 if(d.returningBlade&&!d.returning&&(hit||d.travel>=d.range)){d.returning=true;d.legHit=false;}
                 else if(hit||(!d.returningBlade&&d.travel>=d.range))return true;
                 return Math.abs(p.x)>CITY.half+5||Math.abs(p.z)>CITY.half+5||p.y<0||p.y>100;
@@ -3588,7 +3589,7 @@
                 };
                 this.combatTextures={soot:make(false),smoke:make(true)};return this.combatTextures;
             }
-            addScorch(hit,size=.24,stretch=1){
+            addScorch(hit,size=.24,stretch=1,tangent=null){
                 if(!this.renderer||!hit?.point||(!hit.solid&&!hit.ground&&hit.object!==this.ground))return;
                 const point=hit.point.clone(),normal=new THREE.Vector3(0,1,0);let theme=-1;
                 if(hit.box){
@@ -3608,7 +3609,7 @@
                     const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,512);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=theme===-1||theme===this.activeTheme;this.scene.add(mesh);batch={mesh,theme};batches.push(batch);
                 }
                 const o=this.scorchTransform||(this.scorchTransform=new THREE.Object3D());
-                o.position.copy(point);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);o.rotateZ(Math.random()*Math.PI*2);o.scale.set(size*stretch,size,1);o.updateMatrix();
+                o.position.copy(point);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);if(tangent){const local=tangent.clone().applyQuaternion(o.quaternion.clone().invert());o.rotateZ(Math.atan2(local.y,local.x));}else o.rotateZ(Math.random()*Math.PI*2);o.scale.set(size*stretch,size,1);o.updateMatrix();
                 batch.mesh.setMatrixAt(batch.mesh.count++,o.matrix);batch.mesh.instanceMatrix.needsUpdate=true;
             }
             resetCombatMarks(){
@@ -3651,8 +3652,9 @@
                 this.smokePuff(hit.point,Math.max(.12,size*.7),hot?1.4:.85);
                 if(hot)this.smokePuff(hit.point,size*.55,.20,true);
             }
-            traceSaberSurface(group,dt,axis='y',length=1.19,base=.25,both=false){
-                if(!this.renderer||!group||group.visible===false)return;
+            traceSaberSurface(group,dt,axis='y',length=1.19,base=.25,both=false,color=axis==='y'?0x56d9ff:0xff3453){
+                if(!this.renderer||!group)return;
+                if(group.visible===false){if(group.userData){group.userData.scarPoints=null;group.userData.lastScar=null;}return;}
                 const d=group.userData||(group.userData={});d.scarClock=(d.scarClock||0)+dt;
                 if(d.scarClock<.065)return;d.scarClock=0;
                 group.updateWorldMatrix(true,false);
@@ -3660,8 +3662,17 @@
                 for(const side of both?[1,-1]:[1])for(const f of [0,.33,.66,1])points.push(pointAt(base+(length-base)*f,side));
                 const prev=d.scarPoints;d.scarPoints=points;
                 const cast=(a,b)=>{const dir=b.clone().sub(a),len=dir.length();if(len<.015)return;const hit=this.terrainTrace(a,dir.multiplyScalar(1/len),len,.025);if(!hit)return;
-                    if(d.lastScar&&d.lastScar.distanceTo(hit.point)<.14)return;d.lastScar=hit.point.clone();
-                    this.impactAtmosphere(hit,.19,1.8,true);this.battleFlash(hit.point,axis==='y'?0x56d9ff:0xff3453,1.4,3,.12);
+                    const last=d.lastScar,face=hit.box?this.impactFace(hit.point,hit.box,hit.radius||0):{axis:'y',sign:1};
+                    const same=last&&last.box===hit.box&&last.axis===face.axis&&last.sign===face.sign;
+                    const gap=same?last.point.distanceTo(hit.point):Infinity;
+                    if(gap<.085)return;
+                    // Join successive contacts on the same face into a directional burn cut.
+                    // Never bridge different walls or a long gap in the swing.
+                    if(gap<1.5){const tangent=hit.point.clone().sub(last.point);this.addScorch({...hit,point:last.point.clone().addScaledVector(tangent,.5)},.17,Math.max(1,gap/.17+1),tangent);}
+                    else this.addScorch(hit,.22,1.65);
+                    d.lastScar={point:hit.point.clone(),box:hit.box,axis:face.axis,sign:face.sign};
+                    this.smokePuff(hit.point,.22,.95);this.smokePuff(hit.point,.12,.16,true);
+                    this.battleFlash(hit.point,color,1.4,3,.12);
                 };
                 if(prev&&prev.length===points.length)for(let i=0;i<points.length;i++)cast(prev[i],points[i]);
                 for(let i=0;i<points.length;i+=4)cast(points[i],points[i+3]);
@@ -4224,7 +4235,7 @@
                     const to=center.clone().sub(origin),dist=to.length();
                     if(dist>range||dist<1e-6||to.normalize().dot(forward)<cone||this.firstSolidHit(origin,to,dist,.03))continue;
                     if(e.userData.spec.tier===6){const hit=this.firstShotHit(aim,true);if(this.enemyFromHit(hit)===e&&hit.object.userData.bossPart==='core')this.damageEnemy(e,0,true,'core');continue;}
-                    if(this.resolvePlayerSaber(e,origin,center)){this.createParticles(center,0x6cecff,5);if(mode==='dual'&&h.combo===3&&dist<2.8){this.energyBurst(center,.85,0xcda5ff,.25);if(e.userData.health>0)this.damageEnemy(e,180);if(e.userData.health<=0)this.detachRobotHead(e);}}
+                    if(this.resolvePlayerSaber(e,origin,center)){this.createParticles(center,0x6cecff,5);this.smokePuff(center,.24,.9);if(mode==='dual'&&h.combo===3&&dist<2.8){this.energyBurst(center,.85,0xcda5ff,.25);if(e.userData.health>0)this.damageEnemy(e,180);if(e.userData.health<=0)this.detachRobotHead(e);}}
                 }
             }
             detachRobotHead(enemy){
