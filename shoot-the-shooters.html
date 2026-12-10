@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.8</span>
+                <span id="buildVersion">v3.9</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.8 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.9 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -686,7 +686,7 @@
         });
         const CITY=Object.freeze({half:120,bound:119,cell:4,grid:60});
         const CAMPAIGN_THEMES=Object.freeze([
-            {name:'Neon Metropolis',x:0,z:8,sky:0x080d22,light:0xa5baff,ground:0x263447,accent:0x42d9ff},
+            {name:'Solaris Metropolis',x:0,z:8,sky:0x76b8e4,light:0xffe4bb,ground:0x8c9690,accent:0x5bd8a8},
             {name:'Titan Foundry',x:56,z:0,sky:0x24180f,light:0xffc58c,ground:0x453c36,accent:0xff993d},
             {name:'Serpent Wasteland',x:0,z:56,sky:0x101b32,light:0x9fbce9,ground:0x58677b,accent:0xff304e},
             {name:'Aegis Citadel',x:-56,z:0,sky:0x091b31,light:0xa6e9ff,ground:0x253e53,accent:0x5be5ff},
@@ -1003,24 +1003,45 @@
             }
             worldBox(w,h,l,kind){return this.surfaceBoxUV(new THREE.BoxGeometry(w,h,l),w,h,l,this.surfaceProfile(kind).tile);}
             createAtmosphericSky(){
-                const cv=document.createElement('canvas');cv.width=256;cv.height=128;const ctx=cv.getContext('2d');if(!ctx)return;
+                const cv=document.createElement('canvas');cv.width=1024;cv.height=512;const ctx=cv.getContext('2d');if(!ctx)return;
                 this.skyCanvas=cv;this.skyTexture=new THREE.CanvasTexture(cv);this.skyTexture.encoding=THREE.sRGBEncoding;
-                this.skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,32,20),new THREE.MeshBasicMaterial({map:this.skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));
+                this.skyDome=new THREE.Mesh(new THREE.SphereGeometry(420,64,40),new THREE.MeshBasicMaterial({map:this.skyTexture,side:THREE.BackSide,depthWrite:false,fog:false,toneMapped:false}));
                 this.skyDome.renderOrder=-1000;this.skyDome.raycast=()=>{};this.scene.add(this.skyDome);
                 this.paintAtmosphericSky(CAMPAIGN_THEMES[0]);
             }
-            paintAtmosphericSky(theme){
-                if(!this.skyCanvas)return;
-                const cv=this.skyCanvas,ctx=cv.getContext('2d'),rgb=n=>[(n>>16)&255,(n>>8)&255,n&255],base=rgb(theme.sky),light=rgb(theme.light);
-                const blend=(a,b,t)=>'rgb('+a.map((v,i)=>Math.round(v*(1-t)+b[i]*t)).join(',')+')';
-                const grad=ctx.createLinearGradient(0,0,0,cv.height);
-                grad.addColorStop(0,blend(base,[0,0,0],.55));grad.addColorStop(.30,blend(base,light,.035));grad.addColorStop(.49,blend(base,light,.16));grad.addColorStop(.61,blend(base,light,.035));grad.addColorStop(1,blend(base,[0,0,0],.45));
-                ctx.fillStyle=grad;ctx.fillRect(0,0,cv.width,cv.height);
-                // Faint horizontal haze streaks remain subtle under each chapter palette.
-                const random=this.surfaceRandom(331);
-                for(let i=0;i<26;i++){const y=42+random()*26,x=random()*256,w=18+random()*65;
-                    const stripe=ctx.createLinearGradient(x,0,x+w,0);stripe.addColorStop(0,'rgba(160,185,220,0)');stripe.addColorStop(.5,'rgba(160,185,220,.022)');stripe.addColorStop(1,'rgba(160,185,220,0)');ctx.fillStyle=stripe;ctx.fillRect(x,y,w,1+random()*2);}
-                this.skyTexture.needsUpdate=true;
+            skyNoise(x,y,seed=0){
+                const ix=Math.floor(x),iy=Math.floor(y),fx=x-ix,fy=y-iy,t=fx*fx*(3-2*fx),u=fy*fy*(3-2*fy);
+                const hash=(a,b)=>{let n=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
+                const p=hash(ix,iy),q=hash(ix+1,iy),r=hash(ix,iy+1),v=hash(ix+1,iy+1);return (p+(q-p)*t)*(1-u)+(r+(v-r)*t)*u;
+            }
+            cityDecay(wave){return Math.pow(Math.max(0,Math.min(51,wave))/51,.83);}
+            skyPalette(wave){
+                const w=Math.max(0,Math.min(51,wave)),keys=[
+                    [0,[49,113,175],[184,225,236],[250,250,232],[113,156,183]],
+                    [9,[34,62,113],[177,126,157],[226,176,166],[65,73,109]],
+                    [20,[9,20,47],[49,73,111],[121,156,201],[16,31,63]],
+                    [30,[8,14,35],[58,82,119],[133,176,212],[18,28,55]],
+                    [40,[9,8,26],[70,37,76],[128,114,171],[24,16,45]],
+                    [50,[16,10,29],[108,64,67],[218,151,118],[48,23,43]],
+                    [51,[25,0,9],[140,18,29],[238,81,55],[49,3,15]]
+                ];let i=0;while(i<keys.length-2&&w>keys[i+1][0])i++;const a=keys[i],b=keys[i+1],t=(w-a[0])/(b[0]-a[0]);
+                const lerp=k=>a[k].map((v,j)=>v+(b[k][j]-v)*t);return {top:lerp(1),horizon:lerp(2),cloud:lerp(3),shade:lerp(4)};
+            }
+            paintAtmosphericSky(theme,wave=0){
+                if(!this.skyCanvas||this.lastSkyWave===wave)return;this.lastSkyWave=wave;
+                const cv=this.skyCanvas,ctx=cv.getContext('2d'),w=cv.width,h=cv.height,colors=this.skyPalette(wave),decay=this.cityDecay(wave);
+                if(!this.cloudField){
+                    const fw=512,fh=256,cloud=new Float32Array(fw*fh),light=new Float32Array(fw*fh);
+                    const sample=(x,y)=>{let f=0,amp=.54;const angle=x/fw*Math.PI*2;for(let o=0;o<5;o++){const freq=2**o;f+=amp*this.skyNoise(Math.cos(angle)*2.6*freq+40,Math.sin(angle)*2.6*freq+y/fh*5.5*freq+50,31+o);amp*=.53;}return f;};
+                    for(let y=0;y<fh;y++)for(let x=0;x<fw;x++){const i=y*fw+x;cloud[i]=sample(x,y);light[i]=Math.max(-.18,Math.min(.18,cloud[i]-sample(x-4,y-3)));}
+                    this.cloudField={fw,fh,cloud,light};
+                }
+                const {fw,fh,cloud,light}=this.cloudField,img=ctx.createImageData(w,h),p=img.data,clamp=v=>Math.max(0,Math.min(1,v)),smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+                for(let y=0;y<h;y++){const v=y/(h-1),horizon=Math.pow(clamp(v/.51),2.2),band=smooth(v/.12)*(1-smooth((v-.52)/.20));
+                    for(let x=0;x<w;x++){const i=(y*w+x)*4,ci=Math.min(fh-1,Math.floor(y*fh/h))*fw+Math.min(fw-1,Math.floor(x*fw/w)),n=cloud[ci],density=smooth((n-(.46-.065*decay))/.19)*band,lit=clamp(.52+light[ci]*4.7+(n-.55)*.75);
+                        for(let k=0;k<3;k++){const base=colors.top[k]*(1-horizon)+colors.horizon[k]*horizon,cl=colors.shade[k]*(1-lit)+colors.cloud[k]*lit;p[i+k]=Math.round(base*(1-density)+cl*density);}p[i+3]=255;
+                    }}
+                ctx.putImageData(img,0,0);this.skyTexture.needsUpdate=true;
             }
             makeMoonTexture(){
                 const cv=document.createElement('canvas');cv.width=512;cv.height=256;const ctx=cv.getContext('2d');if(!ctx)return null;
@@ -1289,11 +1310,11 @@
                     stars.push(Math.cos(a)*r,y*220,Math.sin(a)*r);
                 }
                 const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.Float32BufferAttribute(stars,3));
-                this.scene.add(new THREE.Points(sg,new THREE.PointsMaterial({color:0xc7dcff,size:.65,sizeAttenuation:false,fog:false})));
+                this.cityStars=new THREE.Points(sg,new THREE.PointsMaterial({color:0xc7dcff,size:.65,sizeAttenuation:false,fog:false,transparent:true,opacity:0,depthWrite:false}));this.scene.add(this.cityStars);
                 const moon=new THREE.Mesh(new THREE.SphereGeometry(13,48,32),new THREE.MeshStandardMaterial({color:0xa4bde2,map:this.makeMoonTexture(),roughness:.94,metalness:0,fog:false,emissive:0x1c2b46,emissiveIntensity:.35}));
-                moon.position.set(-105,83,-125);this.scene.add(moon);
+                moon.position.set(-105,83,-125);moon.scale.setScalar(1.85);this.scene.add(moon);this.cityMoon=moon;
                 const ring=new THREE.Mesh(new THREE.RingGeometry(16,23,48),new THREE.MeshBasicMaterial({color:0x7695bf,transparent:true,opacity:.4,side:THREE.DoubleSide,fog:false}));
-                ring.position.copy(moon.position);ring.rotation.set(1.1,.3,.35);this.scene.add(ring);
+                ring.position.copy(moon.position);ring.rotation.set(1.1,.3,.35);this.scene.add(ring);this.cityMoonRing=ring;ring.visible=false;
                 for(let side=0;side<4;side++){
                     for(let i=0;i<9;i++){
                         const along=-110+i*27+rnd()*5,outer=137+rnd()*22,h=18+rnd()*48,w=9+rnd()*9;
@@ -1333,6 +1354,26 @@
             }
 
             themeIndex(wave){return wave>=51?6:Math.min(5,Math.max(0,Math.floor(wave/10)));}
+            cityEvolution(wave){return {decay:this.cityDecay(wave),night:Math.min(1,Math.max(0,(wave-2)/24)),neon:Math.min(1,Math.max(0,(wave-3)/15)),green:Math.max(0,1-wave/32),crimson:wave===51?1:0};}
+            applyCityEvolution(wave){
+                const p=this.cityEvolution(wave),a=this.cityArchitecture;
+                if(a){const m=a.materials;
+                    m.tower.color.setHex(0xaeb8b5).lerp(new THREE.Color(p.crimson?0x2d111b:0x29384d),p.night);m.tower.emissiveIntensity=.15+1.15*p.neon;
+                    m.rib.color.setHex(0x81968f).lerp(new THREE.Color(p.crimson?0x32131a:0x1e2537),p.night);
+                    m.glass.color.setHex(0x5e9fbb).lerp(new THREE.Color(p.crimson?0x582133:0x17354c),p.night);m.glass.emissiveIntensity=.10+.75*p.neon;
+                    m.green.color.setHex(0x4e944d).lerp(new THREE.Color(0x3f302b),p.decay);a.batches.green.visible=p.green>.08;a.batches.solar.visible=wave<40;
+                    for(const key of ['cyan','pink','amber'])m[key].opacity=.08+.92*p.neon;
+                    m.cyan.color.setHex(p.crimson?0xff3447:0x36cfff);m.pink.color.setHex(p.crimson?0xff1835:0xe84cff);m.amber.color.setHex(p.crimson?0xff814d:0xffb363);
+                }
+                for(const t of this.cityBaseMaterials||[]){t.m.color.copy(t.color).lerp(new THREE.Color(p.crimson?0x46242b:0x354256),p.night*.67);t.m.metalness=Math.min(.72,t.metal+.14*p.night);if(t.m.emissiveMap)t.m.emissiveIntensity=.15+.95*p.neon;}
+                if(this.cityStars)this.cityStars.material.opacity=p.night*.8;
+                if(this.cityMoon){this.cityMoon.visible=wave>=7;this.cityMoon.material.emissiveIntensity=.35+p.night*.25;this.cityMoon.material.color.setHex(p.crimson?0xe77775:0xb9ccee);}
+            }
+            openingLight(wave){
+                const n=Math.max(0,Math.min(1,wave/10)),lerp=(a,b)=>a+(b-a)*n;
+                const rgb=(a,b)=>{const v=shift=>Math.round(lerp((a>>shift)&255,(b>>shift)&255));return (v(16)<<16)|(v(8)<<8)|v(0);};
+                return {ambient:rgb(0xc5e6ef,0x7a8ab7),fill:lerp(.72,.42),key:rgb(0xffe5b4,0x9bcaff),power:lerp(1.55,1.12),rim:rgb(0xaedfc2,0xe85cff),rimPower:lerp(.42,.70),sun:[lerp(-16,-19),lerp(42,29),11],near:lerp(90,43),far:lerp(270,210),exposure:lerp(1.08,1.02)};
+            }
             cinematicLighting(index){
                 // Separate key/fill/rim hues create contrast, instead of a uniform screen tint.
                 return [
@@ -1351,7 +1392,7 @@
                     for(const o of this.themeObjects||[])this.disposeEffectObject(o);
                     if(this.themeContactShadows){this.disposeEffectObject(this.themeContactShadows);this.themeContactShadows=null;}
                     this.themeObjects=[];
-                    this.activeTheme=index;this.paintAtmosphericSky(theme);
+                    this.activeTheme=index;
                     for(const b of this.scorchBatches||[])b.mesh.visible=b.theme===-1||b.theme===index;
                     const base=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall).map(o=>new THREE.Box3().setFromObject(o));
                     const add=(x,y,z,w,h,l,color,solid=false,glow=false)=>{
@@ -1419,11 +1460,11 @@
                     this.buildNavigation();this.themeContactShadows=this.createContactShadowBatch(this.themeObjects.filter(o=>o.userData.isCover));
                 }
                 // Within a chapter, each wave subtly deepens the atmosphere.
-                const progress=(wave%10)/10,sky=new THREE.Color(theme.sky).multiplyScalar(1-.20*progress);
+                const progress=(wave%10)/10,palette=this.skyPalette(wave),sky=new THREE.Color().setRGB(...palette.horizon.map(v=>v/255)).convertSRGBToLinear();this.paintAtmosphericSky(theme,wave);this.applyCityEvolution(wave);
                 this.scene.fog.color.copy(sky);this.scene.fog.near=65-12*progress;this.scene.fog.far=index===2?190:250-25*progress;
                 this.renderer.setClearColor(sky);
-                this.ground.material.color.setHex(theme.ground);this.ground.material.color.lerp(new THREE.Color(0x929eae),.09);
-                const light=this.cinematicLighting(index);
+                this.ground.material.color.setHex(theme.ground);this.ground.material.color.lerp(new THREE.Color(wave<10?0x303d49:0x222a37),wave<10?wave*.065:.24);
+                const light=index===0?this.openingLight(wave):this.cinematicLighting(index);
                 this.worldAmbient.color.setHex(light.ambient);this.worldAmbient.intensity=light.fill*(1-.12*progress);
                 this.worldSun.color.setHex(light.key);this.worldSun.intensity=light.power;this.cinematicSunOffset=light.sun;
                 if(this.shadowFocus){const f=this.shadowFocus;this.worldSun.position.set(f.x+light.sun[0],light.sun[1],f.z+light.sun[2]);}
@@ -3463,14 +3504,24 @@
                 this.bullets = [];
                 
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
-                this.applyCampaignTheme(this.gameState.wave,true);
-                // Spawn initial enemies
-                this.spawnModeWave();
+                const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?7:0;
+                this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
+                if(peaceful)this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);else this.spawnModeWave();
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
             }
             
+            showOpeningMessage(message,seconds){
+                document.getElementById('openingTitle')?.remove();
+                const el=document.createElement('div');el.id='openingTitle';el.textContent=message;el.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:100;color:#e8fff6;background:rgba(8,24,36,.68);padding:12px 18px;border:1px solid #9bdcc7;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;pointer-events:none;font-size:clamp(15px,4vw,27px);width:max-content;max-width:85%;';document.getElementById('gameContainer').appendChild(el);setTimeout(()=>el.remove(),seconds*1000);
+            }
+            updatePeacefulOpening(dt){
+                if(!(this.peacefulOpening>0))return false;
+                this.peacefulOpening=Math.max(0,this.peacefulOpening-dt);
+                if(this.peacefulOpening===0){this.applyCampaignTheme(this.gameState.wave,false);this.spawnModeWave();this.showOpeningMessage('WARNING · HOSTILE SIGNALS',2);}
+                return true;
+            }
             restartGame() {
                 document.getElementById('gameOverScreen').style.display = 'none';
                 this.startGame();
@@ -3481,6 +3532,7 @@
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
+                this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 this.weaponModel.visible = false;
                 if(this.saberTrail)this.saberTrail.visible=false;
@@ -4637,7 +4689,7 @@
                 }
                 this.updateEscortRespawns(dt);
                 this.updateBossHUD();
-                if(this.enemies.length===0&&this.gameState.isPlaying)this.nextWave();
+                if(this.enemies.length===0&&this.gameState.isPlaying&&!(this.peacefulOpening>0))this.nextWave();
             }
 
             updateEnemyAttack(enemy,dt){
@@ -4935,7 +4987,7 @@
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
-                    if(this.hero.ultimateFreeze<=0)this.updateEnemies(dt*hostileScale);
+                    if(!this.updatePeacefulOpening(dt)){if(this.hero.ultimateFreeze<=0)this.updateEnemies(dt*hostileScale);}
                     if(this.gameState.isPlaying&&!this.cinematic)this.updateBullets(dt);
                     if(this.gameState.isPlaying&&!this.cinematic&&this.hero.ultimateFreeze>0)this.updateBossHUD();
                     this.updateParticles(dt);
