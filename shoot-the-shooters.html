@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.5</span>
+                <span id="buildVersion">v4.6</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -598,8 +598,9 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <label style="display:flex;justify-content:center;gap:6px;font-size:11px;color:#bfd8e9;margin-top:6px"><input id="combatSoundToggle" type="checkbox" checked> COMBAT SOUND EFFECTS</label>
+            <label style="display:flex;justify-content:center;align-items:center;gap:8px;font-size:11px;color:#bfd8e9;margin-top:5px"><input id="musicToggle" type="checkbox" checked> CINEMATIC MUSIC <input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="35" style="width:70px;accent-color:#72d9ed"></label>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v4.5 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v4.6 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -3669,7 +3670,7 @@
 
             startGame() {
                 if(!this.applyDifficultySeal())return;
-                this.initCombatAudio();
+                this.initCombatAudio();this.initMusic();
                 debug('Starting game...');
                 document.getElementById('startScreen').style.display = 'none';
                 this.gameState.isPlaying = true;
@@ -4021,6 +4022,84 @@
                     if(d>=0&&d<=len&&Math.abs(sample.x)<=CITY.half&&Math.abs(sample.z)<=CITY.half)floor={distance:d,point:origin.clone().addScaledVector(dir,d),ground:true};
                 }
                 return box&&(!floor||box.distance<=floor.distance)?box:floor;
+            }
+            // Original adaptive score: no external recordings, melodies or samples.
+            musicScene(wave,opening=false,finaleTime=null,boss=false){
+                if(finaleTime!==null)return finaleTime>=23?'reveal':'aftermath';
+                if(opening)return 'solaris';
+                if(wave>=61)return 'crimson';
+                if(boss)return 'siege';
+                return wave<=10?'solaris':wave<=30?'awakening':wave<=50?'nightfall':'siege';
+            }
+            musicProfile(scene){
+                const p={
+                    solaris:{bpm:72,chords:[[50,57,60,64],[46,53,57,60],[53,57,60,64],[48,55,62,64]],motif:[74,76,77,81,76,74,69,72],pulse:.10,drums:0,lead:.22,pad:.65},
+                    awakening:{bpm:84,chords:[[50,57,60,65],[46,53,57,62],[43,50,57,58],[45,52,55,61]],motif:[74,77,76,69,72,74,81,77],pulse:.30,drums:.14,lead:.18,pad:.63},
+                    nightfall:{bpm:96,chords:[[48,55,58,63],[44,51,55,60],[46,53,56,62],[43,50,56,59]],motif:[72,75,79,77,70,72,74,67],pulse:.44,drums:.26,lead:.19,pad:.58},
+                    siege:{bpm:110,chords:[[50,57,60,65],[46,53,57,62],[43,50,55,58],[45,52,58,61]],motif:[74,81,77,76,74,72,69,73],pulse:.55,drums:.44,lead:.24,pad:.62},
+                    crimson:{bpm:120,chords:[[49,56,59,64],[45,52,57,60],[47,54,58,62],[44,51,55,59]],motif:[73,76,80,78,71,73,68,76],pulse:.67,drums:.60,lead:.22,pad:.66},
+                    aftermath:{bpm:64,chords:[[50,57,60,64],[46,53,57,60],[53,57,60,64],[48,55,62,64]],motif:[74,76,77,81,76,74,69,72],pulse:0,drums:0,lead:.10,pad:.42},
+                    reveal:{bpm:66,chords:[[49,55,59,64],[48,54,57,63],[45,51,56,60],[44,50,55,59]],motif:[73,72,67,66,73,67,61,60],pulse:.16,drums:.12,lead:.08,pad:.46}
+                };return p[scene]||p.solaris;
+            }
+            initMusic(){
+                this.musicEnabled=document.getElementById('musicToggle')?.checked!==false;
+                this.musicLevel=Math.max(0,Math.min(1,Number(document.getElementById('musicVolume')?.value??35)/100));
+                if(!this.musicEnabled)return;
+                try{
+                    const C=window.AudioContext||window.webkitAudioContext;if(!C)return;
+                    if(!this.musicAudio){
+                        const c=this.musicAudio=new C(),bus=this.musicBus=c.createGain(),filter=c.createBiquadFilter(),limiter=c.createDynamicsCompressor();
+                        bus.gain.value=0;filter.type='lowpass';filter.frequency.value=3400;limiter.threshold.value=-20;limiter.ratio.value=5;
+                        bus.connect(filter);filter.connect(limiter);limiter.connect(c.destination);
+                        const noise=this.musicNoise=c.createBuffer(1,c.sampleRate,c.sampleRate),a=noise.getChannelData(0);for(let i=0;i<a.length;i++)a[i]=Math.random()*2-1;
+                        this.musicNotes=new Set();
+                    }
+                    this.musicAudio.resume().catch(()=>{});this.musicStep=0;this.musicNext=this.musicAudio.currentTime+.06;this.musicChapter=null;
+                }catch(e){console.warn('Music unavailable',e);}
+            }
+            musicNote(midi,start,duration,level,kind='pad'){
+                const c=this.musicAudio;if(!c||this.musicNotes.size>=48||level<=0)return;
+                const osc=c.createOscillator(),gain=c.createGain(),f=440*Math.pow(2,(midi-69)/12);
+                osc.type=kind==='pad'?'triangle':'sine';osc.frequency.value=f;osc.detune.value=kind==='pad'?(midi%2?3:-3):0;
+                const attack=kind==='pad'?Math.min(.7,duration*.3):kind==='lead'?.07:.018;
+                gain.gain.setValueAtTime(.0001,start);gain.gain.exponentialRampToValueAtTime(Math.max(.00011,level),start+attack);
+                gain.gain.exponentialRampToValueAtTime(.0001,start+duration);
+                osc.connect(gain);gain.connect(this.musicBus);this.musicNotes.add(osc);
+                osc.onended=()=>{this.musicNotes.delete(osc);osc.disconnect();gain.disconnect();};
+                osc.start(start);osc.stop(start+duration+.02);
+            }
+            musicDrum(start,level,high=false){
+                const c=this.musicAudio;if(!c||level<=0||this.musicNotes.size>=48)return;
+                const n=high?c.createBufferSource():c.createOscillator(),g=c.createGain(),f=c.createBiquadFilter(),d=high?.12:.32;
+                if(high){n.buffer=this.musicNoise;f.type='highpass';f.frequency.value=2400;}else{n.type='sine';n.frequency.setValueAtTime(82,start);n.frequency.exponentialRampToValueAtTime(29,start+.19);f.type='lowpass';f.frequency.value=220;}
+                g.gain.setValueAtTime(Math.max(.0001,level),start);g.gain.exponentialRampToValueAtTime(.0001,start+d);
+                n.connect(f);f.connect(g);g.connect(this.musicBus);this.musicNotes.add(n);n.onended=()=>{this.musicNotes.delete(n);n.disconnect();f.disconnect();g.disconnect();};n.start(start);n.stop(start+d+.01);
+            }
+            updateMusic(){
+                const c=this.musicAudio;if(!c||c.state!=='running')return;
+                const t=c.currentTime,active=this.musicEnabled&&(this.gameState.isPlaying||!!this.auraFinale);
+                const speech=(this.assistantAudio&&!this.assistantAudio.paused&&!this.assistantAudio.ended)||(this.assistantState&&this.assistantState.elapsed<this.assistantState.busyUntil&&this.gameState.isPlaying);
+                const duck=speech?.28:1,level=active?this.musicLevel*duck*.45:0;
+                this.musicBus.gain.setTargetAtTime(level,t,.28);
+                if(!active){this.musicNext=t+.06;return;}
+                const wave=this.gameState.wave,finale=this.auraFinale?this.auraFinale.elapsed:null,chapter=this.musicScene(wave,this.peacefulOpening>0,finale,BOSS_WAVES.includes(wave));
+                if(this.musicChapter!==chapter){this.musicChapter=chapter;this.musicStep=0;this.musicNext=Math.max(t+.04,this.musicNext||0);}
+                if(this.musicNext<t-.2)this.musicNext=t+.04;
+                const p=this.musicProfile(chapter),beat=60/p.bpm,step=beat/2;
+                let budget=8;
+                while(this.musicNext<t+.25&&budget-->0){
+                    const i=this.musicStep++,at=this.musicNext,bar=Math.floor(i/8),k=i%8,ch=p.chords[bar%p.chords.length];
+                    if(k===0){
+                        for(const n of ch)this.musicNote(n,at,beat*3.9,p.pad*.047,'pad');
+                        this.musicNote(ch[0]-12,at,beat*3.8,p.pad*.065,'pad');
+                    }
+                    if(p.pulse>0)this.musicNote(ch[k%ch.length]-12+(k%4===3?12:0),at,step*.84,p.pulse*.105,'pulse');
+                    if(k===0||k===3||k===6)this.musicNote(p.motif[(bar*3+k)%p.motif.length],at,beat*(k===0?1.45:.8),p.lead*.10,'lead');
+                    if(k===0||k===4)this.musicDrum(at,p.drums*.14);
+                    if(k===2||k===6)this.musicDrum(at,p.drums*.045,true);
+                    this.musicNext+=step;
+                }
             }
             initCombatAudio(){
                 if(typeof window==='undefined')return;
@@ -5472,7 +5551,7 @@
                 }
                 
                 if(!this.gameState.isPlaying)this.updateCombatAtmosphere(Math.min(delta,.1));
-                this.updateAuraHologram(delta);
+                this.updateMusic();this.updateAuraHologram(delta);
                 this.updateContactShadows();
                 this.camera.layers.set(0);
                 this.renderer.clear();
