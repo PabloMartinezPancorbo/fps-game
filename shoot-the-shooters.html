@@ -4481,7 +4481,7 @@
                 if(h.cooldowns[i]>0)return;
                 if(i===4){this.beginForceGrab();this.updateHeroHUD();return;}
                 if(i===0){h.slow=HERO.slowDuration;h.cooldowns[i]=HERO.slowCooldown;}
-                if(i===1){h.shield=HERO.shieldDuration;h.shieldFlash=1;h.cooldowns[i]=HERO.shieldCooldown;this.energyBurst(this.camera.position,1.55,0x6ae9ff,.25);}
+                if(i===1){this.combatSound('shield',null);h.shield=HERO.shieldDuration;h.shieldFlash=1;h.cooldowns[i]=HERO.shieldCooldown;this.energyBurst(this.camera.position,1.55,0x6ae9ff,.25);}
                 if(i===2){this.forcePulse();h.cooldowns[i]=HERO.pulseCooldown;}
                 if(i===3){
                     const ray=this.aimRay();ray.far=HERO.grappleRange;
@@ -4744,6 +4744,7 @@
             }
             saberSlash(){
                 if(!this.gameState.isPlaying||this.guardHeld||this.hero.thrown||this.hero.challenge||performance.now()<this.nextShotAt)return;
+                this.combatSound('saber',null,.9);
                 const h=this.hero;this.nextShotAt=performance.now()+this.weaponStats('saber').interval;
                 h.combo=h.comboClock>0?(h.combo+1)%SABER_MOVES.length:0;
                 h.comboClock=1.15;h.slash=1;h.feedback=this.saberMode==='dual'&&h.combo===3?'SCISSOR STRIKE':this.saberMode==='staff'?'STAFF '+SABER_MOVES[h.combo].toUpperCase():SABER_MOVES[h.combo].toUpperCase();h.feedbackTime=.55;
@@ -4838,7 +4839,7 @@
                     if(perfect){h.feedback='PERFECT PARRY · '+h.feedback.replace('REFLECTED · ','');}
                     return 'reflected';
                 }
-                if(h.shield>0){h.shieldFlash=1;this.energyBurst(p,.8,0x6cecff,.22);this.createParticles(p,0x6cecff,5);return 'absorbed';}
+                if(h.shield>0){this.combatSound('shield',p,.65);h.shieldFlash=1;this.energyBurst(p,.8,0x6cecff,.22);this.createParticles(p,0x6cecff,5);return 'absorbed';}
                 return null;
             }
             steerReflectedBullet(bullet){
@@ -4852,7 +4853,7 @@
             }
             forcePulse(){
                 const origin=this.camera.position.clone();
-                this.energyBurst(origin,HERO.pulseRange,0xa586ff,.48);
+                this.combatSound('power',null);this.energyBurst(origin,HERO.pulseRange,0xa586ff,.48);
                 this.energyBurst(origin,HERO.pulseRange*.65,0x65dfff,.35);
                 for(const e of this.enemies){
                     if(e.userData.health<=0)continue;
@@ -5470,7 +5471,7 @@
                     }
                 }
                 
-                if(!this.gameState.isPlaying)this.updateCinematicFx(Math.min(delta,.1));
+                if(!this.gameState.isPlaying)this.updateCombatAtmosphere(Math.min(delta,.1));
                 this.updateAuraHologram(delta);
                 this.updateContactShadows();
                 this.camera.layers.set(0);
