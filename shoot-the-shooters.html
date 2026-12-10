@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v4.9</span>
+                <span id="buildVersion">v5.0</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v4.9 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.0 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -1005,6 +1005,16 @@
             surfaceRandom(seed){
                 let state=seed>>>0;return ()=>{state=(Math.imul(state,1664525)+1013904223)>>>0;return state/4294967296;};
             }
+            normalFromHeight(source,strength=3){
+                const w=source.width,h=source.height,c=document.createElement('canvas');c.width=w;c.height=h;
+                const ctx=c.getContext('2d'),src=source.getContext('2d').getImageData(0,0,w,h).data,out=ctx.createImageData(w,h);
+                const at=(x,y)=>src[4*(((y+h)%h)*w+(x+w)%w)]/255;
+                for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+                    const dx=(at(x+1,y)-at(x-1,y))*strength,dy=(at(x,y+1)-at(x,y-1))*strength,l=Math.hypot(dx,dy,1),i=4*(y*w+x);
+                    out.data[i]=Math.round(127.5*(1-dx/l));out.data[i+1]=Math.round(127.5*(1+dy/l));out.data[i+2]=Math.round(127.5*(1+1/l));out.data[i+3]=255;
+                }
+                ctx.putImageData(out,0,0);return c;
+            }
             prepareSurfaceLibrary(){
                 this.surfaceLibrary={};
                 for(const kind of ['floor','road','wall','cover','facade','ruin','armor','elite','weapon','grip']){
@@ -1061,7 +1071,7 @@
                     const ao=document.createElement('canvas');ao.width=ao.height=size*hd;const ac=ao.getContext('2d');ac.scale(hd,hd);ac.fillStyle='#fff';ac.fillRect(0,0,size,size);
                     if(['floor','wall','cover','facade','ruin'].includes(kind)){const nx=kind==='facade'?3:kind==='floor'||kind==='wall'?2:1,ny=kind==='facade'?4:nx;for(let j=0;j<ny;j++)for(let i=0;i<nx;i++){const x=i*size/nx,y=j*size/ny,w=size/nx,l=size/ny;ac.fillStyle='#3b3b3b';ac.fillRect(x,y,w,l);ac.fillStyle='#a2a2a2';ac.fillRect(x+3,y+3,w-6,l-6);ac.fillStyle='#fff';ac.fillRect(x+8,y+8,w-16,l-16);if(kind==='facade'){ac.fillStyle='#888';ac.fillRect(x+10,y+10,65,42);}}}
                     const texture=(c,srgb)=>{const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
-                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null,aoMap:hd===2?texture(ao,false):null};
+                    this.surfaceLibrary[kind]={map:texture(canvas,true),bumpMap:texture(relief,false),normalMap:texture(this.normalFromHeight(relief,2.2),false),roughnessMap:texture(rough,false),emissiveMap:kind==='facade'?texture(emit,true):null,aoMap:hd===2?texture(ao,false):null};
                 }
                 const cv=document.createElement('canvas');cv.width=cv.height=128;const ctx=cv.getContext('2d');
                 if(ctx){const g=ctx.createRadialGradient(64,64,4,64,64,63);g.addColorStop(0,'rgba(0,0,0,.62)');g.addColorStop(.40,'rgba(0,0,0,.42)');g.addColorStop(.72,'rgba(0,0,0,.19)');g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,128,128);this.contactTexture=new THREE.CanvasTexture(cv);}
@@ -1069,7 +1079,7 @@
             surfaceMaterial(kind,color,extra={}){
                 const p=this.surfaceProfile(kind),t=this.surfaceLibrary?.[kind];
                 return new THREE.MeshStandardMaterial({color,metalness:p.metalness,roughness:t?1:p.roughness,envMapIntensity:kind==='weapon'?1.25:.8,
-                    ...(t?{map:t.map,bumpMap:t.bumpMap,bumpScale:p.bump,roughnessMap:t.roughnessMap}:{}),
+                    ...(t?{map:t.map,bumpMap:t.normalMap?null:t.bumpMap,bumpScale:p.bump,normalMap:t.normalMap||null,roughnessMap:t.roughnessMap}:{}),
                     ...(t?.emissiveMap?{emissive:0xa5c8ed,emissiveMap:t.emissiveMap,emissiveIntensity:.8}:{}),...extra});
             }
             surfaceBoxUV(geometry,w,h,l,tile){
@@ -1165,9 +1175,52 @@
                 const power=kind==='robot'?0:Math.max(0,Math.min(1,(chroma-30)/100))*Math.max(0,Math.min(1,(max-125)/105));
                 return {emission:[Math.round(r*power),Math.round(g*power),Math.round(b*power)],height:Math.round(Math.max(0,Math.min(255,128+(l-128)*.7))),roughness:Math.round(Math.max(75,Math.min(220,194-l*.42+(max-min)*.12)))};
             }
+            reaperAtlasRoles(){return ['chest','helmet','shoulder','forearm','thigh','shin','upperArm','boot','pelvis','waist','detail','fabric','back','glove','collar','spare'];}
+            reaperAtlasRegion(role){
+                const roles=this.reaperAtlasRoles(),i=Math.max(0,roles.indexOf(role==='fortress'?'detail':roles.includes(role)?role:'detail')),col=i%4,row=Math.floor(i/4),p=6/1024;
+                return [col/4+p,1-(row+1)/4+p,(col+1)/4-p,1-row/4-p];
+            }
+            createReaperAtlas(){
+                // A purpose-built tiled material atlas, not a render or a flattened character illustration.
+                // Identical panel paths author albedo, relief, roughness, metalness and emission in registration.
+                const size=1024,tile=256,canvases=Array.from({length:5},()=>{const c=document.createElement('canvas');c.width=c.height=size;return c;});
+                const [a,h,q,m,e]=canvases.map(c=>c.getContext('2d')),rnd=this.surfaceRandom(41077);
+                const polygon=(ctx,points,fill,stroke=null,width=1)=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.closePath();ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=width;ctx.stroke();}};
+                const pathLine=(ctx,points,color,width)=>{ctx.beginPath();points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineJoin='round';ctx.stroke();};
+                for(const [i,role] of this.reaperAtlasRoles().entries()){
+                    const x=i%4*tile,y=Math.floor(i/4)*tile,cloth=role==='fabric'||role==='glove';
+                    for(const ctx of [a,h,q,m,e]){ctx.save();ctx.translate(x,y);ctx.beginPath();ctx.rect(0,0,tile,tile);ctx.clip();}
+                    a.fillStyle=cloth?'#10121a':'#191f2a';a.fillRect(0,0,tile,tile);
+                    h.fillStyle='#747474';h.fillRect(0,0,tile,tile);q.fillStyle=cloth?'#dadada':'#999999';q.fillRect(0,0,tile,tile);
+                    m.fillStyle=cloth?'#101010':'#b8b8b8';m.fillRect(0,0,tile,tile);e.fillStyle='#000';e.fillRect(0,0,tile,tile);
+                    if(!cloth){
+                        const shapes=role==='chest'||role==='back'?
+                            [[[4,10],[112,35],[123,107],[88,142],[5,102]],[[252,10],[144,35],[133,107],[168,142],[251,102]],[[15,120],[128,165],[241,120],[221,167],[128,206],[35,167]],[[29,185],[128,220],[227,185],[208,248],[128,252],[48,248]]]:
+                            role==='helmet'?[[[5,5],[100,7],[128,42],[156,7],[251,5],[242,120],[128,248],[14,120]],[[24,117],[112,160],[128,226],[144,160],[232,117],[217,173],[128,249],[39,173]]]:
+                            role==='shoulder'?[[[4,31],[72,8],[171,8],[252,31],[231,158],[128,237],[25,158]],[[24,174],[128,248],[232,174],[211,251],[45,251]]]:
+                            [[[9,7],[247,7],[224,94],[128,142],[32,94]],[[32,105],[128,155],[224,105],[217,211],[128,251],[39,211]]];
+                        for(const pts of shapes){
+                            const grad=a.createLinearGradient(0,0,256,256);grad.addColorStop(0,'#505d70');grad.addColorStop(.15,'#303c4e');grad.addColorStop(.46,'#212a39');grad.addColorStop(.76,'#141a24');grad.addColorStop(1,'#293343');
+                            polygon(a,pts,grad,'#11151e',5);polygon(h,pts,'#b7b7b7','#555555',5);polygon(q,pts,'#626262','#b8b8b8',4);polygon(m,pts,'#e1e1e1','#757575',4);
+                            pathLine(a,pts.slice(0,3),'#647082',1.5);pathLine(h,pts.slice(0,3),'#dddddd',2);
+                        }
+                        const red=role==='chest'?[[[37,68],[78,84],[104,111]],[[219,68],[178,84],[152,111]]]:
+                            role==='helmet'?[[[32,107],[98,131],[124,172]],[[224,107],[158,131],[132,172]]]:
+                            role==='forearm'||role==='shin'||role==='shoulder'?[[[39,66],[69,108],[105,135]],[[217,66],[187,108],[151,135]]]:[];
+                        for(const pts of red){pathLine(a,pts,'#100e17',10);pathLine(h,pts,'#484848',9);pathLine(a,pts,'#e91b3e',4);pathLine(e,pts,'#ff2448',5);}
+                    }else{
+                        for(let yy=0;yy<256;yy+=5){pathLine(a,[[0,yy],[256,yy]],'#222632',1);pathLine(h,[[0,yy],[256,yy]],'#929292',1);}
+                    }
+                    for(let n=0;n<850;n++){const xx=rnd()*256,yy=rnd()*256,len=1+rnd()*5;a.fillStyle=rnd()>.5?'#b9c9e00c':'#00000016';a.fillRect(xx,yy,len,1);if(n%4===0){h.fillStyle='#dddddd18';h.fillRect(xx,yy,len,1);}}
+                    for(const ctx of [a,h,q,m,e])ctx.restore();
+                }
+                const make=(canvas,srgb)=>{const t=new THREE.CanvasTexture(canvas);t.wrapS=t.wrapT=THREE.ClampToEdgeWrapping;t.encoding=srgb?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=Math.min(4,this.renderer.capabilities.getMaxAnisotropy());return t;};
+                return {key:'reaper',ready:true,map:make(canvases[0],true),normalMap:make(this.normalFromHeight(canvases[1],2.6),false),roughnessMap:make(canvases[2],false),metalnessMap:make(canvases[3],false),emissiveMap:make(canvases[4],true),width:size,height:size,reaperAtlas:true};
+            }
             requestArmourSkin(key){
                 if(!key||!HD_ARMOUR[key]||!this.hdArmourCache)return null;
                 if(this.hdArmourCache.has(key))return this.hdArmourCache.get(key);
+                if(key==='reaper'){try{const atlas=this.createReaperAtlas();this.hdArmourCache.set(key,atlas);return atlas;}catch(error){console.warn('Reaper atlas fallback',error);}}
                 const skin={key,ready:false,failed:false};this.hdArmourCache.set(key,skin);
                 const img=new Image();
                 img.onload=()=>{
@@ -1186,7 +1239,7 @@
                         ctx.drawImage(img,0,0,n,n);const pixels=ctx.getImageData(0,0,n,n),e=ec.createImageData(n,n),h=bc.createImageData(n,n),q=rc.createImageData(n,n);
                         for(let i=0;i<pixels.data.length;i+=4){const p=this.armourPixel(pixels.data[i],pixels.data[i+1],pixels.data[i+2],key);e.data.set(p.emission,i);h.data.fill(p.height,i,i+3);q.data.fill(p.roughness,i,i+3);e.data[i+3]=h.data[i+3]=q.data[i+3]=255;}
                         ec.putImageData(e,0,0);bc.putImageData(h,0,0);rc.putImageData(q,0,0);
-                        Object.assign(skin,{map:make(source,true),emissiveMap:key==='robot'?null:make(em,true),bumpMap:make(bump,false),roughnessMap:make(rough,false),ready:true,width:source.width,height:source.height});
+                        Object.assign(skin,{map:make(source,true),emissiveMap:key==='robot'?null:make(em,true),bumpMap:make(bump,false),normalMap:make(this.normalFromHeight(bump,1.8),false),roughnessMap:make(rough,false),ready:true,width:source.width,height:source.height});
                         // Do not keep dead meshes alive while an image downloads.
                         for(const enemy of this.enemies||[])if(enemy.userData.hdArmourKey===key)this.applyArmourSkin(enemy,skin);
                     }catch(e){skin.failed=true;console.warn('HD armour unavailable; using procedural fallback',key,e);}
@@ -1205,17 +1258,18 @@
             }
             // Anatomy-specific regions of the supplied material art. These are curated crops,
             // not an entire texture repeated on each face of every limb.
-            armourRegion(role,side=1){
+            armourRegion(role,side=1,key=null){
+                if(key==='reaper')return this.reaperAtlasRegion(role);
                 const regions={chest:[.19,.19,.81,.82],helmet:[.34,.53,.66,.94],thigh:[.12,.08,.36,.58],shin:[.64,.08,.88,.58],upperArm:[.12,.37,.35,.76],forearm:[.65,.30,.88,.69],boot:[.20,.12,.43,.32],shoulder:[.08,.57,.40,.88],pelvis:[.36,.09,.64,.34],detail:[.24,.28,.48,.54],fortress:[0,0,1,1]};
                 const a=regions[role]||regions.detail;return side<0?[1-a[2],a[1],1-a[0],a[3]]:a.slice();
             }
-            armourUV(u,v,role,side=1){
-                const [x0,y0,x1,y1]=this.armourRegion(role,side);
+            armourUV(u,v,role,side=1,key=null){
+                const [x0,y0,x1,y1]=this.armourRegion(role,side,key);
                 return [x0+(x1-x0)*(side<0?1-u:u),y0+(y1-y0)*v];
             }
-            mapAnatomyUV(geometry,role,side=1){
+            mapAnatomyUV(geometry,role,side=1,key=null){
                 const u=geometry.attributes?.uv;if(!u?.getX||geometry.userData?.anatomyUV)return;
-                for(let i=0;i<u.count;i++){const p=this.armourUV(Math.max(0,Math.min(1,u.getX(i))),Math.max(0,Math.min(1,u.getY(i))),role,side);u.setXY(i,p[0],p[1]);}
+                for(let i=0;i<u.count;i++){const p=this.armourUV(Math.max(0,Math.min(1,u.getX(i))),Math.max(0,Math.min(1,u.getY(i))),role,side,key);u.setXY(i,p[0],p[1]);}
                 u.needsUpdate=true;geometry.userData=geometry.userData||{};geometry.userData.anatomyUV=true;
             }
             anatomyProfile(role,tier=0){
@@ -1234,7 +1288,7 @@
             sculptArmourGeometry(w,h,l,role,tier=0){
                 // Reuse the serpent's ring-based surface method for articulated humanoid shells.
                 // The longitudinal axis is vertical; the UV seam is on the back, not the face.
-                const sides=role==='chest'||role==='helmet'?24:16,profile=this.anatomyProfile(role,tier);
+                const sides=tier===4?(role==='chest'||role==='helmet'?40:24):role==='chest'||role==='helmet'?24:16,profile=this.anatomyProfile(role,tier);
                 const positions=[],uv=[],indices=[],colors=[],exponent=tier===1?.58:tier===4?.68:.78;
                 for(let j=0;j<profile.length;j++){
                     const [y,rx,rz]=profile[j];
@@ -1265,15 +1319,15 @@
                     if(!candidate||!o.geometry?.attributes?.uv)return;
                     this.normaliseArmourUV(o.geometry);
                     if(skin.key!=='annihilator'&&!m.userData?.aegisShell){
-                        this.mapAnatomyUV(o.geometry,o.userData?.armourRole||'detail',o.userData?.armourSide||1);
+                        this.mapAnatomyUV(o.geometry,o.userData?.armourRole||'detail',o.userData?.armourSide||1,skin.reaperAtlas?'reaper':null);
                     }
                     if(seen.has(m))return;seen.add(m);
                     if(m.userData?.hdArmour===skin.key)return;
                     // Do not multiply authored colours by the old dark faction paint. Ordinary robots
                     // keep a mild faction tint; bosses use the uploaded palette as authored.
                     const tint=m.color.clone();if(skin.key==='robot')tint.lerp(new THREE.Color(0xffffff),.72);else tint.setHex(d.shadowClone?0xbda1ff:0xffffff);
-                    m.color.copy(tint);m.map=skin.map;m.bumpMap=skin.bumpMap;m.bumpScale=skin.key==='robot'?.005:.009;
-                    m.roughnessMap=skin.roughnessMap;m.roughness=1;m.metalness=skin.key==='robot'?.53:.62;m.envMapIntensity=1.15;
+                    m.color.copy(tint);m.map=skin.map;m.bumpMap=skin.normalMap?null:skin.bumpMap;m.normalMap=skin.normalMap||null;m.bumpScale=skin.key==='robot'?.005:.009;
+                    m.roughnessMap=skin.roughnessMap;m.roughness=1;m.metalnessMap=skin.metalnessMap||null;m.metalness=skin.reaperAtlas?1:skin.key==='robot'?.53:.62;m.envMapIntensity=skin.reaperAtlas?.85:1.15;
                     if(skin.emissiveMap){m.emissive.setHex(d.shadowClone?0xbda1ff:0xffffff);m.emissiveMap=skin.emissiveMap;m.emissiveIntensity=1.25;}
                     m.userData=m.userData||{};Object.assign(m.userData,{hdArmour:skin.key,hdTint:tint,hdEmission:skin.emissiveMap?1.25:0});m.needsUpdate=true;
                 });
@@ -1288,7 +1342,7 @@
                 // Existing material objects remain authoritative for hit flashes and boss colours.
                 enemy.traverse(o=>{const m=o.material;if(!m||!o.isMesh||!m.isMeshStandardMaterial||m.map||m.transparent||!t)return;
                     if(m.userData?.noHDArmour)return;
-                    m.map=t.map;m.bumpMap=t.bumpMap;m.bumpScale=p.bump;m.roughnessMap=t.roughnessMap;m.roughness=1;m.envMapIntensity=1;m.needsUpdate=true;
+                    m.map=t.map;m.bumpMap=t.normalMap?null:t.bumpMap;m.normalMap=t.normalMap||null;m.bumpScale=p.bump;m.roughnessMap=t.roughnessMap;m.roughness=1;m.envMapIntensity=1;m.needsUpdate=true;
                     o.receiveShadow=true;
                 });this.addEnemyContact(enemy);
             }
@@ -2248,7 +2302,7 @@
                 const metal=(color,rough=.38)=>{const m=new THREE.MeshStandardMaterial({color,metalness:.67,roughness:rough,envMapIntensity:1.15});m.userData={noHDArmour:true};return m;};
                 const black=metal(0x08090b,.62),trim=metal(0x191a1e,.51),joint=metal(0x101115,.66),red=new THREE.MeshBasicMaterial({color:0xff183f,toneMapped:false}),white=new THREE.MeshBasicMaterial({color:0xffd3dc,toneMapped:false});
                 const part=(parent,g,m,x,y,z,role=null,side=1,hit=true)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;if(role){o.userData.armourRole=role;o.userData.armourSide=side;}if(!hit)o.raycast=()=>{};parent.add(o);return o;};
-                const shell=(parent,x,y,z,w,h,l,role,m=d.armor,q=1)=>part(parent,this.sculptArmourGeometry(w,h,l,role,4),m,x,y,z,role,q);
+                const shell=(parent,x,y,z,w,h,l,role,m=d.armor,q=1)=>part(parent,this.sculptArmourGeometry(w,h,l,role,4),['helmet','waist','boot'].includes(role)?d.armor:m,x,y,z,role,q);
                 const ball=(parent,x,y,z,r)=>part(parent,new THREE.SphereGeometry(r,16,12),joint,x,y,z,null,1,false);
                 const pivot=(parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;};
                 d.torso.position.y=p.hip;d.torsoBaseY=p.hip;
@@ -2257,7 +2311,7 @@
                 shell(d.torso,0,-.085,.015,p.pelvis,.22,.25,'pelvis');
                 part(d.torso,new THREE.CylinderGeometry(.068,.086,.14,16),joint,0,.575,.015);
                 for(const q of [-1,1]){
-                    const pec=shell(d.torso,q*.128,.38,-.092,.28,.19,.16,'chest',d.armor,q);pec.rotation.z=q*.14;
+                    const pec=shell(d.torso,q*.128,.38,-.092,.28,.19,.16,'chest',d.armor,q);pec.rotation.z=q*.14;pec.userData.reaperOverlay=true;
                     const lamp=part(d.torso,new THREE.SphereGeometry(.042,16,10),red,q*.145,.407,-.173,null,1,false);lamp.scale.set(1.35,.52,.25);lamp.rotation.z=-q*.20;
                     for(let i=0;i<3;i++){const rib=shell(d.torso,q*.075,.16-i*.045,-.09,.13,.040,.060,'detail',trim,q);rib.rotation.z=q*.18;}
                 }
@@ -2267,7 +2321,7 @@
                 for(const q of [-1,1]){
                     const eye=part(d.head,new THREE.BoxGeometry(.067,.018,.014),red,q*.053,.018,-.133,null,1,false);eye.rotation.z=-q*.43;
                     const iris=part(d.head,new THREE.BoxGeometry(.042,.008,.009),white,q*.053,.018,-.142,null,1,false);iris.rotation.z=-q*.43;
-                    const horn=part(d.head,new THREE.ConeGeometry(.046,.25,10),black,q*.168,.065,.035,null,1,false);horn.rotation.z=-q*1.19;horn.rotation.x=.30;
+                    const horn=part(d.head,new THREE.ConeGeometry(.041,.31,16),black,q*.176,.065,.035,null,1,false);horn.rotation.z=-q*1.19;horn.rotation.x=.30;
                     const cheek=shell(d.head,q*.082,-.048,-.025,.070,.126,.105,'detail',black,q);cheek.rotation.z=-q*.23;
                 }
                 d.reaperElbows=[];
@@ -2338,13 +2392,13 @@
                 const plate=Math.max(chest,abdomen*.75,thigh*.8,shin,boot,arm);
                 const seam=Math.max(chest*(1-smooth(.014,.032,ax)),abdomen*Math.pow(Math.max(0,Math.cos((y-.025)*105)),14),shin*Math.pow(Math.max(0,Math.cos(ax*52)),16),arm*Math.pow(Math.max(0,Math.cos(ax*44)),18));
                 const relief=.006*plate*(1-.8*seam);
-                const shade=.024+.051*plate-.024*seam+.012*Math.max(0,nz)*plate;
-                return {relief,colour:[shade*.94,shade*.96,shade],plate};
+                const shade=.026+.075*plate-.024*seam+.014*Math.max(0,nz)*plate;
+                return {relief,colour:[shade*.78,shade*.88,shade*1.10],plate};
             }
             makeReaperBodyMaterial(d){
                 // r128 does NOT infer skinning from SkinnedMesh: replacement materials must
                 // explicitly opt in, or the visible body remains in its bind pose.
-                return new THREE.MeshStandardMaterial({color:d.shadowClone?0xbda1ff:0xc8c8c8,skinning:true,vertexColors:true,metalness:.48,roughness:.61,envMapIntensity:.34,transparent:!!d.shadowClone,opacity:d.shadowClone?.55:1});
+                return new THREE.MeshStandardMaterial({color:d.shadowClone?0xbda1ff:0xe0e6ef,skinning:true,vertexColors:true,normalMap:this.surfaceLibrary?.grip?.normalMap||null,metalness:.56,roughness:.49,envMapIntensity:.42,transparent:!!d.shadowClone,opacity:d.shadowClone?.55:1});
             }
             reaperMotionProfile(speed,heightScale=2.35){
                 // Distance-driven gait. Step length is measured in arena units and scaled
@@ -2427,7 +2481,7 @@
                         if(!node)continue;
                         for(const o of node.children)if(o.isMesh){
                             const role=o.userData.armourRole;
-                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&o.material.isMeshBasicMaterial||d.arms.includes(node)&&role==='shoulder';
+                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||d.arms.includes(node)&&role==='shoulder';
                             if(keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
                             if(keep&&d.arms.includes(node)&&role==='shoulder')o.scale.multiplyScalar(.82);
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
