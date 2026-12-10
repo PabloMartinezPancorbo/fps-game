@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.7</span>
+                <span id="buildVersion">v3.8</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.7 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.8 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -777,7 +777,7 @@
                 this.enemies = [];
                 this.bullets = [];
                 this.particles = [];
-                this.effects=[];
+                this.effects=[];this.scorchBatches=[];this.battleSmoke=[];this.battleFlashes=[];this.smokeBudget=12;
                 
                 // Mobile controls
                 this.mobileControls = {
@@ -1050,7 +1050,7 @@
                 o.rotation.x=-Math.PI/2;o.position.y=.065;o.raycast=()=>{};o.renderOrder=1;enemy.add(o);d.contactShadow=o;
             }
             updateContactShadows(){
-                if(this.shadowFocus&&this.worldSun){const p=this.camera.position,f=this.shadowFocus;if(Math.hypot(p.x-f.x,p.z-f.z)>12){f.set(Math.round(p.x/8)*8,0,Math.round(p.z/8)*8);this.worldSun.target.position.copy(f);this.worldSun.position.set(f.x+10,20,f.z+5);}}
+                if(this.shadowFocus&&this.worldSun){const p=this.camera.position,f=this.shadowFocus;if(Math.hypot(p.x-f.x,p.z-f.z)>12){f.set(Math.round(p.x/8)*8,0,Math.round(p.z/8)*8);this.worldSun.target.position.copy(f);const o=this.cinematicSunOffset||[10,20,5];this.worldSun.position.set(f.x+o[0],o[1],f.z+o[2]);}}
                 for(const e of this.enemies){const o=e.userData.contactShadow;if(!o)continue;o.position.y=.065-e.position.y;o.material.opacity=Math.max(.08,.82-e.position.y*.20);o.visible=e.position.y<3.8;}
             }
             armourSkinKey(spec,wave){
@@ -1225,7 +1225,7 @@
                 directionalLight.shadow.mapSize.width = 2048;
                 directionalLight.shadow.mapSize.height = 2048;
                 this.scene.add(directionalLight);this.scene.add(directionalLight.target);this.worldSun=directionalLight;this.shadowFocus=new THREE.Vector3(0,0,0);
-                const rim=new THREE.DirectionalLight(0x749cff,.95);rim.position.set(-20,10,-25);this.scene.add(rim);
+                const rim=new THREE.DirectionalLight(0x749cff,.95);rim.position.set(-20,10,-25);this.scene.add(rim);this.worldRim=rim;
                 
                 // Fog for atmosphere
                 this.scene.fog = new THREE.Fog(0x080d22,70,250);
@@ -1333,6 +1333,18 @@
             }
 
             themeIndex(wave){return wave>=51?6:Math.min(5,Math.max(0,Math.floor(wave/10)));}
+            cinematicLighting(index){
+                // Separate key/fill/rim hues create contrast, instead of a uniform screen tint.
+                return [
+                    {ambient:0x7a8ab7,fill:.42,key:0x9bcaff,power:1.12,rim:0xe85cff,rimPower:.70,sun:[-19,29,11],near:43,far:210,exposure:1.02},
+                    {ambient:0x6f7b93,fill:.32,key:0xffb56d,power:1.50,rim:0x5c9fff,rimPower:.78,sun:[-28,19,8],near:32,far:165,exposure:1.04},
+                    {ambient:0x8291a7,fill:.39,key:0xa7c3ff,power:1.20,rim:0x83ccac,rimPower:.56,sun:[18,25,-20],near:30,far:155,exposure:1.00},
+                    {ambient:0x557995,fill:.36,key:0x8ae9ff,power:1.30,rim:0xffb67d,rimPower:.58,sun:[-22,30,-12],near:44,far:190,exposure:1.02},
+                    {ambient:0x6d7995,fill:.29,key:0xa6bfff,power:1.05,rim:0xff365e,rimPower:.83,sun:[25,17,15],near:28,far:150,exposure:1.00},
+                    {ambient:0x77718e,fill:.36,key:0xffd197,power:1.55,rim:0x719bff,rimPower:.72,sun:[-12,32,-20],near:42,far:190,exposure:1.06},
+                    {ambient:0x806d80,fill:.31,key:0xff6162,power:1.35,rim:0xffb96b,rimPower:.85,sun:[-28,14,5],near:24,far:140,exposure:1.01}
+                ][index]||{ambient:0x7a8ab7,fill:.42,key:0x9bcaff,power:1.12,rim:0xe85cff,rimPower:.70,sun:[-19,29,11],near:43,far:210,exposure:1.02};
+            }
             applyCampaignTheme(wave,relocate=false){
                 const index=this.themeIndex(wave),theme=CAMPAIGN_THEMES[index],changed=this.activeTheme!==index;
                 if(changed){
@@ -1340,6 +1352,7 @@
                     if(this.themeContactShadows){this.disposeEffectObject(this.themeContactShadows);this.themeContactShadows=null;}
                     this.themeObjects=[];
                     this.activeTheme=index;this.paintAtmosphericSky(theme);
+                    for(const b of this.scorchBatches||[])b.mesh.visible=b.theme===-1||b.theme===index;
                     const base=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall).map(o=>new THREE.Box3().setFromObject(o));
                     const add=(x,y,z,w,h,l,color,solid=false,glow=false)=>{
                         x+=theme.x;z+=theme.z;
@@ -1410,8 +1423,13 @@
                 this.scene.fog.color.copy(sky);this.scene.fog.near=65-12*progress;this.scene.fog.far=index===2?190:250-25*progress;
                 this.renderer.setClearColor(sky);
                 this.ground.material.color.setHex(theme.ground);this.ground.material.color.lerp(new THREE.Color(0x929eae),.09);
-                this.worldAmbient.color.setHex(0xa5baff).lerp(new THREE.Color(theme.light),index===6?.20:.38);this.worldAmbient.intensity=.58-.09*progress;
-                this.worldSun.color.setHex(0xddeaff).lerp(new THREE.Color(theme.light),index===6?.52:.55);document.getElementById('gameContainer').classList.toggle('crimson-siege',index===6);
+                const light=this.cinematicLighting(index);
+                this.worldAmbient.color.setHex(light.ambient);this.worldAmbient.intensity=light.fill*(1-.12*progress);
+                this.worldSun.color.setHex(light.key);this.worldSun.intensity=light.power;this.cinematicSunOffset=light.sun;
+                if(this.shadowFocus){const f=this.shadowFocus;this.worldSun.position.set(f.x+light.sun[0],light.sun[1],f.z+light.sun[2]);}
+                if(this.worldRim){this.worldRim.color.setHex(light.rim);this.worldRim.intensity=light.rimPower;}
+                this.scene.fog.near=light.near;this.scene.fog.far=light.far-12*progress;
+                this.renderer.toneMappingExposure=light.exposure;document.getElementById('gameContainer').classList.toggle('crimson-siege',index===6);
                 if(relocate||changed&&!this.checkPlayerCollision(this.camera.position)){
                     // Encounter starts in the themed district, with a safe road-cell fallback.
                     const p=new THREE.Vector3(theme.x,this.playerHeight,theme.z);
@@ -2475,6 +2493,7 @@
                     m.emissiveIntensity=u.hdEmission+d.hit*.65;
                 }else{d.armor.emissive.setHex(d.hit>0?0x8e2020:0x000000);d.armor.emissiveIntensity=d.hit;}
                 this.animateBossArt(d,delta);if(d.reaperImported)this.syncReaperModel(d);
+                if(this.renderer&&this.hasSaber(enemy)){if(d.loadout==='saber')this.traceSaberSurface(d.gunGroup,delta,'z',-1.47,-.29);if(d.secondBlade)this.traceSaberSurface(d.secondBlade,delta,'z',-1.61,-.32);}
             }
 
             hasSaber(enemy){const d=enemy.userData;return d.loadout==='saber'||d.spec.tier===5;}
@@ -2771,6 +2790,7 @@
                     else this.takeDamage(d.damage);
                     if(!this.gameState.isPlaying)return false;
                 }
+                if(hit)this.impactAtmosphere(hit,.38,2.0,true);
                 p.addScaledVector(dir,travel);b.rotation.x+=dt*17;b.rotation.z+=dt*22;d.travel+=travel;
                 if(d.returningBlade&&!d.returning&&(hit||d.travel>=d.range)){d.returning=true;d.legHit=false;}
                 else if(hit||(!d.returningBlade&&d.travel>=d.range))return true;
@@ -3413,7 +3433,7 @@
                 this.gameState.ammo = this.gameState.maxAmmo;
                 this.nextShotAt = 0;
                 this.recoil = 0;
-                this.makeWeapon();
+                this.resetCombatMarks();this.makeWeapon();
                 this.gameState.score = 0;
                 this.gameState.wave=this.gameMode==='bossMob'?(this.bossTest==='all'?10:Number(this.bossTest)):1;
                 this.saberMode=this.gameState.wave>20?'staff':this.gameState.wave>10?'dual':'single';
@@ -3521,12 +3541,143 @@
                         if (entry > exit) break;
                     }
                     if (entry <= exit && entry <= maxDistance && (!nearest || entry < nearest.distance)) {
-                        nearest = {distance:entry, point:origin.clone().addScaledVector(direction,entry), solid:true};
+                        nearest = {distance:entry, point:origin.clone().addScaledVector(direction,entry), solid:true,box,radius};
                     }
                 }
                 return nearest;
             }
 
+            // Visual-only surface effects: persistent instanced decals, no gameplay damage changes.
+            impactFace(point,box,radius=0){
+                let axis='y',sign=1,best=Infinity;
+                for(const a of ['x','y','z'])for(const q of [-1,1]){
+                    const face=(q<0?box.min[a]-radius:box.max[a]+radius),d=Math.abs(point[a]-face);
+                    if(d<best){best=d;axis=a;sign=q;}
+                }
+                return {axis,sign};
+            }
+            roadSurface(x,z){
+                return Math.abs(x)<6||Math.abs(z)<6||Math.abs(Math.abs(x)-56)<4.5||Math.abs(Math.abs(z)-56)<4.5?.067:.012;
+            }
+            terrainTrace(origin,dir,len,radius=0){
+                if(len<1e-6)return null;
+                const box=this.firstSolidHit(origin,dir,len,radius);
+                let floor=null;
+                if(dir.y<-.00001){
+                    const t=Math.max(0,(origin.y-.067)/-dir.y);
+                    const sample=origin.clone().addScaledVector(dir,t),height=this.roadSurface(sample.x,sample.z);
+                    const d=(origin.y-height)/-dir.y;
+                    if(d>=0&&d<=len&&Math.abs(sample.x)<=CITY.half&&Math.abs(sample.z)<=CITY.half)floor={distance:d,point:origin.clone().addScaledVector(dir,d),ground:true};
+                }
+                return box&&(!floor||box.distance<=floor.distance)?box:floor;
+            }
+            combatEffectTextures(){
+                if(this.combatTextures)return this.combatTextures;
+                const make=(smoke)=>{
+                    const c=document.createElement('canvas');c.width=c.height=128;const ctx=c.getContext('2d'),image=ctx.createImageData(128,128),p=image.data;
+                    for(let y=0;y<128;y++)for(let x=0;x<128;x++){
+                        const dx=(x-63.5)/63.5,dy=(y-63.5)/63.5,a=Math.atan2(dy,dx),r=Math.hypot(dx,dy);
+                        const edge=1+.09*Math.sin(a*7)+.07*Math.sin(a*13+1);
+                        const n=.5+.25*Math.sin(x*.37+y*.28)+.16*Math.sin(x*.91-y*.74);
+                        const f=Math.max(0,1-r/edge);
+                        const alpha=smoke?Math.pow(f,1.65)*(.64+.36*n):Math.pow(f,.62)*(.76+.24*n);
+                        const i=(y*128+x)*4,shade=smoke?Math.round(156+60*n):Math.round(15+24*n+45*r);
+                        p[i]=shade;p[i+1]=smoke?shade:shade*.72;p[i+2]=smoke?shade:shade*.54;p[i+3]=Math.round(255*Math.min(1,alpha));
+                    }
+                    ctx.putImageData(image,0,0);const t=new THREE.CanvasTexture(c);t.encoding=THREE.sRGBEncoding;return t;
+                };
+                this.combatTextures={soot:make(false),smoke:make(true)};return this.combatTextures;
+            }
+            addScorch(hit,size=.24,stretch=1){
+                if(!this.renderer||!hit?.point||(!hit.solid&&!hit.ground&&hit.object!==this.ground))return;
+                const point=hit.point.clone(),normal=new THREE.Vector3(0,1,0);let theme=-1;
+                if(hit.box){
+                    const box=hit.box,{axis,sign}=this.impactFace(point,box,hit.radius||0);
+                    normal.set(0,0,0);normal[axis]=sign;point[axis]=(sign<0?box.min[axis]:box.max[axis]);
+                    // Keep the decal on its surface, including narrow pillars and edges.
+                    let edge=Infinity;for(const a of ['x','y','z'])if(a!==axis){point[a]=Math.max(box.min[a]+.008,Math.min(box.max[a]-.008,point[a]));edge=Math.min(edge,point[a]-box.min[a],box.max[a]-point[a]);}
+                    size=Math.min(size,Math.max(.016,edge*1.9/Math.max(1,stretch)));
+                    const object=this.solidObjects?.[this.collisionBoxes.indexOf(box)];
+                    if(object&&this.themeObjects?.includes(object))theme=this.activeTheme;
+                }else point.y=this.roadSurface(point.x,point.z);
+                point.addScaledVector(normal,.008);
+                const batches=this.scorchBatches||(this.scorchBatches=[]);
+                let batch=batches.find(b=>b.theme===theme&&b.mesh.count<512);
+                if(!batch){
+                    const mat=new THREE.MeshBasicMaterial({map:this.combatEffectTextures().soot,transparent:true,opacity:.94,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2,toneMapped:false});
+                    const mesh=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),mat,512);mesh.count=0;mesh.frustumCulled=false;mesh.renderOrder=2;mesh.visible=theme===-1||theme===this.activeTheme;this.scene.add(mesh);batch={mesh,theme};batches.push(batch);
+                }
+                const o=this.scorchTransform||(this.scorchTransform=new THREE.Object3D());
+                o.position.copy(point);o.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),normal);o.rotateZ(Math.random()*Math.PI*2);o.scale.set(size*stretch,size,1);o.updateMatrix();
+                batch.mesh.setMatrixAt(batch.mesh.count++,o.matrix);batch.mesh.instanceMatrix.needsUpdate=true;
+            }
+            resetCombatMarks(){
+                for(const b of this.scorchBatches||[])this.disposeEffectObject(b.mesh);this.scorchBatches=[];
+                for(const p of this.battleSmoke||[]){this.scene.remove(p);p.material.dispose();}this.battleSmoke=[];
+                for(const l of this.battleFlashes||[]){l.intensity=0;l.userData.age=0;}this.smokeBudget=12;
+            }
+            smokePuff(point,size=.20,life=.85,hot=false,velocity=null,force=false){
+                if(!this.renderer||!point)return;
+                const smoke=this.battleSmoke||(this.battleSmoke=[]);
+                if(smoke.length>=144||(!force&&this.smokeBudget<=0))return;
+                if(!force)this.smokeBudget--;
+                const mat=new THREE.SpriteMaterial({map:this.combatEffectTextures().smoke,color:hot?0xffa039:0x717078,transparent:true,opacity:hot?.95:.46,depthWrite:false,blending:hot?THREE.AdditiveBlending:THREE.NormalBlending,toneMapped:false,rotation:Math.random()*6.28});
+                const p=new THREE.Sprite(mat);p.position.copy(point);p.scale.set(size,size,1);
+                p.userData={age:0,life,size,hot,v:velocity||new THREE.Vector3((Math.random()-.5)*.45,.32+Math.random()*.45,(Math.random()-.5)*.45)};
+                this.scene.add(p);smoke.push(p);
+            }
+            battleFlash(point,color,power=3,range=8,duration=.22){
+                if(!this.renderer)return;
+                const pool=this.battleFlashes||(this.battleFlashes=[]);
+                while(pool.length<3){const l=new THREE.PointLight(0xffffff,0,8,2);this.scene.add(l);pool.push(l);}
+                const l=pool.reduce((a,b)=>(a.userData.age||0)<=(b.userData.age||0)?a:b);
+                l.position.copy(point);l.color.setHex(color);l.distance=range;l.intensity=power;l.userData={age:duration,duration,power};
+            }
+            updateCombatAtmosphere(dt){
+                this.smokeBudget=12;
+                const smoke=this.battleSmoke||[];
+                for(let i=smoke.length-1;i>=0;i--){
+                    const p=smoke[i],d=p.userData;d.age+=dt;const t=d.age/d.life;
+                    if(t>=1){this.scene.remove(p);p.material.dispose();smoke.splice(i,1);continue;}
+                    p.position.addScaledVector(d.v,dt);d.v.y+=dt*(d.hot?.5:.18);d.v.multiplyScalar(Math.exp(-dt*.5));
+                    const size=d.size*(1+(d.hot?1.6:2.7)*t);p.scale.set(size,size,1);
+                    p.material.opacity=(d.hot?.95:.46)*(1-t)*(1-t*.4);p.material.rotation+=dt*.25;
+                }
+                for(const l of this.battleFlashes||[]){const d=l.userData;d.age=Math.max(0,(d.age||0)-dt);l.intensity=d.age?d.power*Math.pow(d.age/d.duration,2):0;}
+            }
+            impactAtmosphere(hit,size=.24,stretch=1,hot=false){
+                if(!this.renderer||!hit?.point)return;
+                this.addScorch(hit,size,stretch);
+                this.smokePuff(hit.point,Math.max(.12,size*.7),hot?1.4:.85);
+                if(hot)this.smokePuff(hit.point,size*.55,.20,true);
+            }
+            traceSaberSurface(group,dt,axis='y',length=1.19,base=.25,both=false){
+                if(!this.renderer||!group||group.visible===false)return;
+                const d=group.userData||(group.userData={});d.scarClock=(d.scarClock||0)+dt;
+                if(d.scarClock<.065)return;d.scarClock=0;
+                group.updateWorldMatrix(true,false);
+                const points=[],pointAt=(v,side)=>{const p=new THREE.Vector3();p[axis]=v*side;return group.localToWorld(p);};
+                for(const side of both?[1,-1]:[1])for(const f of [0,.33,.66,1])points.push(pointAt(base+(length-base)*f,side));
+                const prev=d.scarPoints;d.scarPoints=points;
+                const cast=(a,b)=>{const dir=b.clone().sub(a),len=dir.length();if(len<.015)return;const hit=this.terrainTrace(a,dir.multiplyScalar(1/len),len,.025);if(!hit)return;
+                    if(d.lastScar&&d.lastScar.distanceTo(hit.point)<.14)return;d.lastScar=hit.point.clone();
+                    this.impactAtmosphere(hit,.19,1.8,true);this.battleFlash(hit.point,axis==='y'?0x56d9ff:0xff3453,1.4,3,.12);
+                };
+                if(prev&&prev.length===points.length)for(let i=0;i<points.length;i++)cast(prev[i],points[i]);
+                for(let i=0;i<points.length;i+=4)cast(points[i],points[i+3]);
+            }
+            cinematicGrenade(point,radius){
+                if(!this.renderer)return;
+                this.battleFlash(point,0xff9840,10,Math.max(12,radius*4),.48);
+                for(let i=0;i<12;i++){const a=i*2.39996,v=new THREE.Vector3(Math.cos(a)*(1.2+Math.random()*2),.8+Math.random()*2.2,Math.sin(a)*(1.2+Math.random()*2));this.smokePuff(point,radius*.26,.32+Math.random()*.26,true,v,true);}
+                for(let i=0;i<14;i++){const a=i*2.39996,p=point.clone().add(new THREE.Vector3(Math.cos(a)*radius*.17,.15,Math.sin(a)*radius*.17));this.smokePuff(p,radius*.27,1.6+Math.random()*1.3,false,new THREE.Vector3(Math.cos(a)*.7,1+Math.random(),Math.sin(a)*.7),true);}
+                const down=new THREE.Vector3(0,-1,0),floor=this.terrainTrace(point,down,radius+1);
+                if(floor)this.addScorch(floor,radius*1.4,1);
+                for(let i=0;i<12;i++){const a=i*Math.PI/6,dir=new THREE.Vector3(Math.cos(a),-.12,Math.sin(a)).normalize(),hit=this.terrainTrace(point,dir,radius);if(hit)this.addScorch(hit,radius*.65,1);}
+                const ring=new THREE.Mesh(new THREE.RingGeometry(.82,1,48),new THREE.MeshBasicMaterial({color:0xffc875,transparent:true,opacity:.85,side:THREE.DoubleSide,depthWrite:false,blending:THREE.AdditiveBlending,toneMapped:false}));
+                ring.rotation.x=-Math.PI/2;ring.position.copy(point);ring.position.y=Math.max(.09,floor?floor.point.y+.035:point.y);this.scene.add(ring);
+                ring.userData={shockwave:true,age:0,duration:.65,radius:radius*1.7};this.effects.push(ring);
+            }
             // Always resolve the closest impact, with solid cover winning ties.
             firstShotHit(raycaster, includeEnemies, radius = 0) {
                 const targets = [this.ground];
@@ -3558,7 +3709,7 @@
                 const cannon=this.weaponKey==='cannon',heavy=this.weaponKey==='blaster'||cannon,radius=heavy?PLASMA.radius*w.effect:.045*w.effect;
                 const obstruction = this.firstShotHit(new THREE.Raycaster(aim.ray.origin, toMuzzle.normalize(), 0, muzzleDistance), false, radius);
                 if (obstruction || target.clone().sub(origin).dot(aim.ray.direction) <= 0) {
-                    this.createParticles((obstruction || targetHit)?.point || origin, 0xffd580, 3);
+                    this.createParticles((obstruction || targetHit)?.point || origin, 0xffd580, 3);this.impactAtmosphere(obstruction||targetHit,heavy?.55:.18,1,heavy);
                     this.recoil = .08; return;
                 }
                 const direction = target.clone().sub(origin).normalize();
@@ -3567,6 +3718,7 @@
                 if(heavy){bullet.lookAt(origin.clone().add(direction));bullet.scale.setScalar(w.effect*(cannon?1.25:1));if(cannon){bullet.material.color.setHex(0xffeaff);bullet.children.forEach(c=>c.material.color.setHex(0xe19aff));bullet.scale.z*=2.2;}}
                 bullet.userData={velocity:direction.multiplyScalar(w.speed),damage:w.damage,originalDamage:w.damage,isPlayerBullet:true,radius,plasma:heavy,returns:0,blastRadius:PLASMA.blastRadius*w.effect*(cannon?1.25:1),splashDamage:Math.round(PLASMA.splashDamage*w.effect*(cannon?1.5:1))};
                 this.scene.add(bullet);this.bullets.push(bullet);
+                this.smokePuff(origin,heavy?.45:.16,.65);if(heavy)this.battleFlash(origin,cannon?0xce8bff:0x59dfff,3.2,7,.15);
                 if(heavy){this.energyBurst(origin,.65*w.effect,cannon?0xe19aff:0x6cecff,.22);this.createParticles(origin,cannon?0xe9baff:0xa7f7ff,7);this.recoil=PLASMA.recoil*(cannon?1.25:1);}
                 else{this.createMuzzleFlash(origin,w.color);if(this.arsenalTier()>0)this.energyBurst(origin,.18*w.effect,w.color,.10);this.recoil=.07;}
             }
@@ -3597,6 +3749,7 @@
                 g.userData={grenade:true,isPlayerBullet:true,velocity,age:0,damage:w.damage,radius:.16,blastRadius:5.5*w.effect};this.scene.add(g);this.bullets.push(g);this.recoil=.08;
             }
             grenadeExplosion(point,radius,damage){
+                this.cinematicGrenade(point,radius);
                 this.energyBurst(point,radius,0xff9b42,.55);this.energyBurst(point,radius*.45,0xffedba,.25);this.createParticles(point,0xffa45a,22);
                 for(const e of this.enemies){
                     if(e.userData.health<=0)continue;
@@ -3612,7 +3765,7 @@
                 const dir=step.clone().normalize(),hit=len>0?this.firstSolidHit(g.position,dir,len,d.radius):null;
                 if(hit||g.position.y+step.y<=.18||d.age>=1.7){
                     const p=hit?hit.point.clone().addScaledVector(dir,-.04):g.position.clone().add(step);p.y=Math.max(.18,p.y);
-                    this.grenadeExplosion(p,d.blastRadius,d.damage);return true;
+                    if(hit)this.addScorch(hit,d.blastRadius*.85,1);this.grenadeExplosion(p,d.blastRadius,d.damage);return true;
                 }
                 g.position.add(step);g.rotation.x+=dt*9;g.rotation.z+=dt*5;return false;
             }
@@ -3636,8 +3789,10 @@
                 g.userData={radius,duration,age:0};this.scene.add(g);this.effects.push(g);
             }
             updateEffects(dt){
+                this.updateCombatAtmosphere(dt);
                 for(let i=this.effects.length-1;i>=0;i--){
                     const e=this.effects[i],d=e.userData;d.age+=dt;
+                    if(d.shockwave){const t=Math.min(1,d.age/d.duration);e.scale.setScalar(.12+d.radius*t);e.material.opacity=.85*(1-t)*(1-t);if(t>=1){this.disposeEffectObject(e);this.effects.splice(i,1);}continue;}
                     if(d.orbitalMarker){if(d.owner.userData.health<=0||!(d.owner.userData.orbitalWarning>0)){this.disposeEffectObject(e);this.effects.splice(i,1);}else e.children[1].material.opacity=.10+.06*Math.sin(d.age*8);continue;}
                     const t=Math.min(1,d.age/d.duration);
                     e.scale.setScalar(.1+d.radius*t);
@@ -3715,7 +3870,7 @@
                 const moving = this.mobileControls.moveJoystick.active || this.keys.size > 0;
                 const bob = moving ? Math.sin(performance.now()*.009)*.008 : 0;
                 this.layoutWeapon(bob);
-                if(this.weaponKey==='saber')this.updateSaberTrail();
+                if(this.weaponKey==='saber'){this.updateSaberTrail();if(!this.hero.thrown&&this.weaponModel?.visible){this.traceSaberSurface(this.saberHands?.right,delta,'y',1.19,.25,this.saberMode==='staff');this.traceSaberSurface(this.saberHands?.left,delta);}}
             }
 
             createParticles(position, color, count = 10) {
@@ -4007,7 +4162,9 @@
                     if(e.userData.spec.tier===6){if(center.distanceTo(near)>SIEGE.coreRadius)continue;const aim=center.clone().sub(p),len=aim.length();if(len>.01){const hit=this.firstShotHit(new THREE.Raycaster(p,aim.normalize(),0,len),true);if(this.enemyFromHit(hit)!==e||hit.object.userData.bossPart!=='core')continue;}}
                     t.hit.add(e);this.damageEnemy(e,SABER_UPGRADE.throwDamage*(t.mode==='single'?1:1.35)*(1+ARSENAL.damageStep*this.arsenalTier()),false,e.userData.spec.tier===6?'core':null);this.energyBurst(center,.65,0x6cecff,.18);
                 }
+                if(wall)this.impactAtmosphere(wall,.36,2.0,true);
                 p.addScaledVector(dir,travel);t.model.rotation.z+=dt*19;t.model.rotation.y+=dt*12;t.distance+=travel;
+                if(this.renderer)for(const g of t.model.children)this.traceSaberSurface(g,dt,'y',1.19,.25,t.mode==='staff');
                 if(!t.returning&&(wall||t.distance>=SABER_UPGRADE.throwRange)){t.returning=true;t.hit.clear();}
                 // A returning saber blocked by cover recalls after a short grace period, rather than trapping the player.
                 if(t.returning&&wall){t.blocked=(t.blocked||0)+dt;if(t.blocked>.35)this.finishSaberThrow();}else t.blocked=0;
@@ -4510,6 +4667,7 @@
                 bullet.position.copy(muzzle);
                 bullet.userData={velocity:direction.multiplyScalar(d.spec.boss?(heavy?32:52):w.speed),damage:loadout===d.loadout?d.damage:Math.max(1,Math.round(this.difficulty.damage*d.spec.damage*w.damage)),isPlayerBullet:false,radius,shooter:enemy,plasma:heavy,unreturnable:heavy&&(d.spec.tier===1||d.spec.tier===3)};
                 this.scene.add(bullet);this.bullets.push(bullet);
+                this.smokePuff(muzzle,heavy?.40:.14,.6);if(heavy)this.battleFlash(muzzle,0xff8440,2.5,6,.14);
                 d.recoil=1;d.flash.visible=true;
             }
             sithReturnShot(enemy){
@@ -4590,6 +4748,10 @@
                             if(parry==='reflected')continue;
                             if(parry==='destroyed'){this.bullets.splice(i,1);this.disposeEffectObject(bullet);continue;}
                         }
+                        const large=!!bullet.userData.plasma||!!bullet.userData.siegeMissile;
+                        if(!playerHit&&!enemy)this.impactAtmosphere(hit,large?1.05:.19,large?1.2:1,large);
+                        else this.smokePuff(point,large?.55:.18,large?1.25:.65);
+                        if(large)this.battleFlash(point,bullet.userData.isPlayerBullet?0x66dfff:0xff6533,4.5,9,.23);
                         this.scene.remove(bullet); this.bullets.splice(i,1);
                         this.disposeEffectObject(bullet);
                         if (playerHit) {
@@ -4607,6 +4769,8 @@
                         if(bullet.userData.plasma){if(bullet.userData.isPlayerBullet)this.plasmaImpact(point,enemy,bullet.userData);else this.hostilePlasmaImpact(point,playerHit,bullet.userData.damage,bullet.userData.shooter);}else this.createParticles(point,bullet.userData.venom?0x91ff4d:0xffcc88,4);
                         continue;
                     }
+                    bullet.userData.smokeClock=(bullet.userData.smokeClock||0)+delta;
+                    if(bullet.userData.smokeClock>(bullet.userData.plasma?.075:.19)){bullet.userData.smokeClock=0;this.smokePuff(bullet.position,bullet.userData.plasma?.23:.075,bullet.userData.plasma?.75:.36);}
                     bullet.position.add(step);
                     if (Math.abs(bullet.position.x)>CITY.half+5 || Math.abs(bullet.position.z)>CITY.half+5 || bullet.position.y<0 || bullet.position.y>100) {
                         this.scene.remove(bullet); this.bullets.splice(i,1);
