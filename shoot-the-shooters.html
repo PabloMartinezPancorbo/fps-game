@@ -542,7 +542,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.2</span>
+                <span id="buildVersion">v3.3</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -597,7 +597,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.2 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v3.3 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -1116,7 +1116,8 @@
                 for(let i=0;i<u.count;i++){const p=this.armourUV(Math.max(0,Math.min(1,u.getX(i))),Math.max(0,Math.min(1,u.getY(i))),role,side);u.setXY(i,p[0],p[1]);}
                 u.needsUpdate=true;geometry.userData=geometry.userData||{};geometry.userData.anatomyUV=true;
             }
-            anatomyProfile(role){
+            anatomyProfile(role,tier=0){
+                if(tier===4){const profiles={chest:[[-.5,.49,.6],[-.34,.58,.7],[-.12,.76,.83],[.12,.96,1],[.31,1,.95],[.44,.83,.78],[.5,.53,.58]],helmet:[[-.5,.28,.47],[-.38,.51,.70],[-.17,.75,.91],[.10,.93,1],[.28,1,.98],[.43,.76,.81],[.5,.41,.53]],waist:[[-.5,.86,.86],[-.2,.69,.75],[.15,.74,.8],[.5,1,1]],thigh:[[-.5,.51,.59],[-.30,.70,.77],[.06,.96,1],[.30,1,.95],[.5,.73,.71]],shin:[[-.5,.43,.50],[-.25,.58,.67],[.05,.83,.91],[.27,1,1],[.43,.83,.80],[.5,.62,.65]],forearm:[[-.5,.42,.47],[-.25,.59,.67],[.04,.87,.93],[.30,1,1],[.5,.73,.77]]};if(profiles[role])return profiles[role];}
                 const p={chest:[[-.5,.64,.70],[-.36,.78,.85],[-.13,.88,.95],[.12,1,1],[.34,.98,.92],[.46,.74,.77],[.5,.58,.65]],
                     helmet:[[-.5,.50,.60],[-.38,.78,.82],[-.13,.96,.97],[.13,1,1],[.34,.92,.95],[.46,.70,.79],[.5,.44,.52]],
                     thigh:[[-.5,.60,.65],[-.37,.78,.84],[-.1,.91,.95],[.24,1,1],[.42,.92,.88],[.5,.64,.65]],
@@ -1131,7 +1132,7 @@
             sculptArmourGeometry(w,h,l,role,tier=0){
                 // Reuse the serpent's ring-based surface method for articulated humanoid shells.
                 // The longitudinal axis is vertical; the UV seam is on the back, not the face.
-                const sides=role==='chest'||role==='helmet'?24:16,profile=this.anatomyProfile(role);
+                const sides=role==='chest'||role==='helmet'?24:16,profile=this.anatomyProfile(role,tier);
                 const positions=[],uv=[],indices=[],colors=[],exponent=tier===1?.58:tier===4?.68:.78;
                 for(let j=0;j<profile.length;j++){
                     const [y,rx,rz]=profile[j];
@@ -1761,7 +1762,7 @@
                 };
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
-                if(spec.boss){this.buildBossDetails(enemy);this.refineBossVisuals(enemy);}
+                if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);this.refineBossVisuals(enemy);}
                 this.polishEnemySurfaces(enemy);
                 this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy); this.updateEnemyCount();
                 return enemy;
@@ -1948,6 +1949,70 @@
             }
             // Hand-authored low-poly hard-surface art. Detail meshes are cosmetic:
             // existing combat meshes, vulnerable core/head tags, muzzle positions and collision radii remain authoritative.
+            reaperProportions(){return {hip:.98,knee:.46,headCenter:1.70,headHeight:.235,shoulderX:.345,shoulderY:1.47,upperArm:.275,forearm:.265,waist:.31,chest:.60,pelvis:.39};}
+            buildReaperAnatomy(enemy){
+                const d=enemy.userData,p=this.reaperProportions(),retired=new Set();
+                // Retain rig, joint pivots and combat blade objects, removing generic body shells.
+                for(const node of [d.torso,d.head,...d.legs,...d.knees,...d.arms])for(const o of [...node.children])if(o.isMesh){node.remove(o);o.geometry.dispose();retired.add(o.material);}
+                const metal=(color,rough=.38)=>{const m=new THREE.MeshStandardMaterial({color,metalness:.67,roughness:rough,envMapIntensity:1.15});m.userData={noHDArmour:true};return m;};
+                const black=metal(0x131d2d),trim=metal(0x33445a,.30),joint=metal(0x202530,.48),red=new THREE.MeshBasicMaterial({color:0xff183f,toneMapped:false}),white=new THREE.MeshBasicMaterial({color:0xffd3dc,toneMapped:false});
+                const part=(parent,g,m,x,y,z,role=null,side=1,hit=true)=>{const o=new THREE.Mesh(g,m);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;if(role){o.userData.armourRole=role;o.userData.armourSide=side;}if(!hit)o.raycast=()=>{};parent.add(o);return o;};
+                const shell=(parent,x,y,z,w,h,l,role,m=d.armor,q=1)=>part(parent,this.sculptArmourGeometry(w,h,l,role,4),m,x,y,z,role,q);
+                const ball=(parent,x,y,z,r)=>part(parent,new THREE.SphereGeometry(r,16,12),joint,x,y,z,null,1,false);
+                const pivot=(parent,x,y,z)=>{const g=new THREE.Group();g.position.set(x,y,z);parent.add(g);return g;};
+                d.torso.position.y=p.hip;d.torsoBaseY=p.hip;
+                shell(d.torso,0,.33,0,p.chest,.43,.30,'chest');
+                shell(d.torso,0,.075,0,p.waist,.20,.22,'waist',black);
+                shell(d.torso,0,-.085,.015,p.pelvis,.22,.25,'pelvis');
+                part(d.torso,new THREE.CylinderGeometry(.068,.086,.14,16),joint,0,.575,.015);
+                for(const q of [-1,1]){
+                    const pec=shell(d.torso,q*.128,.38,-.092,.28,.19,.16,'chest',d.armor,q);pec.rotation.z=q*.14;
+                    const lamp=part(d.torso,new THREE.SphereGeometry(.042,16,10),red,q*.145,.407,-.173,null,1,false);lamp.scale.set(1.35,.52,.25);lamp.rotation.z=-q*.20;
+                    for(let i=0;i<3;i++){const rib=shell(d.torso,q*.075,.16-i*.045,-.09,.13,.040,.060,'detail',trim,q);rib.rotation.z=q*.18;}
+                }
+                d.head.position.set(0,p.headCenter-p.hip,0);
+                shell(d.head,0,0,0,.245,p.headHeight,.245,'helmet',black);
+                shell(d.head,0,-.028,-.084,.181,.173,.10,'helmet',trim);
+                for(const q of [-1,1]){
+                    const eye=part(d.head,new THREE.BoxGeometry(.067,.018,.014),red,q*.053,.018,-.133,null,1,false);eye.rotation.z=-q*.43;
+                    const iris=part(d.head,new THREE.BoxGeometry(.042,.008,.009),white,q*.053,.018,-.142,null,1,false);iris.rotation.z=-q*.43;
+                    const horn=part(d.head,new THREE.ConeGeometry(.046,.25,10),black,q*.168,.065,.035,null,1,false);horn.rotation.z=-q*1.19;horn.rotation.x=.30;
+                    const cheek=shell(d.head,q*.082,-.048,-.025,.070,.126,.105,'detail',black,q);cheek.rotation.z=-q*.23;
+                }
+                d.reaperElbows=[];
+                for(let i=0;i<2;i++){
+                    const q=i===0?-1:1,hip=d.legs[i],knee=d.knees[i],arm=d.arms[i];
+                    hip.position.set(q*.125,p.hip,0);knee.position.set(0,p.knee-p.hip,0);
+                    ball(hip,0,-.035,0,.083);shell(hip,0,-.25,.005,.194,.43,.23,'thigh',d.armor,q);
+                    ball(knee,0,0,0,.077);shell(knee,0,-.176,.01,.156,.33,.193,'shin',d.armor,q);
+                    shell(knee,0,-.025,-.055,.13,.12,.095,'detail',trim,q);ball(knee,0,-.37,0,.052);
+                    shell(knee,0,-.405,-.055,.17,.108,.29,'boot',black,q);
+                    arm.position.set(q*p.shoulderX,p.shoulderY-p.hip,0);ball(arm,0,0,0,.075);
+                    const shoulder=shell(arm,q*.01,.025,0,.235,.185,.265,'shoulder',d.armor,q);shoulder.rotation.z=q*.25;
+                    shell(arm,0,-.137,0,.119,.24,.143,'upperArm',d.armor,q);
+                    const elbow=pivot(arm,0,-p.upperArm,0);ball(elbow,0,0,0,.057);
+                    shell(elbow,0,-.123,-.01,.146,.229,.166,'forearm',d.armor,q);
+                    const wrist=pivot(elbow,0,-p.forearm,0);ball(wrist,0,0,0,.039);shell(wrist,0,-.046,0,.09,.095,.11,'detail',black,q);
+                    const blade=i===0?d.secondBlade:d.gunGroup;
+                    for(const o of [...blade.children])if(o.isMesh&&o!==d.flash){blade.remove(o);o.geometry.dispose();retired.add(o.material);}
+                    wrist.add(blade);blade.position.set(0,-.052,-.025);
+                    const hilt=part(blade,new THREE.CylinderGeometry(.048,.043,.25,16),trim,0,0,-.12,null,1,false);hilt.rotation.x=Math.PI/2;
+                    const emitter=part(blade,new THREE.CylinderGeometry(.067,.054,.075,16),black,0,0,-.26,null,1,false);emitter.rotation.x=Math.PI/2;
+                    for(const [radius,color,opacity] of [[.027,0xfff2f4,1],[.048,0xff1744,.85],[.085,0xff1644,.23],[.13,0xff1744,.075]]){
+                        const mat=new THREE.MeshBasicMaterial({color,transparent:opacity<1,opacity,depthWrite:opacity===1,toneMapped:false});if(opacity<1)mat.blending=THREE.AdditiveBlending;
+                        const beam=part(blade,new THREE.CylinderGeometry(radius*.65,radius,1.20,20),mat,0,0,-.88,null,1,false);beam.rotation.x=Math.PI/2;
+                    }
+                    d.reaperElbows.push(elbow);
+                }
+                d.reaperAnatomy=true;d.reaperCapeMaterial=metal(0x121526,.90);d.reaperCapeMaterial.metalness=.05;d.reaperCapeMaterial.side=THREE.DoubleSide;
+                const used=new Set();enemy.traverse(o=>{if(o.material)used.add(o.material);});for(const m of retired)if(!used.has(m)&&m!==d.armor&&m!==d.glow)m.dispose();
+            }
+            reaperCapeData(side,phase=0,stride=0){
+                const positions=[],uv=[],indices=[],rows=12,cols=6;
+                for(let j=0;j<=rows;j++)for(let i=0;i<=cols;i++){const v=j/rows,u=i/cols,spread=.105+.24*v;positions.push(side*(.13+.19*v)+(u-.5)*spread*2,-1.29*v+.055*Math.sin(u*5+side)*v*v,.04+.19*v+Math.sin(u*3*Math.PI+side*.6+phase*.8)*.055*v+.14*stride*v*v+.045*Math.sin(phase+v*5)*v*v);uv.push(u,1-v);}
+                for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const a=j*(cols+1)+i,b=a+1,c=a+cols+1;indices.push(a,c,b,b,c,c+1);}
+                return {positions,uv,indices};
+            }
             refineBossVisuals(enemy){
                 const d=enemy.userData,t=d.spec.tier;
                 const M=(color,emissive=0,metalness=.78,roughness=.38)=>new THREE.MeshStandardMaterial({color,emissive,metalness,roughness});
@@ -1975,7 +2040,7 @@
                 const recolor=(p,from,to)=>p.traverse(o=>{if(o.isMesh&&o.material?.color?.getHex()===from)o.material.color.setHex(to);});
                 const title=['','TITAN HEAVY WALKER','SERPENT / CRIMSON DRAGON','AEGIS / ENERGY KNIGHT','REAPER / DARK DUELIST','OMEGA / GOLDEN GODFRAME','ANNIHILATOR / SIEGE CITADEL'][t];
                 d.artDesign=title;d.artPivots=[];
-                if(t===1||t===3||t===4||t===5){
+                if(t===1||t===3||t===4&&!d.reaperAnatomy||t===5){
                     // Keep only the major armour masses; avoid many small stacked plates.
                     const main=t===4?black:t===5?gunmetal:t===3?steel:gunmetal;
                     const detail=t===5?gold:t===4?gunmetal:silver,light=t===4?red:t===5?amber:t===3?blue:amber;
@@ -2046,6 +2111,8 @@
                     trim(d.head,0,.12,-.31,.27,.055,.025,blue);
                     ring(d.torso,0,.35,-.55,.18,.036,blue);sphere(d.torso,0,.35,-.56,.115,white,1,1,.5);
                     const halo=ring(d.head,0,.36,.12,.31,.025,blue,Math.PI/2);d.artPivots.push({node:halo,kind:'halo'});
+                }else if(t===4&&d.reaperAnatomy){
+                    for(const q of [-1,1]){const data=this.reaperCapeData(q),geo=new THREE.BufferGeometry();geo.setAttribute('position',new THREE.Float32BufferAttribute(data.positions,3));geo.setAttribute('uv',new THREE.Float32BufferAttribute(data.uv,2));geo.setIndex(data.indices);geo.computeVertexNormals();const cape=add(d.torso,geo,d.reaperCapeMaterial,0,.48,.145);cape.frustumCulled=false;d.artPivots.push({node:cape,kind:'reaperCloth',side:q});}
                 }else if(t===4){
                     // Artwork: black angular masked knight, flared shoulder armour and flowing split cloak.
                     const helmet=add(d.head,this.sculptArmourGeometry(.48,.43,.44,'helmet',4),black,0,.105,-.025);helmet.userData.armourRole='helmet';
@@ -2118,6 +2185,7 @@
                 for(const p of d.artPivots){
                     if(p.kind==='walker')p.node.rotation.x=-Math.sin(d.phase)*.32*d.stride*p.side;
                     else if(p.kind==='cape'){p.node.rotation.x=-.18-.16*d.stride+.09*Math.sin(d.phase*.8+p.side);p.node.rotation.y=p.side*(.08+.12*Math.sin(d.phase*.55));}
+                    else if(p.kind==='reaperCloth'){const a=p.node.geometry.attributes.position,data=this.reaperCapeData(p.side,d.phase,d.stride);a.array.set(data.positions);a.needsUpdate=true;p.node.geometry.computeVertexNormals();}
                     else if(p.kind==='halo')p.node.rotation.z+=dt*.35;
                 }
             }
@@ -2137,7 +2205,7 @@
                 d.knees[0].rotation.x=Math.max(0,-swing)*.55;
                 d.knees[1].rotation.x=Math.max(0,swing)*.55;
                 d.arms[0].rotation.x=-swing*.35; d.arms[1].rotation.x=swing*.12;
-                d.torso.position.y=.83+Math.abs(Math.sin(d.phase))*.035*d.stride+Math.sin(d.phase)*.009;
+                d.torso.position.y=(d.torsoBaseY??.83)+Math.abs(Math.sin(d.phase))*.035*d.stride+Math.sin(d.phase)*.009;
                 d.head.rotation.z=Math.sin(d.phase*.5)*.025;
                 d.recoil=Math.max(0,d.recoil-delta*4);
                 d.hit=Math.max(0,d.hit-delta*5);
@@ -2170,6 +2238,12 @@
                         case 2:x=-.4+1.1*arc;z=side*2*Math.PI*p;forward=.2*arc;break;
                         default:x=-.4+.45*arc;z=.1*side;forward=.48*arc;
                     }
+                }
+                if(d.reaperAnatomy){
+                    const i=side<0?0:1,arm=d.arms[i],elbow=d.reaperElbows[i],active=d.saberGuard>0||d.saberWindup>0||swing>0;
+                    arm.rotation.set(active?x*.36:-.10+Math.sin(d.phase)*.06*d.stride,active?y*.35:0,active?side*.34+z*.36:side*.28);
+                    elbow.rotation.set(active?-.32+x*.24:-.16,0,active?z*.17:side*.06);
+                    blade.rotation.set(active?x*.65:-1.05,active?y:-side*.33,active?z*.56:side*.10,'XYZ');blade.position.set(0,-.052,-.025);return;
                 }
                 blade.rotation.set(x,y,z,'XYZ');blade.position.z=-.28-forward;
             }
