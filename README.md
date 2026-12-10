@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.5
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.6
 
 ## Game modes
 
@@ -318,3 +318,8 @@ Wave 40's Reaper and its shadow clone now use a dedicated humanoid rig with a sm
 ## v3.5 — Reaper movement and black armour
 
 Fixes the v3.4 bind-pose rendering bug: Three.js r128 requires skinning=true on the replacement material. The imported humanoid now explicitly enables it. The body palette is near-neutral black with reduced environment reflections, and the helmet, joints and cape use darker finishes. Reaper has its own slower alternating gait, bent-knee idle, airborne pose, torso counter-twist, and arm counter-swing; existing guard/attack states drive the articulated arms. Saber grip positions are synchronized with the actual hand bones after world matrices update. The source GLB and combat parameters remain unchanged. 1,981 logic/mock assertions passed, including material skinning configuration, dark vertex colours and gait phase checks. Real WebGL rendering, motion quality and exact grip alignment still need device verification. No baked animation clips or foot IK were added.
+
+
+## v3.6 — Reaper fitted armour and foot contact
+
+Adds anatomy-following armour colour zones and shallow vertex relief on the skinned humanoid mesh for the chest, abdomen, arms, thighs, shins and boots. Red chest accents and shoulder pads are smaller, and the separate oversized pectoral shells are hidden. Foot bones retain their reference pitch and sampled skinned sole vertices drive a bounded vertical correction when grounded. Jumping retains the existing airborne animation; rooftop standing is distinguished from jumping using vertical velocity. This is a floor-contact correction, not full foot-locking inverse kinematics. No gameplay tuning or external assets changed. 1,991 logic/mock assertions pass; WebGL appearance, actual foot contact and animation quality still need browser/device verification.
