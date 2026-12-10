@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.6
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=3.7
 
 ## Game modes
 
@@ -323,3 +323,8 @@ Fixes the v3.4 bind-pose rendering bug: Three.js r128 requires skinning=true on 
 ## v3.6 — Reaper fitted armour and foot contact
 
 Adds anatomy-following armour colour zones and shallow vertex relief on the skinned humanoid mesh for the chest, abdomen, arms, thighs, shins and boots. Red chest accents and shoulder pads are smaller, and the separate oversized pectoral shells are hidden. Foot bones retain their reference pitch and sampled skinned sole vertices drive a bounded vertical correction when grounded. Jumping retains the existing airborne animation; rooftop standing is distinguished from jumping using vertical velocity. This is a floor-contact correction, not full foot-locking inverse kinematics. No gameplay tuning or external assets changed. 1,991 logic/mock assertions pass; WebGL appearance, actual foot contact and animation quality still need browser/device verification.
+
+
+## v3.7 — Speed-adaptive humanoid locomotion and spring cape
+
+Reaper measures actual frame-to-frame horizontal displacement, filters velocity and blends idle, walk, jog and run stride profiles. Step length scales with body size and speed; cadence is bounded at 4.5 steps/sec. The gait phase stops with movement, while the saber guard retains an independent clock. Running increases hip excursion, rearward knee flexion, arm counter-swing, elbow bend, torso lean and sway. Existing jump physics and combat parameters are unchanged. The existing skinned foot-height correction remains (not full foot-lock IK); exceptionally fast dashes may still exhibit sliding. The two cape panels now each use 12 bounded spring-damped links with fixed substeps reacting to local horizontal velocity, turning and vertical velocity; the cloth trails behind fast travel and settles when stationary. This is lightweight secondary motion, not collision-resolved cloth simulation. 2174 logic/mock assertions pass; actual gait, cape clipping, animation blending and performance require mobile/WebGL validation.
