@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v6.0</span>
+                <span id="buildVersion">v6.1</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v6.0 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v6.1 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -2009,6 +2009,7 @@
                     armor,glow,phase:Math.random()*Math.PI*2,stride:0,recoil:0,hit:0,death:0,dying:false,avoid:Math.random()<.5?-1:1
                 };
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
+                if(spec.tier===5&&this.canEnemyMove(enemy,spawn.x,spawn.z,2.6))enemy.position.y=2.6;
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
                 if(spec.spider)this.buildSpider(enemy);else if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);if(spec.tier===5)this.buildOmegaAnatomy(enemy);this.refineBossVisuals(enemy);}
                 this.polishEnemySurfaces(enemy);
@@ -2804,7 +2805,7 @@
             }
             groundReaperBody(d){
                 const data=d.reaperImported;
-                if(!data||Math.abs(d.jumpV||0)>.01||!data.soleIndices.length||typeof data.body.boneTransform!=='function')return;
+                if(!data||d.omegaAnatomy||Math.abs(d.jumpV||0)>.01||!data.soleIndices.length||typeof data.body.boneTransform!=='function')return;
                 // r128 updates the attached bindMatrixInverse in updateMatrixWorld, not
                 // updateWorldMatrix. This is needed before CPU sampling skinned vertices.
                 d.rig.updateMatrixWorld(true);
@@ -2832,7 +2833,7 @@
                     // Preserve the anatomical foot pitch relative to the floor instead of
                     // letting it inherit the calf's downward pointing rotation.
                     const foot=data.map.get('foot_'+q),from=world(foot),local=d.rig.worldToLocal(from.clone());
-                    const toeDirection=data.feet[i].clone();if(Math.abs(d.jumpV||0)>.01)toeDirection.y-=.20;
+                    const toeDirection=data.feet[i].clone();if(d.omegaAnatomy)toeDirection.y-=.45;else if(Math.abs(d.jumpV||0)>.01)toeDirection.y-=.20;
                     this.aimReaperBone(data,'foot_'+q,'ball_'+q,from,d.rig.localToWorld(local.add(toeDirection)));
                     this.aimReaperBone(data,'upperarm_'+q,'lowerarm_'+q,world(arm),world(elbow));
                     this.aimReaperBone(data,'lowerarm_'+q,'hand_'+q,world(elbow),world(wrist));
@@ -3109,9 +3110,30 @@
                 this.scene.remove(enemy);
             }
 
+            omegaFlightPose(time,moving,dashing=false){
+                return {hips:[-.10-.035*Math.sin(time*1.2),-.04+.025*Math.sin(time*1.2)],knees:[-.13,-.18],lean:dashing?.23:moving?.095:.018,bob:.012*Math.sin(time*1.7),sway:.014*Math.sin(time*.9)};
+            }
+            omegaAimDirection(localTarget,localPivot){
+                const direction=localTarget.clone().sub(localPivot);return direction.length()>.0001?direction.normalize():null;
+            }
+            aimOmegaWeapon(weapon,target){
+                if(!weapon?.parent||!target||!weapon.quaternion?.setFromUnitVectors)return false;
+                weapon.parent.updateWorldMatrix(true,false);
+                const direction=this.omegaAimDirection(weapon.parent.worldToLocal(target.clone()),weapon.position);
+                if(!direction)return false;
+                weapon.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,-1),direction);
+                weapon.updateWorldMatrix(true,true);return true;
+            }
+            aimOmegaWeapons(d){
+                if(!d.omegaAnatomy||!this.camera?.position)return;
+                const target=this.camera.position;
+                this.aimOmegaWeapon(d.gunGroup,target);this.aimOmegaWeapon(d.machineArm,target);
+                this.aimOmegaWeapon(d.hookArm,d.hookKind==='wall'&&d.wallAnchor?d.wallAnchor:target);
+            }
             animateEnemy(enemy,delta,moving) {
                 const d=enemy.userData;
-                if(d.reaperAnatomy||d.omegaAnatomy)this.updateReaperMotion(enemy,delta,moving);
+                if(d.omegaAnatomy){d.phase=(d.phase||0)+delta;d.stride=0;}
+                else if(d.reaperAnatomy)this.updateReaperMotion(enemy,delta,moving);
                 else{d.phase+=delta*(moving?Math.max(3,d.speed*4):2);d.stride+=(Number(moving)-d.stride)*Math.min(1,delta*12);}
                 const swing=Math.sin(d.phase)*.52*d.stride;
                 d.legs[0].rotation.x=swing; d.legs[1].rotation.x=-swing;
@@ -3129,24 +3151,26 @@
                 if(enemy.position.y>.08){d.legs[0].rotation.x=-.35;d.legs[1].rotation.x=.30;d.knees[0].rotation.x=.5;d.knees[1].rotation.x=.6;}
                 d.torso.rotation.x=-d.hit*.19+(d.dashTime>0?-.24:0);
                 if(d.secondBlade)this.animateDuelBlade(d,d.secondBlade,-1);
-                if(d.reaperAnatomy||d.omegaAnatomy){
+                if(d.reaperAnatomy){
                     const gait=this.reaperGait(d.phase,d.stride,Math.abs(d.jumpV||0)>.01,d.dashTime>0,d.reaperMotion?.run||0);
                     // With the rig facing -Z, negative knee X flexes the heel backwards.
                     for(let i=0;i<2;i++){d.legs[i].rotation.x=gait.hips[i];d.knees[i].rotation.x=-gait.knees[i];}
                     d.torso.position.y=(d.torsoBaseY??.98)+gait.bob;d.torso.rotation.x=gait.lean-d.hit*.14;d.torso.rotation.y=gait.twist;d.torso.rotation.z=gait.sway||0;d.head.rotation.y=-gait.twist*.8;
                 }
                 if(d.omegaAnatomy){
-                    d.arms[1].rotation.set(.48,0,1.12);d.reaperElbows[1].rotation.set(.45,0,0);d.gunGroup.rotation.set(-1.40+(d.recoil||0)*.12,0,-.60);d.gunGroup.position.set(0,-.055,-.025);
-                    for(const a of d.omegaLowerArms){a.arm.rotation.set(.25,0,a.side*.28);a.elbow.rotation.set(.60,0,0);}
-                    d.arms[0].rotation.z=Math.min(-.78,d.arms[0].rotation.z-.80);
-                    d.machineArm.rotation.set(-1.42+(d.recoil||0)*.12,0,-.30);d.hookArm.rotation.set(-1.42,0,.30);
+                    const pose=this.omegaFlightPose(d.phase,moving,d.dashTime>0);
+                    for(let i=0;i<2;i++){d.legs[i].rotation.set(pose.hips[i],0,i===0?-.035:.035);d.knees[i].rotation.set(pose.knees[i],0,0);}
+                    d.torso.position.y=(d.torsoBaseY??.98)+pose.bob;d.torso.rotation.set(pose.lean,0,pose.sway);d.head.rotation.set(-pose.lean*.8,0,0);
+                    d.arms[1].rotation.set(-.62,0,.90);d.reaperElbows[1].rotation.set(-.42,0,0);d.gunGroup.position.set(0,-.055,-.025);
+                    for(const a of d.omegaLowerArms){a.arm.rotation.set(-.42,0,a.side*.32);a.elbow.rotation.set(-.56,0,0);}
+                    d.arms[0].rotation.z=Math.min(-.65,d.arms[0].rotation.z-.55);
                 }else if(d.machineArm)d.machineArm.rotation.x=(d.recoil||0)*.12;
                 if(d.armor.userData?.hdArmour){
                     const m=d.armor,u=m.userData;m.color.copy(u.hdTint);
                     if(d.hit>0)m.color.lerp(new THREE.Color(0xff5c50),Math.min(.28,d.hit*.28));
                     m.emissiveIntensity=u.hdEmission+d.hit*.65;
                 }else{d.armor.emissive.setHex(d.hit>0?0x8e2020:0x000000);d.armor.emissiveIntensity=d.hit;}
-                this.animateBossArt(d,delta);if(d.reaperImported)this.syncReaperModel(d);
+                this.animateBossArt(d,delta);if(d.reaperImported)this.syncReaperModel(d);if(d.omegaAnatomy)this.aimOmegaWeapons(d);
                 if(this.renderer&&this.hasSaber(enemy)){if(d.loadout==='saber')this.traceSaberSurface(d.gunGroup,delta,'z',-1.47,-.29);if(d.secondBlade)this.traceSaberSurface(d.secondBlade,delta,'z',-1.61,-.32);}
             }
 
@@ -3238,6 +3262,41 @@
                 if(Math.abs(x)>CITY.bound-r||Math.abs(z)>CITY.bound-r)return false;
                 return !this.collisionBoxes.some(b=>x+r>b.min.x&&x-r<b.max.x&&z+r>b.min.z&&z-r<b.max.z&&b.min.y<y+h-eps&&b.max.y>y+eps);
             }
+            omegaHoverTarget(enemy,direction,distance){
+                const d=enemy.userData,p=enemy.position,r=d.radius;
+                let target=Math.max(2.6,Math.min(13,(this.camera?.position.y||0)-1.5));
+                for(const b of this.collisionBoxes){
+                    if(b.max.y>22)continue;
+                    for(const look of [0,3,7]){
+                        const x=p.x+direction.x*look,z=p.z+direction.z*look;
+                        if(x+r+.35>b.min.x&&x-r-.35<b.max.x&&z+r+.35>b.min.z&&z-r-.35<b.max.z)target=Math.max(target,b.max.y+1.4);
+                    }
+                }
+                return Math.min(24,target)+.30*Math.sin((d.omegaFlightTime||0)*1.45);
+            }
+            updateOmegaHover(enemy,dt,dir,distance){
+                const d=enemy.userData,p=enemy.position;
+                d.omegaFlightTime=(d.omegaFlightTime||0)+dt;
+                d.jumpCd=Math.max(0,(d.jumpCd||0)-dt);d.dashCd=Math.max(0,(d.dashCd||0)-dt);d.dashTime=Math.max(0,(d.dashTime||0)-dt);
+                if(d.dashCd===0&&distance>12){d.dashTime=.38;d.dashCd=3.2;d.dashX=dir.x;d.dashZ=dir.z;this.energyBurst(p,.9,d.spec.accent,.25);}
+                const target=this.omegaHoverTarget(enemy,dir,distance),desired=Math.max(-4.5,Math.min(6,(target-p.y)*2.2));
+                d.omegaLift=(d.omegaLift||0)+(desired-(d.omegaLift||0))*(1-Math.exp(-dt*5));
+                const next=Math.max(1.4,p.y+d.omegaLift*dt);
+                if(this.canEnemyMove(enemy,p.x,p.z,next))p.y=next;else d.omegaLift=0;
+                d.jumpV=0;
+            }
+            glideOmega(enemy,dt,dir,distance){
+                const d=enemy.userData,p=enemy.position,fast=d.dashTime>0;
+                const moving=distance>Math.max(9,d.radius+2)||fast;
+                const speed=moving?(fast?16:5.5):0,blend=1-Math.exp(-dt*5),dx=fast?d.dashX:dir.x,dz=fast?d.dashZ:dir.z;
+                d.omegaVX=(d.omegaVX||0)+(dx*speed-(d.omegaVX||0))*blend;
+                d.omegaVZ=(d.omegaVZ||0)+(dz*speed-(d.omegaVZ||0))*blend;
+                for(const angle of [0,Math.PI/3,-Math.PI/3,Math.PI/2,-Math.PI/2]){
+                    const c=Math.cos(angle),sn=Math.sin(angle),x=p.x+(d.omegaVX*c-d.omegaVZ*sn)*dt,z=p.z+(d.omegaVX*sn+d.omegaVZ*c)*dt;
+                    if(this.canEnemyMove(enemy,x,z)){p.x=x;p.z=z;return Math.hypot(d.omegaVX,d.omegaVZ)>.15;}
+                }
+                d.omegaVX=0;d.omegaVZ=0;return false;
+            }
             enemyVertical(enemy,dt){
                 const d=enemy.userData,p=enemy.position,r=d.radius,h=1.95*d.spec.height;
                 const overlaps=b=>p.x+r>b.min.x&&p.x-r<b.max.x&&p.z+r>b.min.z&&p.z-r<b.max.z;
@@ -3254,6 +3313,7 @@
             }
             enemyMobility(enemy,dt,dir,distance){
                 const d=enemy.userData;
+                if(d.omegaAnatomy){this.updateOmegaHover(enemy,dt,dir,distance);return;}
                 d.jumpCd=Math.max(0,d.jumpCd-dt);d.dashCd=Math.max(0,d.dashCd-dt);d.dashTime=Math.max(0,d.dashTime-dt);
                 if(d.spec.jump&&d.jumpCd===0&&d.jumpV===0&&distance>3&&distance<25){
                     d.jumpV=d.spec.tier===4?12:d.spec.boss?9:9;d.jumpCd=d.spec.boss?3.8:4.5;
@@ -3351,6 +3411,7 @@
             }
             bossLine(enemy,end){
                 const d=enemy.userData;
+                if(d.omegaAnatomy)this.aimOmegaWeapon(d.hookArm,end);
                 this.scene.updateMatrixWorld(true);
                 const from=enemy.worldToLocal(d.hookMuzzle.getWorldPosition(new THREE.Vector3()));
                 const to=enemy.worldToLocal(end.clone()),a=d.hookLine.geometry.attributes.position;
@@ -3419,7 +3480,7 @@
                 if(move===2){if(dist>=6){d.dashCd=Math.min(d.dashCd,1.1);d.jumpCd=Math.min(d.jumpCd,1.5);}}else if(move===3&&dist>5&&clear){
                     d.hookKind='player';d.hookTime=.8;this.bossPlayerForce(enemy,'pull',.8);this.bossLine(enemy,this.camera.position);
                 }else if(move===4){
-                    const y=3.1,origin=p.clone();origin.y=y+1.2;
+                    const y=d.omegaAnatomy?Math.max(2.6,p.y):3.1,origin=p.clone();origin.y=y+1.2;
                     for(const a of [0,Math.PI/2,Math.PI,3*Math.PI/2]){
                         const dir=new THREE.Vector3(Math.cos(a),0,Math.sin(a)),hit=this.firstSolidHit(origin,dir,38);
                         if(!hit||hit.distance<4)continue;
@@ -5794,6 +5855,8 @@
                         k.time-=dt;k.x*=Math.pow(.32,dt);k.z*=Math.pow(.32,dt);
                     }else if(d.hookKind==='wall'){
                         // Wall hook movement is controlled by the boss state machine.
+                    }else if(d.omegaAnatomy){
+                        moving=this.glideOmega(enemy,dt,route,distance);
                     }else if(d.dashTime>0){
                         const step=(d.spec.boss?16:18)*dt,x=enemy.position.x+d.dashX*step,z=enemy.position.z+d.dashZ*step;
                         if(this.canEnemyMove(enemy,x,z)){enemy.position.x=x;enemy.position.z=z;moving=true;}else d.dashTime=0;
@@ -5843,6 +5906,7 @@
             enemyShoot(enemy,loadout=enemy.userData.loadout,muzzleObject=enemy.userData.muzzle) {
                 const d=enemy.userData,w=ENEMY_LOADOUTS[loadout];
                 if(d.health<=0||loadout==='saber'||this.bullets.length>220)return;
+                if(d.omegaAnatomy){if(muzzleObject===d.muzzle)this.aimOmegaWeapon(d.gunGroup,this.camera.position);else if(muzzleObject===d.machineMuzzle)this.aimOmegaWeapon(d.machineArm,this.camera.position);}
                 this.scene.updateMatrixWorld(true);
                 const muzzle=muzzleObject.getWorldPosition(new THREE.Vector3());
                 const body=enemy.position.clone().add(new THREE.Vector3(0,1.1*d.spec.height,0));
