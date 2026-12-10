@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.3
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.4
 
 ## Game modes
 
@@ -363,3 +363,8 @@ Campaign opening is now 23 simulated seconds to accommodate the 22.4-second narr
 - Completing a campaign permanently seals the completed difficulty and every lower difficulty in localStorage on the current browser. Next Challenge returns to the menu and selects an eligible higher tier. Completing Expert seals the campaign; Boss Mob and boss practice remain available at all difficulties. Browser storage can be cleared by the player, so the seal is not server-enforced.
 - Sky texture resolution rises from 1024×512 to 4096×2048 (16× the texels), with 2048×1024 fallback for devices with smaller texture limits. Doubled cloud field dimensions, six noise octaves, bilinear interpolation and texture filtering reduce pixelated clouds.
 - 2,396 deterministic logic/mock assertions pass; real-device rendering, audio, timing, frame rate and actual Pages publication require verification.
+
+
+### v4.4 — Story mode and Expert combat
+
+Easy now restores full health between waves and recovers 3 HP/s up to 75 HP after six seconds without damage. Regular waves cap at 12 enemies, boss escorts at three (six for Crimson Annihilator), with no escort respawns. Boss health uses a 0.60 multiplier on the Easy base health of 65, special attack tempo is 0.67, incoming damage is scaled by 0.60, shields expose weak points longer, the final core is 35% larger in radius, Reaper reflection is 20%, and venom lasts five ticks. All seven bosses retain signature mechanics. Expert begins with ten enemies, uses base health 175 and boss health multiplier 1.12, special attack tempo 1.30, incoming damage multiplier 1.15, faster reinforcements, shorter vulnerability windows and 40% Reaper reflection. Normal preserves its previous balance; Hard is intermediate. Campaign difficulty seals and unrestricted boss practice remain unchanged. All 2,425 deterministic assertions pass. Actual completion rates, difficulty feel and mobile performance require human playtesting; the balance is an initial design target rather than a proven win rate.
