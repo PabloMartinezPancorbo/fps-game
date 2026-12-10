@@ -403,3 +403,6 @@ for(let i=0;i<240;i++)clothState=ag.reaperClothStep(clothState,1/60,0,0,0,0);
 assert(Math.abs(clothState.back[11]-.13)<.01);assert(Math.abs(clothState.side[11])<.01);
 for(let i=0;i<80;i++){clothState=ag.reaperClothStep(clothState,.2,100,-100,100,-100);assert(clothState.back.every(v=>Number.isFinite(v)&&v>=.045&&v<=1.2));assert(clothState.side.every(v=>Math.abs(v)<=.65));}
 console.log('Speed-driven Reaper gait, stopping and spring cape stability passed.');
+
+const guardTime=mover.userData.reaperMotion.clock;ag.updateReaperMotion(mover,.1,false);assert(mover.userData.reaperMotion.clock>guardTime);assert.equal(mover.userData.reaperMotion.phase,stoppedPhase);assert(script.includes('d.knees[i].rotation.x=-gait.knees[i]'));
+console.log('Independent guard clock and anatomical knee bend passed.');
