@@ -457,7 +457,7 @@ assert(script.includes("geo.setAttribute('uv2',uv.clone())"));
 assert(script.includes("a.batches.trees.visible=p.green>.08"));
 assert(script.includes("this.captureCityMaterials()"));
 assert(script.includes("this.ground.material.aoMap=this.surfaceLibrary.floor.aoMap"));
-assert(script.includes("cv.width=1024;cv.height=512"));
+assert(script.includes("cv.width=4096;cv.height=2048"));
 assert(script.includes("this.cityArchitecture.batches[kind]=batch"));
 console.log('Instanced architecture, vegetation decay and UV occlusion wiring passed.');
 
@@ -475,9 +475,15 @@ console.log('AURA event mapping, warning throttling, intro timing and archive lo
 
 // Voice readiness and archive paths: the unknown third recording is quarantined.
 assert(script.includes('this.waitForAuraStart()'));
-assert(script.includes("['aura-voice-pack-01.zip','aura-voice-pack-02.zip']"));
+assert(script.includes("['aura-voice-pack-01.zip','aura-voice-pack-02.zip','aura-voice-pack-03.zip']"));
 assert(script.includes("key==='wave'"));
 assert(script.includes("audio.onloadedmetadata"));
 assert(script.includes("this.updateAssistant(dt);this.updateWeakPointChallenge(dt)"));
-assert(script.includes('button.disabled=false'));
+assert(script.includes('this.auraStartPending=false'));
 console.log('AURA mobile readiness, quiet wave transitions and playback metadata wiring passed.');
+
+// Campaign completion is monotonic, blocks the completed tier too, and never seals practice.
+const seal=Object.create(FPSGame.prototype);seal.campaignFloor=0;
+assert(seal.campaignDifficultyAllowed('easy'));assert.equal(seal.advanceCampaignDifficulty('easy'),1);assert(!seal.campaignDifficultyAllowed('easy'));assert(seal.campaignDifficultyAllowed('normal'));assert.equal(seal.advanceCampaignDifficulty('hard'),3);assert(!seal.campaignDifficultyAllowed('hard'));assert(seal.campaignDifficultyAllowed('expert'));assert.equal(seal.advanceCampaignDifficulty('easy'),3);assert.equal(seal.advanceCampaignDifficulty('expert'),4);assert(!seal.campaignDifficultyAllowed('expert'));assert(seal.campaignDifficultyAllowed('easy',true));
+assert.equal(aura.auraLine('twist')[0],'unclassified_02_20_12');assert.equal(aura.auraCorruption(22),0);assert.equal(aura.auraCorruption(28),1);assert(aura.auraCorruption(25)>0);assert.equal(aura.auraEnvelope(false,0),0);assert(aura.auraEnvelope(false,.2)>.8);assert.equal(aura.auraEnvelope(true,100),0);
+assert(script.includes('this.beginAuraFinale()'));assert(script.includes('this.updateAuraHologram(delta)'));assert(script.includes('this.hideAuraHologram();this.applyCampaignTheme'));console.log('Campaign seals, recorded facial envelope, corruption and ending wiring passed.');
