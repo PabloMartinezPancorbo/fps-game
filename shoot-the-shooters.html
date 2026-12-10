@@ -540,9 +540,9 @@
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
                 <div class="stat-item score">⭐ <span id="score">0</span></div>
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
-                <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/51</span></div>
+                <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v3.9</span>
+                <span id="buildVersion">v4.0</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -555,12 +555,12 @@
             <p class="menu-kicker">NEON WARFRONT / CAMPAIGN</p>
             <h1>FPS ARENA</h1>
             <p class="menu-subtitle">CRIMSON SIEGE</p>
-            <p class="menu-intro">51 waves. Six colossal bosses. One last guardian.</p>
+            <p class="menu-intro">61 waves. Seven colossal bosses. One last guardian.</p>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
                 <div class="difficulty-options" style="grid-template-columns:repeat(2,1fr)">
-                    <label><input type="radio" name="gameMode" value="campaign" checked><span>Campaign · 51 waves</span></label>
-                    <label><input type="radio" name="gameMode" value="bossMob"><span>Boss Mob · 6 battles</span></label>
+                    <label><input type="radio" name="gameMode" value="campaign" checked><span>Campaign · 61 waves</span></label>
+                    <label><input type="radio" name="gameMode" value="bossMob"><span>Boss Mob · 7 battles</span></label>
                 </div>
                 <p id="bossTestOptions" hidden style="font-size:12px;margin:6px 0 0">Encounter:
                     <select id="bossTest" style="background:#17243b;color:white;border:1px solid #7186a2;border-radius:6px;padding:4px;max-width:100%">
@@ -568,9 +568,10 @@
                         <option value="10">Wave 10 only (practice)</option>
                         <option value="20">Wave 20 only (practice)</option>
                         <option value="30">Wave 30 only (practice)</option>
-                        <option value="40">Wave 40 only (practice)</option>
-                        <option value="50">Wave 50 only (practice)</option>
-                        <option value="51">Wave 51 — true final boss (practice)</option>
+                        <option value="40">Wave 40 — Arachnid Overlord</option>
+                        <option value="50">Wave 50 — Sith Reaper</option>
+                        <option value="60">Wave 60 — Omega Godframe</option>
+                        <option value="61">Wave 61 — true final boss (practice)</option>
                     </select>
                 </p>
             </fieldset>
@@ -597,7 +598,7 @@
             <p style="font-size:11px;color:#cbd5e1;margin:5px 0">Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
             <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
             <button id="startButton" type="button">START GAME</button>
-            <div class="menu-footer"><span class="build-label">v3.9 · Crimson Siege</span><span class="build-label">51 WAVES / 6 BOSSES</span></div>
+            <div class="menu-footer"><span class="build-label">v4.0 · Crimson Siege</span><span class="build-label">61 WAVES / 7 BOSSES</span></div>
             <details><summary>Controls &amp; abilities</summary><p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p></details>
             </div>
         </div>
@@ -692,10 +693,12 @@
             {name:'Aegis Citadel',x:-56,z:0,sky:0x091b31,light:0xa6e9ff,ground:0x253e53,accent:0x5be5ff},
             {name:'Reaper Sanctum',x:0,z:-56,sky:0x210913,light:0xc899b6,ground:0x31232e,accent:0xff3e65},
             {name:'Omega Throne',x:56,z:-56,sky:0x25150e,light:0xffd6a0,ground:0x493a30,accent:0xffce65},
-            {name:'Crimson Apocalypse',x:0,z:56,sky:0x390309,light:0xff363f,ground:0x4d151c,accent:0xff223c}
+            {name:'Crimson Apocalypse',x:0,z:56,sky:0x390309,light:0xff363f,ground:0x4d151c,accent:0xff223c},
+            {name:'Arachnid Nexus',x:-56,z:-56,sky:0x160b2b,light:0xbba5ff,ground:0x29243e,accent:0xb070ff}
         ]);
-        const CAMPAIGN_WAVES=51;
-        const BOSS_WAVES=[10,20,30,40,50,51];
+        const CAMPAIGN_WAVES=61;
+        const BOSS_WAVES=[10,20,30,40,50,60,61];
+        const BOSS_TIERS=[1,2,3,7,4,5,6];
         // Original uncompressed uploads in main. Keep names stable and request only the active encounter's skins.
         const HD_ARMOUR=Object.freeze({
             titan:'file_0000000035b881f48aca744d181c1230.png',
@@ -707,12 +710,12 @@
             robot:'file_00000000700c81f4b51a88671cc62add.png'
         });
         const SIGNATURE=Object.freeze({venomTicks:10,venomInterval:7,rollWarning:1,rollDuration:3,rollSpeed:11,rollInterval:12,cloneAt:120,cloneLife:30,orbitalInterval:15,orbitalWarning:1.6,orbitalRadius:5,siegeFanInterval:12,siegeFanWarning:1.2});
-        const BOSS_TITLES=['','THE SIEGE WALKER','THE VENOMOUS COLOSSUS','THE SHIELD BREAKER','THE SHADOW DUELIST','THE FOUR-ARMED GOD','THE WORLD ENDER'];
-        const BOSS_COLORS=['','#ffae59','#9bf44f','#54dfff','#ff527c','#ffce74','#ff354d'];
+        const BOSS_TITLES=['','THE SIEGE WALKER','THE VENOMOUS COLOSSUS','THE SHIELD BREAKER','THE SHADOW DUELIST','THE FOUR-ARMED GOD','THE WORLD ENDER','THE ELECTRIC HUNTER'];
+        const BOSS_COLORS=['','#ffae59','#9bf44f','#54dfff','#ff527c','#ffce74','#ff354d','#b98aff'];
         const SIEGE=Object.freeze({escorts:24,coreRadius:1.2,shieldOpen:7,shieldClosed:3.5,bladeRange:170,bladeSpeed:34,bladeInterval:2.1,burstInterval:.19,plasmaInterval:.72,missileInterval:1.3});
         const REAPER=Object.freeze({throwRange:35,throwSpeed:26,returnSpeed:34,throwInterval:7.5,forceInterval:9,forceWindup:.65,forceSpeed:20});
-        const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator'];
-        const BOSS_LOADOUTS=['blaster','pistol','blaster','saber','blaster','blaster'];
+        const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator','Arachnid Overlord'];
+        const BOSS_LOADOUTS=['blaster','pistol','blaster','pistol','saber','blaster','blaster'];
         const BOSS_COMBAT=Object.freeze({respawnDelay:2.5,snakeSpeed:3.2,snakeDashSpeed:15,snakeDashInterval:10,snakeDashDuration:1.2,biteRange:3.6,biteDamage:32,biteWindup:.28,biteSnap:.16,biteRecovery:.35});
         const ENEMY_TYPES = Object.freeze({
             grunt: {name:'Sentinel', armor:0x405e73, accent:0xff5b62, width:1, height:1, speed:1, health:1, damage:1, cooldown:1, range:20, reward:100},
@@ -721,6 +724,7 @@
             jumper:{name:'Sky Raider',armor:0x296a79,accent:0x8dfaff,width:.9,height:1.05,speed:1.2,health:1.35,damage:1,cooldown:1.1,reward:230,jump:true},
             dasher:{name:'Phantom',armor:0x623978,accent:0xf6a0ff,width:.85,height:1.05,speed:1.25,health:1.6,damage:1.1,cooldown:1.1,reward:300,dash:true},
             juggernaut:{name:'Juggernaut',armor:0x786044,accent:0xffbe68,width:1.95,height:1.75,speed:.6,health:4.5,damage:1.25,cooldown:1.35,reward:650,armored:true},
+            spider:{name:'Web Stalker',armor:0x363044,accent:0xb070ff,width:1.25,height:.8,speed:1.25,health:2.8,damage:1,cooldown:1.2,reward:450,spider:true},
             colossus:{name:'Colossus',armor:0x493a5e,accent:0xff758a,width:2.55,height:2.25,speed:.54,health:8,damage:1.4,cooldown:1.5,reward:1000,armored:true}
         });
         class FPSGame {
@@ -1016,16 +1020,16 @@
                 const hash=(a,b)=>{let n=Math.imul(a,374761393)+Math.imul(b,668265263)+Math.imul(seed,1442695041);n=Math.imul(n^(n>>>13),1274126177);return ((n^(n>>>16))>>>0)/4294967295;};
                 const p=hash(ix,iy),q=hash(ix+1,iy),r=hash(ix,iy+1),v=hash(ix+1,iy+1);return (p+(q-p)*t)*(1-u)+(r+(v-r)*t)*u;
             }
-            cityDecay(wave){return Math.pow(Math.max(0,Math.min(51,wave))/51,.83);}
+            cityDecay(wave){return Math.pow(Math.max(0,Math.min(61,wave))/61,.83);}
             skyPalette(wave){
-                const w=Math.max(0,Math.min(51,wave)),keys=[
+                const w=Math.max(0,Math.min(61,wave)),keys=[
                     [0,[49,113,175],[184,225,236],[250,250,232],[113,156,183]],
                     [9,[34,62,113],[177,126,157],[226,176,166],[65,73,109]],
                     [20,[9,20,47],[49,73,111],[121,156,201],[16,31,63]],
                     [30,[8,14,35],[58,82,119],[133,176,212],[18,28,55]],
-                    [40,[9,8,26],[70,37,76],[128,114,171],[24,16,45]],
-                    [50,[16,10,29],[108,64,67],[218,151,118],[48,23,43]],
-                    [51,[25,0,9],[140,18,29],[238,81,55],[49,3,15]]
+                    [50,[9,8,26],[70,37,76],[128,114,171],[24,16,45]],
+                    [60,[16,10,29],[108,64,67],[218,151,118],[48,23,43]],
+                    [61,[25,0,9],[140,18,29],[238,81,55],[49,3,15]]
                 ];let i=0;while(i<keys.length-2&&w>keys[i+1][0])i++;const a=keys[i],b=keys[i+1],t=(w-a[0])/(b[0]-a[0]);
                 const lerp=k=>a[k].map((v,j)=>v+(b[k][j]-v)*t);return {top:lerp(1),horizon:lerp(2),cloud:lerp(3),shade:lerp(4)};
             }
@@ -1078,7 +1082,7 @@
             }
             armourSkinKey(spec,wave){
                 if(spec.boss||spec.tier===4)return ({1:'titan',2:null,3:'aegis',4:'reaper',5:'omega',6:'annihilator'})[spec.tier]??null;
-                return wave===51?'siegeGuard':'robot';
+                return wave===61?'siegeGuard':'robot';
             }
             armourPixel(r,g,b,kind){
                 const l=.2126*r+.7152*g+.0722*b,max=Math.max(r,g,b),min=Math.min(r,g,b);
@@ -1369,7 +1373,7 @@
                 for(const z of [8,16])box(0,.025,z,12,.05,.14,pink);
             }
 
-            themeIndex(wave){return wave>=51?6:Math.min(5,Math.max(0,Math.floor(wave/10)));}
+            themeIndex(wave){return wave>=61?6:wave>=60?5:wave>=50?4:wave>=40?7:Math.min(3,Math.max(0,Math.floor(wave/10)));}
             captureCityMaterials(){
                 const seen=new Set();this.cityBaseMaterials=[];
                 for(const o of this.scene.children){if(!o.isMesh||o===this.ground||o===this.skyDome||o===this.cityMoon||o===this.cityMoonRing||Object.values(this.cityArchitecture?.batches||{}).includes(o))continue;
@@ -1380,7 +1384,7 @@
                 }
                 this.ground.material.aoMap=this.surfaceLibrary.floor.aoMap;this.ground.material.aoMapIntensity=.85;this.ground.material.needsUpdate=true;
             }
-            cityEvolution(wave){return {decay:this.cityDecay(wave),night:Math.min(1,Math.max(0,(wave-2)/24)),neon:Math.min(1,Math.max(0,(wave-3)/15)),green:Math.max(0,1-wave/32),crimson:wave===51?1:0};}
+            cityEvolution(wave){return {decay:this.cityDecay(wave),night:Math.min(1,Math.max(0,(wave-2)/24)),neon:Math.min(1,Math.max(0,(wave-3)/15)),green:Math.max(0,1-wave/32),crimson:wave===61?1:0};}
             applyCityEvolution(wave){
                 const p=this.cityEvolution(wave),a=this.cityArchitecture;
                 if(a){const m=a.materials;
@@ -1473,6 +1477,7 @@
                         slab(0,-24,14,6,4.2,0x685139);
                         add(0,12,-18,28,.9,2.5,0x786044,true);
                     }
+                    if(index===7){for(const q of [-1,1]){pillar(q*19,-15,10,3,0x251b38);pillar(q*20,14,7,3,0x33244d);add(q*19,8,0,3,.4,16,0x39284f,true);}add(0,10,-18,26,.55,2,0x35264b,true);}
                     if(index===6){
                         for(const q of [-1,1]){pillar(q*22,-14,14,4,0x3a1017);pillar(q*24,16,11,5,0x460d18);slab(q*19,0,5,14,4,0x471722);add(q*18,5,0,3.6,.4,13,0x6d202a,true);}
                         for(let j=0;j<12;j++){const a=j*Math.PI/6;add(Math.cos(a)*12,.10,Math.sin(a)*12,3,.1,3,0xff1934,false,true);}
@@ -1627,13 +1632,14 @@
                 if(best<0)return direct;
                 const c=this.navCenter(best);return new THREE.Vector3(c.x-p.x,0,c.z-p.z).normalize();
             }
+            spawnHidden(x,z){const p=this.camera.position;if(!this.camera.getWorldDirection)return true;const f=this.camera.getWorldDirection(new THREE.Vector3()),dx=x-p.x,dz=z-p.z,dist=Math.hypot(dx,dz);if(dist<.1)return false;const dot=(dx*f.x+dz*f.z)/dist;if(dot<-.25)return true;const target=new THREE.Vector3(x,2,z),v=target.sub(p),len=v.length();return dot<.32||!!this.firstSolidHit(p,v.normalize(),len,.15);}
             chooseSpawn(enemy,boss=false){
                 const p=this.camera.position;
                 // Local reinforcements avoid forcing the player to cross the entire city for the last enemy.
                 for(let i=0;i<100;i++){
                     const a=Math.random()*Math.PI*2,dist=(boss?24:18)+Math.random()*20;
                     const x=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.x+Math.cos(a)*dist)),z=Math.max(-CITY.bound+3,Math.min(CITY.bound-3,p.z+Math.sin(a)*dist));
-                    if(Math.hypot(x-p.x,z-p.z)<15||!this.canEnemyMove(enemy,x,z,0))continue;
+                    if(Math.hypot(x-p.x,z-p.z)<18||!this.canEnemyMove(enemy,x,z,0)||!this.spawnHidden(x,z))continue;
                     if(this.enemies.some(e=>e.userData.health>0&&Math.hypot(x-e.position.x,z-e.position.z)<Math.max(3,(e.userData.radius||0)+(enemy.userData.radius||0)+.5)))continue;
                     return {x,z};
                 }
@@ -1642,7 +1648,7 @@
                 for(let i=0;i<CITY.grid*CITY.grid;i++){
                     const q=this.navCenter(i),dist=Math.hypot(q.x-p.x,q.z-p.z);
                     if(dist<12||!this.canEnemyMove(enemy,q.x,q.z,0)||this.enemies.some(e=>e.userData.health>0&&Math.hypot(q.x-e.position.x,q.z-e.position.z)<Math.max(3,(e.userData.radius||0)+(enemy.userData.radius||0)+.5)))continue;
-                    const s=Math.abs(dist-30);if(s<score){score=s;best=q;}
+                    const s=Math.abs(dist-30)+(this.spawnHidden(q.x,q.z)?0:1000);if(s<score){score=s;best=q;}
                 }
                 return best||{x:0,z:-42};
             }
@@ -1664,10 +1670,12 @@
                     wave<26?['juggernaut','dasher','jumper','heavy','grunt','scout','heavy']:
                     wave<36?['colossus','dasher','jumper','juggernaut','heavy','scout','grunt','heavy']:
                     ['colossus','dasher','jumper','juggernaut','heavy','dasher','scout','grunt'];
+                if(wave>=31&&index%5===0)return 'spider';
                 return order[index%order.length];
             }
             bossSpec(wave){
-                const tier=BOSS_WAVES.indexOf(wave)+1;
+                const tier=BOSS_TIERS[BOSS_WAVES.indexOf(wave)];
+                if(tier===7)return {name:BOSS_NAMES[6],health:36,damage:1.25,cooldown:1,reward:11500,armored:true,boss:true,tier:7,width:3.8,height:2.2,speed:1.2,armor:0x252136,accent:0xb070ff,spider:true};
                 if(tier===6)return {name:BOSS_NAMES[5],health:95,damage:1.05,cooldown:.45,reward:25000,armored:true,boss:true,tier:6,width:12,height:6,speed:0,armor:0x42131f,accent:0xff2546,static:true};
                 const configs=[
                     {width:3.0,height:2.55,speed:.68,armor:0x435b71,accent:0xff9a44},
@@ -1688,13 +1696,13 @@
                 const amount=(lethal?(d.spec.armored?(d.spec.boss?300:240)*(1+ARSENAL.damageStep*this.arsenalTier()):d.health):damage)*(this.hero?.berserk>0?RAGE.damage:1);
                 const before=d.health;d.health=Math.max(0,d.health-amount);d.hit=1;this.chargeRage(before-d.health);return true;
             }
-            spawnModeWave(){this.spawnCampaignWave(this.gameState.wave);}
+            spawnModeWave(){this.spawnCampaignWave(this.gameState.wave);if(this.renderer)this.assistantSay(BOSS_WAVES.includes(this.gameState.wave)?'boss_'+this.gameState.wave:this.gameState.wave===1?'invasion':'wave',true);}
             spawnCampaignWave(wave){
                 const n=Math.min(24,this.difficulty.enemies+(wave-1)*this.difficulty.growth);
                 const tier=BOSS_WAVES.indexOf(wave),boss=tier>=0;
                 this.escortRespawns=[];
                 if(boss)this.spawnEnemy('boss',BOSS_LOADOUTS[tier]);
-                const escorts=wave===51?SIEGE.escorts:boss?Math.min(8,3+tier):n;
+                const escorts=wave===61?SIEGE.escorts:boss?Math.min(8,3+tier):n;
                 for(let i=0;i<escorts;i++){
                     const e=this.spawnEnemy(this.chooseEnemyType(i,wave),this.chooseEnemyLoadout(i,wave));
                     if(boss)e.userData.escortSlot=i;
@@ -1704,7 +1712,7 @@
             queueEscort(enemy){
                 const d=enemy.userData;
                 if(d.escortSlot===undefined||!this.livingBoss())return;
-                this.escortRespawns.push({slot:d.escortSlot,remaining:this.gameState.wave===51?1.8:BOSS_COMBAT.respawnDelay});
+                this.escortRespawns.push({slot:d.escortSlot,remaining:this.gameState.wave===61?1.8:BOSS_COMBAT.respawnDelay});
             }
             updateEscortRespawns(dt){
                 if(!this.livingBoss()){this.escortRespawns=[];return;}
@@ -1848,7 +1856,7 @@
                 };
                 const spawn=this.chooseSpawn(enemy,!!spec.boss);enemy.position.set(spawn.x,0,spawn.z);
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
-                if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);this.refineBossVisuals(enemy);}
+                if(spec.spider)this.buildSpider(enemy);else if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);this.refineBossVisuals(enemy);}
                 this.polishEnemySurfaces(enemy);
                 this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy);if(enemy.userData.reaperAnatomy)this.requestReaperModel(enemy); this.updateEnemyCount();
                 return enemy;
@@ -1900,6 +1908,106 @@
                 const mesh=new THREE.Mesh(geo,material);mesh.castShadow=true;mesh.receiveShadow=true;
                 if(part)mesh.userData.bossPart=part;else{mesh.userData.bossArt=true;mesh.raycast=()=>{};}
                 parent.add(mesh);return mesh;
+            }
+            buildSpider(enemy){
+                const d=enemy.userData,k=d.spec.boss?2.15:.78,rig=d.rig;
+                // Keep the original pivots detached from rendering, but retain their references
+                // for generic death, cleanup and panic paths. All live spider motion is separate.
+                for(const child of rig.children)child.visible=false;
+                const oldMeshes=[];rig.traverse(o=>{if(o.isMesh)oldMeshes.push(o);});for(const o of oldMeshes)o.raycast=()=>{};
+                rig.scale.setScalar(k);d.radius=k*1.25;d.spiderScale=k;
+                const g=new THREE.Group();rig.add(g);d.spiderBody=g;
+                const shell=new THREE.MeshStandardMaterial({color:0x202030,metalness:.76,roughness:.36,envMapIntensity:.75});
+                const edge=new THREE.MeshStandardMaterial({color:0x555061,metalness:.8,roughness:.35});
+                const joint=new THREE.MeshStandardMaterial({color:0x100e17,metalness:.5,roughness:.55});
+                const glow=new THREE.MeshBasicMaterial({color:0xb782ff,toneMapped:false});
+                d.glow=glow;
+                const mesh=(geo,mat,x,y,z,sx=1,sy=1,sz=1)=>{const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);m.scale.set(sx,sy,sz);m.castShadow=true;m.receiveShadow=true;g.add(m);return m;};
+                const ell=(x,y,z,sx,sy,sz,mat=shell)=>mesh(new THREE.SphereGeometry(1,32,20),mat,x,y,z,sx,sy,sz);
+                ell(0,.83,.55,.63,.53,.93);ell(0,.78,-.48,.49,.39,.53);
+                for(let i=0;i<6;i++){const z=.05+i*.22;ell(0,1.05,z,.57*Math.sin(Math.PI*(i+1)/7)+.12,.25,.17,edge);}
+                for(const q of [-1,1]){
+                    for(let i=0;i<3;i++)ell(q*(.12+i*.105),.88-i*.055,-.91+i*.065,.062,.055,.052,glow);
+                    ell(q*.36,.68,-.83,.14,.20,.18,edge);
+                }
+                d.spiderJaws=[-1,1].map(q=>{const j=mesh(new THREE.ConeGeometry(.13,.52,16),edge,q*.24,.56,-1.02);j.rotation.x=Math.PI/2;j.rotation.z=q*.32;return j;});
+                d.spiderLegs=[];
+                for(const q of [-1,1])for(let i=0;i<4;i++){
+                    const hip=new THREE.Vector3(q*.39,.72,-.70+i*.43);
+                    const parts=[mesh(new THREE.CylinderGeometry(.105,.15,1,18),shell,0,0,0),mesh(new THREE.CylinderGeometry(.075,.13,1,18),edge,0,0,0),mesh(new THREE.CylinderGeometry(.026,.083,1,16),shell,0,0,0)];
+                    const joints=[ell(0,0,0,.15,.15,.15,joint),ell(0,0,0,.12,.12,.12,joint)];
+                    const foot=ell(0,0,0,.065,.055,.095,edge);d.spiderLegs.push({q,i,hip,parts,joints,foot});
+                }
+                d.spiderClock=0;d.webCd=2;d.biteCd=0;d.leapCd=5;d.spiderFacing=0;this.poseSpider(enemy,0,0);
+            }
+            spiderLegPose(side,index,phase,stride){
+                const a=phase+Math.PI*((index+(side>0?1:0))%2),swing=Math.sin(a),lift=Math.max(0,Math.cos(a))*.30*stride;
+                return {x:side*(1.54+.13*Math.abs(swing)*stride),y:.035+lift,z:-1.05+index*.70+swing*.43*stride};
+            }
+            poseSpider(enemy,phase,stride){
+                const d=enemy.userData,g=d.spiderBody;
+                const up=new THREE.Vector3(0,1,0);
+                for(const leg of d.spiderLegs){
+                    const p=this.spiderLegPose(leg.q,leg.i,phase,stride),tip=new THREE.Vector3(p.x,p.y,p.z),h=leg.hip;
+                    const knee=new THREE.Vector3(leg.q*.97,1.18+.14*p.y,(h.z+p.z)*.5),ankle=new THREE.Vector3(leg.q*1.30,.51+p.y*.45,p.z-.10);
+                    const points=[h,knee,ankle,tip];
+                    for(let i=0;i<3;i++){const a=points[i],b=points[i+1],v=b.clone().sub(a),m=leg.parts[i];m.position.copy(a).addScaledVector(v,.5);m.scale.y=v.length();m.quaternion.setFromUnitVectors(up,v.normalize());}
+                    leg.joints[0].position.copy(knee);leg.joints[1].position.copy(ankle);leg.foot.position.copy(tip);
+                }
+                g.position.y=.025*Math.sin(phase*2)*stride;
+            }
+            spiderWeb(enemy){
+                if(this.bullets.length>220)return;
+                const d=enemy.userData,p=d.spiderBody.localToWorld(new THREE.Vector3(0,.65,-1.04));
+                const dir=this.camera.position.clone().sub(p).normalize(),g=new THREE.Group();
+                const m=new THREE.MeshBasicMaterial({color:0xd8b4ff,transparent:true,opacity:.85,toneMapped:false});
+                const net=new THREE.Mesh(new THREE.IcosahedronGeometry(.32*d.spiderScale,1),new THREE.MeshBasicMaterial({color:0x9d6bff,wireframe:true,transparent:true,opacity:.8}));g.add(net);
+                for(let i=0;i<3;i++){const ring=new THREE.Mesh(new THREE.TorusGeometry(.28*d.spiderScale,.017,6,20),m);ring.rotation.set(i*Math.PI/3,i*Math.PI/3,0);g.add(ring);}
+                g.position.copy(p);g.userData={velocity:dir.multiplyScalar(19),damage:d.spec.boss?12:6,radius:.28*d.spiderScale,isPlayerBullet:false,shooter:enemy,web:true};this.scene.add(g);this.bullets.push(g);
+                this.battleFlash(p,0xa970ff,2.4,5,.18);
+            }
+            spiderLand(enemy){
+                const d=enemy.userData,center=enemy.position;
+                this.energyBurst(center,3.2*d.spiderScale,0xb782ff,.45);this.battleFlash(center,0xc5a0ff,5,12,.35);
+                enemy.updateMatrixWorld(true);
+                for(const leg of d.spiderLegs){const foot=leg.foot.getWorldPosition(new THREE.Vector3()),hit=this.terrainTrace(foot.clone().add(new THREE.Vector3(0,.65,0)),new THREE.Vector3(0,-1,0),2);
+                    if(hit){this.addScorch(hit,.55*d.spiderScale);this.smokePuff(hit.point,.3*d.spiderScale,1.1);}}
+                const p=this.camera.position,dist=Math.hypot(p.x-center.x,p.z-center.z);
+                if(dist<2.05*d.spiderScale&&Math.abs(p.y-this.playerHeight-center.y)<2.5&&this.hero.shield<=0){this.takeDamage(d.spec.boss?30:9,enemy);this.hero.webSlow=2.5;}
+            }
+            updateSpider(enemy,dt,route,distance){
+                const d=enemy.userData,p=enemy.position,k=d.spiderScale,hero=this.camera.position;
+                d.webCd-=dt;d.biteCd-=dt;d.leapCd-=dt;
+                if(d.spiderLeap){
+                    const j=d.spiderLeap;j.t=Math.min(1,j.t+dt/j.duration);
+                    p.set(j.x+(j.tx-j.x)*j.t,j.y*(1-j.t)+Math.sin(Math.PI*j.t)*j.arc,j.z+(j.tz-j.z)*j.t);
+                    this.poseSpider(enemy,d.spiderClock,0);d.rig.rotation.x=Math.sin(j.t*Math.PI)*.18;
+                    if(j.t>=1){d.spiderLeap=null;d.rig.rotation.set(0,0,0);this.spiderLand(enemy);}return;
+                }
+                if(distance>.01){enemy.lookAt(hero.x,p.y,hero.z);enemy.rotateY(Math.PI);}
+                if(d.leapCd<=0&&distance>3&&distance<(d.spec.boss?24:13)){
+                    let tx=hero.x,tz=hero.z;if(!this.canEnemyMove(enemy,tx,tz,0)){tx=p.x;tz=p.z;}
+                    if(this.canEnemyMove(enemy,tx,tz,0)){d.spiderLeap={x:p.x,y:p.y,z:p.z,tx,tz,t:0,duration:1.15,arc:3.3*k};d.leapCd=d.spec.boss?8:13;this.energyBurst(new THREE.Vector3(tx,.08,tz),2.05*k,0xa970ff,1.15);this.assistantSay('spider_leap');return;}
+                }
+                const speed=d.spec.boss?5.2:4.2,step=speed*dt;let moving=false;
+                if(d.spiderClimb){
+                    const c=d.spiderClimb;p.y=Math.min(c.box.max.y,p.y+step*.82);d.rig.rotation.x=-Math.PI/2;moving=true;
+                    if(p.y>=c.box.max.y-.01){p.y=c.box.max.y;d.spiderRoof=c.box;d.spiderClimb=null;d.rig.rotation.x=0;}
+                }else if(distance>2.1*k){
+                    const dx=route.x*step,dz=route.z*step,nx=p.x+dx,nz=p.z+dz;
+                    if(this.canEnemyMove(enemy,nx,nz,p.y)){p.x=nx;p.z=nz;moving=true;}
+                    else{const b=this.collisionBoxes.find(b=>nx+d.radius>b.min.x&&nx-d.radius<b.max.x&&nz+d.radius>b.min.z&&nz-d.radius<b.max.z&&b.max.y>p.y+.2&&b.max.y-p.y<16);
+                        if(b&&p.y<.1&&distance>5){d.spiderClimb={box:b};}
+                        else for(const a of [1,-1,1.57,-1.57]){const x=p.x+dx*Math.cos(a)-dz*Math.sin(a),z=p.z+dx*Math.sin(a)+dz*Math.cos(a);if(this.canEnemyMove(enemy,x,z,p.y)){p.x=x;p.z=z;moving=true;break;}}
+                    }
+                }
+                if(d.spiderRoof){const b=d.spiderRoof;if(p.x<b.min.x-d.radius||p.x>b.max.x+d.radius||p.z<b.min.z-d.radius||p.z>b.max.z+d.radius)d.spiderRoof=null;}
+                if(!d.spiderClimb&&!d.spiderRoof&&p.y>0){p.y=Math.max(0,p.y-8*dt);if(p.y===0)this.spiderLand(enemy);}
+                d.spiderClock+=dt*(moving?9:1);this.poseSpider(enemy,d.spiderClock,moving?1:0);
+                const mouth=d.spiderBody.localToWorld(new THREE.Vector3(0,.65,-1)),to=hero.clone().sub(mouth),len=to.length();
+                if(d.webCd<=0&&len<45&&!this.firstSolidHit(mouth,to.clone().normalize(),len,.05)){this.spiderWeb(enemy);d.webCd=d.spec.boss?3.7:6;}
+                const bite=len<1.15*k+1;for(let i=0;i<2;i++)d.spiderJaws[i].rotation.z=(i?1:-1)*(.28+(bite?.28*Math.sin(d.spiderClock*5):0));
+                if(bite&&d.biteCd<=0&&this.hero.shield<=0){this.takeDamage(d.spec.boss?17:7,enemy);d.biteCd=1.8;}
             }
             buildBossDetails(enemy){
                 const d=enemy.userData,t=d.spec.tier,rig=d.rig;
@@ -2519,6 +2627,20 @@
                     else if(p.kind==='halo')p.node.rotation.z+=dt*.35;
                 }
             }
+            leaveWreck(enemy){
+                if(!this.renderer){this.disposeEnemy(enemy);return;}
+                const d=enemy.userData;this.wrecks??=[];
+                if(d.shadowClone){this.disposeEnemy(enemy);return;}
+                if(d.explosiveDeath){
+                    const g=new THREE.Group(),origin=enemy.position.clone(),mat=new THREE.MeshStandardMaterial({color:d.spec.armor,metalness:.7,roughness:.6}),geo=new THREE.BoxGeometry(1,1,1);
+                    for(let i=0;i<(d.spec.boss?32:14);i++){const piece=new THREE.Mesh(geo,mat),a=i*2.39996;piece.scale.set(.07+Math.random()*.19,.06+Math.random()*.12,.07+Math.random()*.23).multiplyScalar(Math.min(2,d.spec.height));piece.position.set(origin.x,origin.y+.6*d.spec.height,origin.z);piece.rotation.set(Math.random()*6,Math.random()*6,Math.random()*6);piece.userData.v=new THREE.Vector3(Math.cos(a)*(2+Math.random()*5),2+Math.random()*4,Math.sin(a)*(2+Math.random()*5));g.add(piece);}
+                    this.scene.add(g);this.wrecks.push(g);this.energyBurst(origin.clone().add(new THREE.Vector3(0,.5,0)),1.5*d.spec.height,0xffac64,.35);this.disposeEnemy(enemy);
+                }else{enemy.userData.type='wreck';d.flash.visible=false;if(d.spec.spider){enemy.position.y=0;d.rig.rotation.set(0,0,0);d.spiderBody.position.y=-.40;for(const leg of d.spiderLegs)leg.foot.position.y=.04;}else if(!d.spec.static&&!d.serpent){d.rig.rotation.z=Math.PI*.49*d.avoid;d.rig.position.y=.28;}enemy.traverse(o=>{if(o.isMesh){o.raycast=()=>{};o.castShadow=false;}});this.wrecks.push(enemy);}
+            }
+            updateWrecks(dt){
+                for(const g of this.wrecks||[])if(!g.userData.spec)for(const p of g.children){const v=p.userData.v;if(!v)continue;v.y-=12*dt;p.position.addScaledVector(v,dt);p.rotation.x+=dt*4;p.rotation.z+=dt*3;if(p.position.y<=.08){p.position.y=.08;p.userData.v=null;}}
+            }
+            clearWrecks(){for(const g of this.wrecks||[]){if(g.userData.spec)this.disposeEnemy(g);else this.disposeEffectObject(g);}this.wrecks=[];}
             disposeEnemy(enemy) {
                 const materials=new Set(),geometries=new Set();
                 enemy.traverse(obj=>{if(obj.geometry)geometries.add(obj.geometry);if(obj.material)materials.add(obj.material);});
@@ -3058,6 +3180,7 @@
                 if(!boss)return;
                 const d=boss.userData,t=d.spec.tier,pct=Math.max(0,100*d.health/d.maxHealth),phase=pct>66.67?1:pct>33.33?2:3;
                 let status=t===1?'CONCUSSIVE PLASMA':t===2?'TARGET HEAD':t===3?'SHIELD CYCLE':t===4?'DUAL SABERS':t===5?'FOUR WEAPONS':d.shieldUp?'CORE SHIELDED':'TARGET CORE';
+                if(d.spec.spider)status=d.spiderLeap?'LEAP · EVADE':d.spiderClimb?'WALL CRAWLING':'ELECTRIC WEB';
                 if(d.shieldUp)status=t===6?'CORE SHIELDED':'SHIELDED';
                 if(d.venomWarning>0)status='VENOM SPIT INCOMING';
                 else if(d.serpent)status=d.biteState==='opening'||d.biteState==='snapping'?'BITE INCOMING':d.snakeDashTime>0?'CHARGING':'RECOVERING · AIM AT HEAD';
@@ -3067,7 +3190,7 @@
                 if(d.fanWarning>0)status='SWEEP BARRAGE INCOMING';
                 if(d.bossCharge>0&&t===1)status='SHOCKWAVE INCOMING';
                 hud.style.setProperty('--boss-color',BOSS_COLORS[t]||'#ff527c');hud.classList.toggle('shielded',!!d.shieldUp);hud.classList.toggle('danger',/INCOMING|EVADE/.test(status));
-                document.getElementById('bossRank').textContent='BOSS '+t+'/6';
+                document.getElementById('bossRank').textContent='BOSS '+(BOSS_TIERS.indexOf(t)+1)+'/'+BOSS_WAVES.length;
                 document.getElementById('bossName').textContent=d.spec.name.toUpperCase();
                 document.getElementById('bossSubtitle').textContent=BOSS_TITLES[t]||'';
                 document.getElementById('bossPhase').textContent='PHASE '+phase+'/3';
@@ -3501,7 +3624,7 @@
                 this.gameState.ammo = this.gameState.maxAmmo;
                 this.nextShotAt = 0;
                 this.recoil = 0;
-                this.resetCombatMarks();this.makeWeapon();
+                this.resetCombatMarks();this.clearWrecks();this.resetAssistant();this.makeWeapon();
                 this.gameState.score = 0;
                 this.gameState.wave=this.gameMode==='bossMob'?(this.bossTest==='all'?10:Number(this.bossTest)):1;
                 this.saberMode=this.gameState.wave>20?'staff':this.gameState.wave>10?'dual':'single';
@@ -3532,12 +3655,25 @@
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?7:0;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
-                if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);}else this.spawnModeWave();
+                if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',7);this.assistantSay('intro',true);}else this.spawnModeWave();
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
             }
             
+            resetAssistant(){if(this.assistantAudio){this.assistantAudio.pause();this.assistantAudio=null;}if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();this.assistantState={last:-Infinity,seen:{},elapsed:0};document.getElementById('assistantCaption')?.remove();}
+            assistantSay(key,priority=false){
+                if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
+                const a=this.assistantState,lines={intro:'Welcome to Solaris. I am your tactical assistant, Nova. Something is wrong with the city network. Stay alert.',invasion:'Hostile machines detected. Move to cover. I will guide you through the invasion.',wave:'New hostile signals. Watch your surroundings.',boss_10:'Titan Mecha. Watch for heavy plasma and concussion.',boss_20:'Serpent Colossus. Aim for the head. Avoid its venom and charging bite.',boss_30:'Aegis Warden. Wait for the shield to drop. Strike while it rolls.',boss_40:'Arachnid Overlord. It climbs walls and fires electrified webs. Move when it marks a landing zone.',boss_50:'Sith Reaper. Your shots can be reflected. Keep moving and guard against both blades.',boss_60:'Omega Godframe. Four weapons. Avoid the hook and orbital strikes.',boss_61:'Crimson Annihilator. Target the exposed reactor core. This is our last chance.',spider_leap:'Incoming leap. Move out of the landing zone!',web_hit:'Electrified web. Your movement is impaired. Find cover.',low_health:'Your health is critical. Break contact and use cover.',boss_down:'Target eliminated. The remaining hostiles are retreating.'};
+                const line=lines[key];if(!line||(!priority&&(a.elapsed-a.last<18||a.elapsed-(a.seen[key]??-Infinity)<65)))return;
+                if(this.assistantAudio&&!this.assistantAudio.paused)return;
+                a.last=a.elapsed;a.seen[key]=a.elapsed;let el=document.getElementById('assistantCaption');
+                if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20d9;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
+                el.textContent='NOVA · '+line;el.hidden=false;a.captionUntil=a.elapsed+Math.min(9,Math.max(4,line.length/15));
+                const audio=new Audio('audio/assistant/'+key+'.mp3');this.assistantAudio=audio;
+                audio.play().catch(()=>{if(this.assistantAudio!==audio||!this.gameState.isPlaying)return;if(typeof speechSynthesis!=='undefined'&&typeof SpeechSynthesisUtterance!=='undefined'){const u=new SpeechSynthesisUtterance(line);u.rate=.94;u.pitch=.86;speechSynthesis.speak(u);}});
+            }
+            updateAssistant(dt){const a=this.assistantState;if(!a)return;a.elapsed+=dt;if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}if(this.gameState.health<=25)this.assistantSay('low_health');}
             showOpeningMessage(message,seconds){
                 document.getElementById('openingTitle')?.remove();
                 const el=document.createElement('div');el.id='openingTitle';el.textContent=message;el.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:100;color:#e8fff6;background:rgba(8,24,36,.68);padding:12px 18px;border:1px solid #9bdcc7;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;pointer-events:none;font-size:clamp(15px,4vw,27px);width:max-content;max-width:85%;';document.getElementById('gameContainer').appendChild(el);setTimeout(()=>el.remove(),seconds*1000);
@@ -3558,7 +3694,7 @@
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
-                this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
+                this.resetAssistant();this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 this.weaponModel.visible = false;
                 if(this.saberTrail)this.saberTrail.visible=false;
@@ -3846,7 +3982,7 @@
                     if(dist>radius)continue;
                     const dir=to.normalize(),start=point.clone().addScaledVector(dir,.06);
                     if(dist>.06&&this.firstSolidHit(start,dir,dist-.06))continue;
-                    this.damageEnemy(e,Math.round(damage*(1-.65*dist/radius)));
+                    if(this.damageEnemy(e,Math.round(damage*(1-.65*dist/radius)))&&e.userData.health<=0)e.userData.explosiveDeath=true;
                 }
             }
             updateGrenade(g,dt){
@@ -3878,7 +4014,7 @@
                 g.userData={radius,duration,age:0};this.scene.add(g);this.effects.push(g);
             }
             updateEffects(dt){
-                this.updateCombatAtmosphere(dt);
+                this.updateCombatAtmosphere(dt);this.updateWrecks(dt);
                 for(let i=this.effects.length-1;i>=0;i--){
                     const e=this.effects[i],d=e.userData;d.age+=dt;
                     if(d.shockwave){const t=Math.min(1,d.age/d.duration);e.scale.setScalar(.12+d.radius*t);e.material.opacity=.85*(1-t)*(1-t);if(t>=1){this.disposeEffectObject(e);this.effects.splice(i,1);}continue;}
@@ -3916,7 +4052,7 @@
                     // Step just off the impact face so same-side splash can reach targets.
                     const start=point.clone().addScaledVector(dir,.055);
                     if(this.firstSolidHit(start,dir,Math.max(0,d-.055),0))continue;
-                    this.damageEnemy(e,Math.round(damage*(1-d/radius)));
+                    if(this.damageEnemy(e,Math.round(damage*(1-d/radius)))&&e.userData.health<=0)e.userData.explosiveDeath=true;
                 }
             }
             createMuzzleFlash(origin, color) {
@@ -4008,7 +4144,7 @@
                 h.venomTicks=SIGNATURE.venomTicks;h.venomClock=1;this.renderAfflictions();
             }
             updateAfflictions(dt){
-                const h=this.hero;h.concussion=Math.max(0,(h.concussion||0)-dt);
+                const h=this.hero;h.concussion=Math.max(0,(h.concussion||0)-dt);h.webSlow=Math.max(0,(h.webSlow||0)-dt);
                 if(h.venomTicks>0){h.venomClock-=dt;while(h.venomTicks>0&&h.venomClock<=1e-8){
                     h.venomTicks--;h.venomClock+=1;this.takeDamage(1);if(!this.gameState.isPlaying)return;
                 }}
@@ -4018,7 +4154,7 @@
                 const h=this.hero,root=document.getElementById('gameContainer'),hud=document.getElementById('afflictionHUD');
                 const concussion=h.concussion>0,poison=h.venomTicks>0;
                 root?.classList?.toggle('concussed',concussion);root?.classList?.toggle('poisoned',poison);
-                if(hud){hud.hidden=!concussion&&!poison;hud.textContent=[concussion?'CONCUSSED '+h.concussion.toFixed(1)+'s':'',poison?'VENOM −1 HP/s · '+h.venomTicks+'s':''].filter(Boolean).join('  |  ');}
+                if(hud){hud.hidden=!concussion&&!poison&&!(h.webSlow>0);hud.textContent=[h.webSlow>0?'ELECTRIFIED · '+h.webSlow.toFixed(1)+'s':'',concussion?'CONCUSSED '+h.concussion.toFixed(1)+'s':'',poison?'VENOM −1 HP/s · '+h.venomTicks+'s':''].filter(Boolean).join('  |  ');}
             }
             beginGuard(){if(this.gameState.isPlaying&&!this.cinematic&&!this.hero.challenge&&this.weaponKey==='saber'&&!this.guardHeld&&!this.hero.thrown){this.guardHeld=true;this.hero.guardAge=0;}}
             cycleAbility(){if(!this.gameState.isPlaying)return;this.hero.ability=(this.hero.ability+1)%ABILITIES.length;this.updateHeroHUD();}
@@ -4325,7 +4461,7 @@
                 part.userData={velocity:new THREE.Vector3((Math.random()-.5)*4,5,(Math.random()-.5)*4),lifetime:.85,spin:true};
                 this.scene.add(part);this.particles.push(part);
             }
-            enemyAimPoint(enemy){const d=enemy.userData;if(d.siegeCore){enemy.updateMatrixWorld(true);return d.siegeCore.getWorldPosition(new THREE.Vector3());}return enemy.position.clone().add(new THREE.Vector3(0,d.serpent?(d.head?.position?.y??1.25):1.13*d.spec.height,0));}
+            enemyAimPoint(enemy){const d=enemy.userData;if(d.spiderBody)return d.spiderBody.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,.8*d.spiderScale,0));if(d.siegeCore){enemy.updateMatrixWorld(true);return d.siegeCore.getWorldPosition(new THREE.Vector3());}return enemy.position.clone().add(new THREE.Vector3(0,d.serpent?(d.head?.position?.y??1.25):1.13*d.spec.height,0));}
             enemyFromHit(hit){
                 let e=hit&&!hit.solid&&hit.object;
                 while(e&&e.userData.type!=='enemy')e=e.parent;
@@ -4537,7 +4673,7 @@
                         else{to.normalize();const k=force.kind==='pull'?12:-16;vx=to.x*k;vz=to.z*k;if(force.kind==='push')this.jetpack.velocity=Math.max(this.jetpack.velocity,4);force.time-=delta;}
                     }
                 }
-                if(this.hero.concussion>0){vx*=.55;vz*=.55;}
+                if(this.hero.concussion>0){vx*=.55;vz*=.55;}if(this.hero.webSlow>0){vx*=.48;vz*=.48;}
                 // Fixed-size substeps avoid tunnelling through cover during long frames.
                 let remaining=Math.min(Math.max(delta,0),.1);
                 const next=this.camera.position.clone();
@@ -4634,10 +4770,10 @@
                 if(hit)off.multiplyScalar(Math.max(.15,(hit.distance-.35)/len));
                 c.camera.position.copy(center).add(off);c.camera.aspect=this.camera.aspect;c.camera.updateProjectionMatrix();c.camera.lookAt(center);
                 if(t>=1){
-                    this.disposeEnemy(e);const i=this.enemies.indexOf(e);if(i>=0)this.enemies.splice(i,1);
+                    this.leaveWreck(e);const i=this.enemies.indexOf(e);if(i>=0)this.enemies.splice(i,1);
                     this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                     if(this.weaponModel)this.weaponModel.visible=true;
-                    this.hero.feedback='BOSS DEFEATED · ENEMIES FLEEING';this.hero.feedbackTime=3;
+                    this.assistantSay('boss_down',true);this.hero.feedback='BOSS DEFEATED · ENEMIES FLEEING';this.hero.feedbackTime=3;
                     this.updateEnemyCount();
                 }
             }
@@ -4665,7 +4801,7 @@
                         d.glow.color.setHex(t>.5?0x222222:d.spec.accent);
                         if(t>=1) {
                             this.createParticles(enemy.position.clone().add(new THREE.Vector3(0,.5,0)),d.spec.accent,8);
-                            this.disposeEnemy(enemy); this.enemies.splice(index,1);
+                            this.leaveWreck(enemy); this.enemies.splice(index,1);
                         }
                         continue;
                     }
@@ -4674,6 +4810,7 @@
                     const dir=new THREE.Vector3().subVectors(this.camera.position,enemy.position);
                     dir.y=0; const distance=dir.length(); dir.normalize();
                     const route=this.navigationDirection(enemy,dir,distance);
+                    if(d.spec.spider){this.updateSpider(enemy,dt,route,distance);if(!this.gameState.isPlaying)return;continue;}
                     if(d.serpent){this.updateSerpent(enemy,dt,route,distance);if(!this.gameState.isPlaying)return;this.updateVenom(enemy,dt);continue;}
                     if(d.spec.tier===3&&this.updateAegisRoll(enemy,dt,route)){if(!this.gameState.isPlaying)return;continue;}
                     if(distance>.001) {
@@ -4844,11 +4981,12 @@
                         this.scene.remove(bullet); this.bullets.splice(i,1);
                         this.disposeEffectObject(bullet);
                         if (playerHit) {
-                            if(bullet.userData.venom){this.applyVenom();this.energyBurst(point,.85,0x91ff4d,.35);}else this.takeDamage(bullet.userData.damage,bullet.userData.shooter);
+                            if(bullet.userData.web){this.hero.webSlow=Math.max(this.hero.webSlow||0,4);this.takeDamage(bullet.userData.damage,bullet.userData.shooter);this.energyBurst(point,.95,0xb782ff,.45);this.assistantSay('web_hit');}else if(bullet.userData.venom){this.applyVenom();this.energyBurst(point,.85,0x91ff4d,.35);}else this.takeDamage(bullet.userData.damage,bullet.userData.shooter);
                             if (!this.gameState.isPlaying) return;
                         } else if (bullet.userData.isPlayerBullet && enemy && enemy.userData.health > 0) {
                             const damaged=this.damageEnemy(enemy,bullet.userData.damage,!!bullet.userData.instantKill,hit?.object?.userData?.bossPart);
                             if(damaged){
+                            if(bullet.userData.plasma&&enemy.userData.health<=0)enemy.userData.explosiveDeath=true;
                             const crosshair = document.getElementById('crosshair');
                             crosshair.classList.add('hit');
                             clearTimeout(this.hitTimer);
@@ -4936,7 +5074,7 @@
                 waveMsg.style.pointerEvents = 'none';
                 waveMsg.style.zIndex = '110';
                 const wave=this.gameState.wave;
-                const unlock=BOSS_WAVES.includes(wave)?'BOSS: '+BOSS_NAMES[BOSS_WAVES.indexOf(wave)].toUpperCase():({3:'MACHINE GUNNERS',4:'SKY RAIDERS',5:'PLASMA CANNONS',7:'SABER DUELISTS',9:'PHANTOMS',16:'JUGGERNAUTS',26:'COLOSSI'}[wave]);
+                const unlock=BOSS_WAVES.includes(wave)?'BOSS: '+BOSS_NAMES[BOSS_TIERS[BOSS_WAVES.indexOf(wave)]-1].toUpperCase():({3:'MACHINE GUNNERS',4:'SKY RAIDERS',5:'PLASMA CANNONS',7:'SABER DUELISTS',9:'PHANTOMS',16:'JUGGERNAUTS',26:'COLOSSI'}[wave]);
                 waveMsg.textContent=(this.gameMode==='bossMob'?`BOSS ${this.bossIndex+1}/${BOSS_WAVES.length}`:`WAVE ${this.gameState.wave}`)+(unlock?' · '+unlock:'');
                 waveMsg.style.fontSize='clamp(20px,5vw,40px)';waveMsg.style.textAlign='center';waveMsg.style.width='90%';
                 document.getElementById('gameContainer').appendChild(waveMsg);
@@ -5007,7 +5145,7 @@
                     if(this.cinematic){this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
                     else if(this.hero.challenge){this.updateWeakPointChallenge(dt);}
                     else{
-                    this.updateHero(dt);
+                    this.updateAssistant(dt);this.updateHero(dt);
                     if(this.gameState.isPlaying){this.updateEncounterClock(dt);
                     this.updatePlayer(dt);
                     this.updateWeapon(dt);
