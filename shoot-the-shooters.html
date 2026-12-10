@@ -592,7 +592,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v5.2</span>
+                <span id="buildVersion">v5.3</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -655,7 +655,7 @@
                     <p>Arsenal upgrades every 10 waves · Grenades W6 · Laser Cannon W21</p>
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
-                    <div class="menu-footer"><span class="build-label">v5.2 · Crimson Siege</span></div>
+                    <div class="menu-footer"><span class="build-label">v5.3 · Crimson Siege</span></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -2299,7 +2299,7 @@
                 // Closed, mirrored hard-surface shells along the shoulder-to-elbow axis.
                 // Sweep the outer lip backwards and downwards; preserve a raised, pointed crest.
                 const q=side<0?-1:1,segments=32,positions=[],uv=[],indices=[];
-                const rings=layer===0?[
+                const rawRings=layer===0?[
                     [-.087,.025,.033,.074,.005],[-.073,.065,.068,.105,.004],
                     [-.020,.087,.090,.136,0],[.054,.081,.103,.153,.012],
                     [.124,.047,.094,.138,.027],[.187,.001,.054,.082,.048],
@@ -2309,6 +2309,8 @@
                     [.045,-.076,.063,.119,.015],[.103,-.105,.055,.103,.030],
                     [.152,-.138,.033,.063,.043],[.176,-.162,.006,.015,.053]
                 ];
+                // Compact, low-profile deltoid fit: lower the crest and wrap the shoulder joint.
+                const rings=rawRings.map(([x,y,ry,rz,z])=>[x*.72-.025,y*.70-.035,ry*.72,rz*.79,z*.70]);
                 for(let j=0;j<rings.length;j++){
                     const [x,y,ry,rz,z]=rings[j];
                     for(let i=0;i<=segments;i++){
@@ -2374,15 +2376,18 @@
                     ball(knee,0,0,0,.077);shell(knee,0,-.176,.01,.156,.33,.193,'shin',d.armor,q);
                     shell(knee,0,-.025,-.055,.13,.12,.095,'detail',trim,q);ball(knee,0,-.37,0,.052);
                     shell(knee,0,-.405,-.055,.17,.108,.29,'boot',black,q);
-                    arm.position.set(q*p.shoulderX,p.shoulderY-p.hip,0);ball(arm,0,0,0,.075);
+                    arm.position.set(q*p.shoulderX,p.shoulderY-p.hip,0);ball(arm,0,0,0,.077);
                     // One continuous sculpted pauldron, with no separate floating lower shell.
                     const shoulder=part(arm,this.reaperPauldronGeometry(q,0),d.armor,0,0,0,'shoulder',q,false);
                     shoulder.userData.reaperPauldron=true;
                     // The crimson light is already part of the registered shoulder emissive atlas.
-                    shell(arm,0,-.137,0,.119,.24,.143,'upperArm',d.armor,q);
+                    shell(arm,0,-.130,0,.149,.258,.167,'upperArm',d.armor,q);
                     const elbow=pivot(arm,0,-p.upperArm,0);ball(elbow,0,0,0,.057);
-                    shell(elbow,0,-.123,-.01,.146,.229,.166,'forearm',d.armor,q);
-                    const wrist=pivot(elbow,0,-p.forearm,0);ball(wrist,0,0,0,.039);shell(wrist,0,-.046,0,.09,.095,.11,'detail',black,q);
+                    shell(elbow,0,-.123,-.01,.155,.244,.175,'forearm',d.armor,q);
+                    const wrist=pivot(elbow,0,-p.forearm,0);ball(wrist,0,0,0,.042);shell(wrist,0,-.046,0,.105,.108,.115,'detail',black,q);
+                    // All anatomical arm meshes are independent of the held weapon group.
+                    // Throwing a saber hides its blade/hilt only, never the hand or arm.
+                    for(const node of [arm,elbow,wrist])for(const mesh of node.children)if(mesh.isMesh){mesh.userData.reaperLimb=true;mesh.frustumCulled=false;}
                     const blade=i===0?d.secondBlade:d.gunGroup;
                     for(const o of [...blade.children])if(o.isMesh&&o!==d.flash){blade.remove(o);o.geometry.dispose();retired.add(o.material);}
                     wrist.add(blade);blade.position.set(0,-.052,-.025);
@@ -2478,6 +2483,24 @@
                 const r=Math.max(0,Math.min(1,run)),amp=(.25+.52*r)*s,lift=(.43+.75*r)*s;
                 return {hips:[.045+amp*a,-.045-amp*a],knees:[.075+Math.max(0,-a)*lift,.075+Math.max(0,a)*lift],bob:-.020+(.013+.030*r)*Math.abs(b)*s,lean:dashing?-.25:-.025-(.035+.16*r)*s,twist:(.04+.085*r)*a*s,sway:.022*b*s};
             }
+            reaperArmBone(bone){
+                for(let b=bone;b;b=b.parent)if(/(?:upperarm|lowerarm|forearm|hand|finger|thumb|index|middle|ring|pinky)/i.test(b.name||''))return true;
+                return false;
+            }
+            reaperArmWeights(geometry,bones){
+                const idx=geometry.attributes.skinIndex,w=geometry.attributes.skinWeight;
+                if(!idx||!w)throw Error('Arm skin weights unavailable');
+                const arm=bones.map(b=>this.reaperArmBone(b)),out=new Float32Array(idx.count);
+                for(let i=0;i<idx.count;i++)for(const k of ['getX','getY','getZ','getW'])if(arm[idx[k](i)])out[i]+=w[k](i);
+                return out;
+            }
+            reaperKeepBodyTriangle(pos,armWeights,a,b,c){
+                // Remove the imported arms, not the animated procedural replacements. The
+                // shoulder socket stays attached to the torso. Head clipping is central only.
+                const arm=(armWeights[a]+armWeights[b]+armWeights[c])/3;
+                const head=[a,b,c].some(i=>pos.getY(i)>=1.585&&Math.abs(pos.getX(i))<.22);
+                return !head&&arm<.50;
+            }
             installReaperModel(enemy){
                 const d=enemy.userData,t=this.reaperModelTemplate;if(!t||d.reaperImported||!d.reaperAnatomy)return false;
                 let root,body,material,geometry;
@@ -2493,7 +2516,7 @@
                     body.bind(new THREE.Skeleton(bones,t.mesh.skeleton.boneInverses.map(m=>m.clone())),t.mesh.bindMatrix.clone());
                     geometry=t.mesh.geometry.clone();body.geometry=geometry;
                     const pos=geometry.attributes.position,norm=geometry.attributes.normal,index=geometry.index,colors=new Float32Array(pos.count*3),kept=[];
-                    const soleIndices=[];
+                    const soleIndices=[],armWeights=this.reaperArmWeights(geometry,bones);
                     for(let i=0;i<pos.count;i++){
                         const x=pos.getX(i),y=pos.getY(i),z=pos.getZ(i),nx=norm.getX(i),ny=norm.getY(i),nz=norm.getZ(i);
                         const a=this.reaperArmourSurface(x,y,z,nx,ny,nz);
@@ -2504,10 +2527,10 @@
                     }
                     pos.needsUpdate=true;geometry.computeVertexNormals();
                     geometry.setAttribute('color',new THREE.BufferAttribute(colors,3));
-                    // Remove the unarmoured human face, preserving the neck. The existing
-                    // custom horned helmet is visible in its place.
-                    for(let i=0;i<index.count;i+=3){const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);if(Math.max(pos.getY(a),pos.getY(b),pos.getY(c))<1.585)kept.push(a,b,c);}
-                    if(kept.length<index.count*.7)throw Error('Unexpected body topology');
+                    // Preserve the skinned torso and legs; custom helmet and continuous
+                    // articulated arm armour replace the imported head and arms.
+                    for(let i=0;i<index.count;i+=3){const a=index.getX(i),b=index.getX(i+1),c=index.getX(i+2);if(this.reaperKeepBodyTriangle(pos,armWeights,a,b,c))kept.push(a,b,c);}
+                    if(kept.length<index.count*.30)throw Error('Unexpected body topology');
                     geometry.setIndex(kept);geometry.computeBoundingSphere();
                     material=this.makeReaperBodyMaterial(d);
                     material.userData={noHDArmour:true};body.material=material;body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;
@@ -2521,14 +2544,14 @@
                     d.reaperImported={root,body,map,rest,material,hidden:[],soleIndices:soleIndices.filter((_,i)=>i%2===0),feet};
                     this.animateDuelBlade(d,d.gunGroup,1);this.animateDuelBlade(d,d.secondBlade,-1);this.syncReaperModel(d);
                     // Remove the old visible shells only after a successful rig assembly.
-                    // Preserve helmet, chest lamps, pectoral/shoulder plates and hands' weapons.
-                    for(const node of [d.torso,...d.legs,...d.knees,...d.arms,...d.reaperElbows,...d.reaperElbows.map(e=>e.children.find(c=>c.isGroup))]){
+                    // Preserve the entire procedural arm hierarchy, including shoulders,
+                    // elbows and hands. Only the redundant torso and leg shells are hidden.
+                    for(const node of [d.torso,...d.legs,...d.knees]){
                         if(!node)continue;
                         for(const o of node.children)if(o.isMesh){
                             const role=o.userData.armourRole;
-                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||d.arms.includes(node)&&role==='shoulder';
+                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||o.userData.reaperLimb;
                             if(keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
-                            if(keep&&d.arms.includes(node)&&role==='shoulder'&&!o.userData.reaperPauldron)o.scale.multiplyScalar(.82);
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
                         }
                     }
@@ -2592,12 +2615,9 @@
                 this.groundReaperBody(d);
                 for(let i=0;i<2;i++){
                     const q=i===0?'l':'r',blade=i===0?d.secondBlade:d.gunGroup,wrist=blade.parent;
-                    // The animated existing blades remain combat-authoritative, but their grips
-                    // are repositioned to follow the actual skinned hand rather than floating.
-                    const hand=data.map.get('hand_'+q);
-                    hand.updateWorldMatrix(true,true);wrist.updateWorldMatrix(true,false);
-                    const grip=hand.localToWorld(v().set(0,.050,0));
-                    blade.position.copy(wrist.worldToLocal(grip));
+                    // The visible hand and blade share the same articulated wrist. No
+                    // retargeting to an invisible imported hand, which could separate the grip.
+                    blade.position.set(0,-.052,-.025);
                     blade.updateWorldMatrix(true,true);
                 }
                 data.material.emissive.setHex(d.shadowClone?0x28104d:0x40060b);
