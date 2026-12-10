@@ -2070,7 +2070,7 @@
                         if(!node)continue;
                         for(const o of node.children)if(o.isMesh){
                             const role=o.userData.armourRole;
-                            const keep=node===d.torso&&(o.material.isMeshBasicMaterial||role==='chest'&&Math.abs(o.position.x)>.05)||d.arms.includes(node)&&role==='shoulder';
+                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||role==='chest'&&Math.abs(o.position.x)>.05)||d.arms.includes(node)&&role==='shoulder';
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
                         }
                     }
@@ -2078,7 +2078,7 @@
                 }catch(error){
                     if(d.reaperImported)for(const o of d.reaperImported.hidden)o.visible=true;
                     if(root?.parent)root.parent.remove(root);if(geometry)geometry.dispose();if(material)material.dispose();
-                    d.reaperImported=null;console.warn('Reaper model setup failed; using procedural body',error);return false;
+                    d.reaperImported=null;for(const blade of [d.gunGroup,d.secondBlade])blade.position.set(0,-.052,-.025);console.warn('Reaper model setup failed; using procedural body',error);return false;
                 }
             }
             aimReaperBone(data,name,childName,start,end){
