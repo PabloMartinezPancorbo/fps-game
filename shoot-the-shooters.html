@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>FPS Arena - Mobile Game</title>
+    <link rel="preload" href="fonts/anton-title.woff" as="font" type="font/woff" crossorigin>
     <style>
         * {
             margin: 0;
@@ -627,6 +628,25 @@
         @keyframes bsFade{from{opacity:0}to{opacity:1}}
         @media(orientation:landscape){.boss-sheet{align-items:center}.bs-panel{max-height:92vh;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)}}
         @media(prefers-reduced-motion:reduce){.bs-panel,.bs-backdrop{animation:none}}
+        /* AAA title lockup: centred, Anton display face, brushed-steel fill with a light sweep. */
+        @font-face{font-family:'Anton Title';src:url('fonts/anton-title.woff') format('woff');font-weight:400;font-display:swap}
+        #startScreen .compact-title{align-items:center;text-align:center;gap:6px}
+        #startScreen .compact-title h1{position:relative;font-family:'Anton Title','Anton',Impact,'Arial Narrow Bold',sans-serif;font-weight:400!important;text-transform:uppercase;letter-spacing:.045em;line-height:.92;
+            background:linear-gradient(100deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%) no-repeat,linear-gradient(180deg,#ffffff 0%,#e9f3fa 34%,#9fb3c4 52%,#d8e6f0 56%,#f7fbff 74%,#8ea6ba 100%);
+            background-size:250% 100%,100% 100%;background-position:180% 0,0 0;-webkit-background-clip:text;background-clip:text;color:transparent;
+            filter:drop-shadow(0 3px 0 rgba(10,20,34,.9)) drop-shadow(0 6px 16px rgba(0,0,0,.75)) drop-shadow(0 0 22px rgba(111,227,255,.28));animation:titleSweep 6s ease-in-out infinite}
+        #startScreen .compact-title h1::before,#startScreen .compact-title h1::after{content:attr(data-text);position:absolute;inset:0;pointer-events:none;-webkit-background-clip:border-box;background:none;opacity:.32;mix-blend-mode:screen}
+        #startScreen .compact-title h1::before{color:#ff2d55;transform:translate(-2px,0)}
+        #startScreen .compact-title h1::after{color:#38e1ff;transform:translate(2px,0)}
+        @keyframes titleSweep{0%,62%{background-position:180% 0,0 0}88%,100%{background-position:-80% 0,0 0}}
+        #startScreen .compact-title .menu-subtitle{justify-content:center;gap:12px;font-family:'Anton Title','Anton',Impact,sans-serif;font-weight:400!important;color:#ff6b7d!important;letter-spacing:.55em!important;padding-left:.55em;text-shadow:0 0 12px rgba(255,40,70,.7),0 2px 4px rgba(0,0,0,.8)}
+        #startScreen .compact-title .menu-subtitle::before,#startScreen .compact-title .menu-subtitle::after{content:'';flex:none;width:clamp(24px,10vw,56px);height:2px;background:linear-gradient(90deg,transparent,#ff3b55);box-shadow:0 0 8px #ff3b55}
+        #startScreen .compact-title .menu-subtitle::after{background:linear-gradient(270deg,transparent,#ff3b55);margin-left:-.55em}
+        @media (orientation:portrait) and (min-height:700px){
+            #startScreen .compact-title h1{font-size:clamp(58px,19vw,96px)!important}
+            #startScreen .compact-title .menu-subtitle{font-size:clamp(13px,3.6vw,17px)!important}
+        }
+        @media(prefers-reduced-motion:reduce){#startScreen .compact-title h1{animation:none}}
         @media(prefers-reduced-motion:reduce){#startScreen #replayEnding{animation:none;visibility:visible;opacity:.65;transform:none;clip-path:none}}
         /* Encounter UI is independent of the flex-wrapped player stats. */
         #bossHUD{--boss-color:#ff527c;position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(90%,570px);box-sizing:border-box;background:linear-gradient(110deg,#0a101ef2,#1c1422e8,#0a101ef2);border:1px solid var(--boss-color);border-radius:8px;padding:6px 11px 5px;box-shadow:0 3px 18px #0009;color:#fff;font:600 11px system-ui,sans-serif;pointer-events:none;}
@@ -680,7 +700,7 @@
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
             <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT ENCOUNTER</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
-            <header class="compact-title"><h1>FPS ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
+            <header class="compact-title"><h1 data-text="FPS ARENA">FPS ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
                 <div class="difficulty-options" style="grid-template-columns:repeat(2,1fr)">
