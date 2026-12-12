@@ -649,6 +649,20 @@
         @media(prefers-reduced-motion:reduce){#startScreen .compact-title h1{animation:none}}
         /* Taller phones: lift the title and the controls so the title clears the hero's head. */
         @media (orientation:portrait) and (min-height:780px){#startScreen .compact-title{top:30vh}#startScreen .menu-content{margin-bottom:5vh!important}}
+        /* Mode picker replaces the Campaign / Boss Mob buttons. */
+        #modePicker>.difficulty-options{display:none!important}
+        #modePicker .boss-picker-btn{margin-top:2px}
+        .bs-divider{display:flex;align-items:center;gap:10px;margin:6px 4px 1px;color:#ff8fa3;font-size:9px;font-weight:900;letter-spacing:.32em}
+        .bs-divider::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,rgba(255,77,109,.5),transparent)}
+        .boss-picker-btn.camp{border-color:rgba(111,227,255,.6);background:linear-gradient(100deg,rgba(12,60,86,.88),rgba(8,22,40,.9) 55%,rgba(8,16,30,.9));box-shadow:inset 0 0 22px rgba(111,227,255,.18)}
+        .boss-picker-btn.camp .bp-tag,.bs-opt.camp[aria-selected=true] .bp-tag{background:linear-gradient(180deg,#8ff0ff,#2a9fd0);color:#03131f}
+        .boss-picker-btn.camp .bp-kicker{color:#8fe9ff}
+        .boss-picker-btn.camp .bp-name{text-shadow:0 0 12px rgba(111,227,255,.55)}
+        .boss-picker-btn.camp .bp-chev{border-color:#8fe9ff}
+        .bp-tag{font-size:13px}
+        .bs-opt.camp .bp-tag{color:#8fe9ff;background:linear-gradient(180deg,#16334a,#0c1d2e)}
+        .bs-opt.camp[aria-selected=true]{border-color:#6fe3ff;background:linear-gradient(100deg,rgba(14,80,112,.85),rgba(8,24,42,.92));box-shadow:inset 0 0 20px rgba(111,227,255,.3)}
+        .bs-opt.camp[aria-selected=true]::after{background:#6fe3ff;box-shadow:0 0 10px #6fe3ff}
         @media(prefers-reduced-motion:reduce){#startScreen #replayEnding{animation:none;visibility:visible;opacity:.65;transform:none;clip-path:none}}
         /* Encounter UI is independent of the flex-wrapped player stats. */
         #bossHUD{--boss-color:#ff527c;position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(90%,570px);box-sizing:border-box;background:linear-gradient(110deg,#0a101ef2,#1c1422e8,#0a101ef2);border:1px solid var(--boss-color);border-radius:8px;padding:6px 11px 5px;box-shadow:0 3px 18px #0009;color:#fff;font:600 11px system-ui,sans-serif;pointer-events:none;}
@@ -690,7 +704,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v6.9</span>
+                <span id="buildVersion">v7.0</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -700,7 +714,7 @@
         
         <div id="startScreen">
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
-            <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT ENCOUNTER</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
+            <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT MODE</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
             <header class="compact-title"><h1 data-text="FPS ARENA">FPS ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
@@ -709,6 +723,7 @@
                     <label><input type="radio" name="gameMode" value="campaign" checked><span>Campaign</span></label>
                     <label><input type="radio" name="gameMode" value="bossMob"><span>Boss Mob</span></label>
                 </div>
+                <button type="button" id="bossPickerBtn" class="boss-picker-btn" aria-haspopup="dialog" aria-controls="bossSheet"><span class="bp-tag" id="bpTag">ALL</span><span class="bp-text"><span class="bp-kicker" id="bpKicker">BOSS MOB</span><span class="bp-name" id="bpName">Boss Gauntlet</span><span class="bp-meta" id="bpMeta">All 7 bosses · Ranked</span></span><span class="bp-chev" aria-hidden="true"></span></button>
                 <p id="bossTestOptions" hidden style="font-size:12px;margin:6px 0 0">
                     <select id="bossTest" aria-label="Boss encounter" style="background:#17243b;color:white;border:1px solid #7186a2;border-radius:6px;padding:4px;max-width:100%">
                         <option value="all">All 7 bosses (ranked)</option>
@@ -720,7 +735,6 @@
                         <option value="60">Wave 60 — Omega Godframe</option>
                         <option value="61">Wave 61 · Final boss</option>
                     </select>
-                    <button type="button" id="bossPickerBtn" class="boss-picker-btn" aria-haspopup="dialog" aria-controls="bossSheet"><span class="bp-tag" id="bpTag">ALL</span><span class="bp-text"><span class="bp-kicker">ENCOUNTER</span><span class="bp-name" id="bpName">Boss Gauntlet</span><span class="bp-meta" id="bpMeta">All 7 bosses · Ranked</span></span><span class="bp-chev" aria-hidden="true"></span></button>
                 </p>
             </fieldset>
             <fieldset id="difficultyPicker">
@@ -6501,32 +6515,48 @@
     })();
     </script>
     <script>
-    // AAA boss encounter picker: mirrors #bossTest and writes back through a real change event.
+    // AAA mode picker: one card chooses Campaign or a Boss Mob encounter.
+    // The gameMode radios and the #bossTest <select> stay as the value store and get real change events.
     (function(){
         var sel=document.getElementById('bossTest'), btn=document.getElementById('bossPickerBtn'), sheet=document.getElementById('bossSheet'), list=document.getElementById('bossSheetList');
-        if(!sel||!btn||!sheet||!list) return;
-        function info(o){
-            var v=o.value, t=o.textContent.trim();
-            if(v==='all') return {tag:'ALL',name:'Boss Gauntlet',meta:'All 7 bosses · Ranked'};
+        var rCamp=document.querySelector('input[name="gameMode"][value="campaign"]'), rMob=document.querySelector('input[name="gameMode"][value="bossMob"]');
+        if(!sel||!btn||!sheet||!list||!rCamp||!rMob) return;
+        var CAMP='campaign';
+        function info(v){
+            if(v===CAMP) return {kicker:'MISSION',tag:'STORY',name:'Campaign',meta:'Story waves · Ranked',camp:true};
+            var o=Array.prototype.find.call(sel.options,function(x){return x.value===v;}), t=o?o.textContent.trim():'';
+            if(v==='all') return {kicker:'BOSS MOB',tag:'ALL',name:'Boss Gauntlet',meta:'All 7 bosses · Ranked'};
             var m=t.split(/\s[—·]\s/), name=m.length>1?m.slice(1).join(' '):'Wave '+v+' boss';
-            return {tag:'W'+v,name:name,meta:'Practice · Unranked',final:/final/i.test(t)};
+            return {kicker:'BOSS MOB',tag:'W'+v,name:name,meta:'Practice · Unranked',final:/final/i.test(t)};
         }
-        function fill(el,i){el.querySelector('.bp-tag').textContent=i.tag;el.querySelector('.bp-name').textContent=i.name;el.querySelector('.bp-meta').textContent=i.meta;}
-        function sync(){fill(btn,info(sel.options[sel.selectedIndex]));Array.prototype.forEach.call(list.children,function(r){r.setAttribute('aria-selected',String(r.dataset.value===sel.value));});}
-        Array.prototype.forEach.call(sel.options,function(o){
-            var i=info(o), r=document.createElement('button');
-            r.type='button';r.className='bs-opt'+(i.final?' final':'');r.setAttribute('role','option');r.dataset.value=o.value;
+        function current(){return rCamp.checked?CAMP:sel.value;}
+        function fill(el,i){el.querySelector('.bp-tag').textContent=i.tag;el.querySelector('.bp-name').textContent=i.name;el.querySelector('.bp-meta').textContent=i.meta;var k=el.querySelector('.bp-kicker');if(k)k.textContent=i.kicker;el.classList.toggle('camp',!!i.camp);}
+        function sync(){var c=current();fill(btn,info(c));Array.prototype.forEach.call(list.children,function(r){r.setAttribute('aria-selected',String(r.dataset.value===c));});}
+        function choose(v){
+            if(v===CAMP){ if(!rCamp.checked){rCamp.checked=true;rCamp.dispatchEvent(new Event('change',{bubbles:true}));} }
+            else{
+                if(sel.value!==v){sel.value=v;sel.dispatchEvent(new Event('change',{bubbles:true}));}
+                if(!rMob.checked){rMob.checked=true;rMob.dispatchEvent(new Event('change',{bubbles:true}));}
+            }
+            sync();close();
+        }
+        [CAMP].concat(Array.prototype.map.call(sel.options,function(o){return o.value;})).forEach(function(v){
+            var i=info(v), r=document.createElement('button');
+            r.type='button';r.className='bs-opt'+(i.final?' final':'');r.setAttribute('role','option');r.dataset.value=v;
             r.innerHTML='<span class="bp-tag"></span><span class="bp-text"><span class="bp-name"></span><span class="bp-meta"></span></span>';
             fill(r,i);
-            r.addEventListener('click',function(){if(sel.value!==o.value){sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}sync();close();});
+            r.addEventListener('click',function(){choose(v);});
             list.appendChild(r);
+            if(v===CAMP){var d=document.createElement('div');d.className='bs-divider';d.textContent='BOSS MOB';list.appendChild(d);}
         });
         function open(){sheet.hidden=false;sync();var cur=list.querySelector('[aria-selected=true]');(cur||list.firstChild).focus({preventScroll:true});if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest'});}
         function close(){if(sheet.hidden)return;sheet.hidden=true;btn.focus({preventScroll:true});}
         btn.addEventListener('click',open);
         sheet.addEventListener('click',function(e){if(e.target.closest('[data-close]'))close();});
         document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
-        sel.addEventListener('change',sync);
+        [sel,rCamp,rMob].forEach(function(el){el.addEventListener('change',sync);});
+        var screen=document.getElementById('startScreen');
+        if(screen) new MutationObserver(sync).observe(screen,{attributes:true,attributeFilter:['style']});
         sync();
     })();
     </script>
