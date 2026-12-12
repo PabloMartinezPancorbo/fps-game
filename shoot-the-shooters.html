@@ -553,7 +553,8 @@
         }
         /* Animated menu backdrop: looping video under the readability shade. */
         #startScreen{isolation:isolate;background-image:none}
-        #startScreen>.menu-bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:#081525}
+        #startScreen>.menu-bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:transparent;opacity:0;transition:opacity .5s ease-out}
+        #startScreen>.menu-bg-video.ready{opacity:1}
         #startScreen::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--menu-shade,none)}
         /* AAA menu pass: chamfered HUD buttons, title in the sky band (tall portrait), open fade panel. */
         #startScreen{--hud:#6fe3ff;--hud-dim:rgba(111,227,255,.35);--warm:#ffb45e}
@@ -632,7 +633,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v6.7</span>
+                <span id="buildVersion">v6.8</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -641,7 +642,7 @@
         </div>
         
         <div id="startScreen">
-            <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture poster="file_000000007abc81f4a7df25b65a222071.png" aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
+            <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
             <div class="menu-content">
             <header class="compact-title"><h1>FPS ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
@@ -6433,6 +6434,8 @@
             if(shown&&!still){var p=v.play(); if(p&&p.catch) p.catch(function(){});} else v.pause();
         }
         if(still){v.removeAttribute('autoplay');v.pause();}
+        function ready(){v.classList.add('ready');}
+        if(v.readyState>=2) ready(); else v.addEventListener('loadeddata',ready,{once:true});
         new MutationObserver(sync).observe(screen,{attributes:true,attributeFilter:['style','class']});
         document.addEventListener('visibilitychange',function(){document.hidden?v.pause():sync();});
         sync();
