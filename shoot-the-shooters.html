@@ -592,6 +592,41 @@
         @media (orientation:landscape){
             #startScreen .menu-content{background:linear-gradient(100deg,rgba(4,10,22,.86),rgba(4,10,22,.6))!important;border:0!important;border-left:2px solid var(--hud-dim)!important;border-radius:0!important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
         }
+        /* AAA boss encounter picker (replaces the native dropdown; the <select> stays as the value store). */
+        #startScreen{--boss:#ff4d6d}
+        #startScreen #bossTest{position:absolute!important;width:1px!important;height:1px!important;min-height:0!important;opacity:0;pointer-events:none;overflow:hidden}
+        #startScreen #bossTestOptions{position:relative}
+        .boss-picker-btn{position:relative;display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:9px 14px 9px 0;border:1px solid rgba(255,77,109,.55);background:linear-gradient(100deg,rgba(80,10,28,.85),rgba(18,10,26,.9) 55%,rgba(8,16,30,.9));color:#fff;text-align:left;cursor:pointer;clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px);box-shadow:inset 0 0 22px rgba(255,77,109,.18);font:inherit;transition:transform .08s,filter .2s}
+        .boss-picker-btn:active{transform:scale(.985);filter:brightness(1.15)}
+        .boss-picker-btn:focus-visible{outline:none;box-shadow:inset 0 0 0 2px #ff8fa3}
+        .bp-tag{flex:none;align-self:stretch;display:flex;align-items:center;justify-content:center;min-width:58px;margin:-9px 0;padding:0 8px;background:linear-gradient(180deg,#ff6b84,#c3173c);color:#1a0207;font-weight:900;font-size:14px;letter-spacing:.08em;clip-path:polygon(12px 0,100% 0,calc(100% - 8px) 100%,0 100%,0 12px)}
+        .bp-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+        .bp-kicker{font-size:8px;font-weight:800;letter-spacing:.32em;color:#ff8fa3}
+        .bp-name{font-size:15px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 0 12px rgba(255,77,109,.55)}
+        .bp-meta{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#c9b3bd}
+        .bp-chev{flex:none;width:10px;height:10px;border-right:2px solid #ff8fa3;border-bottom:2px solid #ff8fa3;transform:rotate(45deg) translateY(-3px);margin-right:4px}
+        .boss-sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+        .boss-sheet[hidden]{display:none}
+        .bs-backdrop{position:absolute;inset:0;background:rgba(3,4,10,.72);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:bsFade .2s ease-out}
+        .bs-panel{position:relative;width:min(100%,520px);max-height:86vh;display:flex;flex-direction:column;padding:16px 14px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(28,8,20,.97),rgba(7,10,20,.98));border-top:2px solid var(--boss);clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%,0 22px);box-shadow:0 -10px 50px rgba(255,40,80,.25);animation:bsUp .26s cubic-bezier(.2,.9,.25,1)}
+        .bs-head{display:flex;align-items:center;gap:10px;margin:0 4px 12px;color:#ff8fa3;font-size:11px;font-weight:900;letter-spacing:.34em}
+        .bs-head::before{content:'';width:7px;height:7px;background:var(--boss);transform:rotate(45deg);box-shadow:0 0 10px var(--boss)}
+        .bs-head span{flex:1}
+        .bs-close{width:38px;height:38px;border:1px solid rgba(255,143,163,.45);background:rgba(255,77,109,.08);color:#ffd0d9;font-size:15px;cursor:pointer;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+        .bs-list{display:flex;flex-direction:column;gap:7px;overflow-y:auto;overscroll-behavior:contain;padding:2px}
+        .bs-opt{position:relative;display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:0 14px 0 0;border:1px solid rgba(160,120,150,.28);background:linear-gradient(100deg,rgba(30,18,34,.92),rgba(10,14,26,.92));color:#d9c9d2;text-align:left;cursor:pointer;font:inherit;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px);transition:background .15s,transform .08s}
+        .bs-opt:active{transform:scale(.985)}
+        .bs-opt .bp-tag{margin:0;min-width:64px;background:linear-gradient(180deg,#3a2333,#21141f);color:#ff9fb1}
+        .bs-opt .bp-name{font-size:14px;color:#f3e6ec;text-shadow:none}
+        .bs-opt[aria-selected=true]{border-color:var(--boss);background:linear-gradient(100deg,rgba(120,16,44,.85),rgba(30,10,26,.92));box-shadow:inset 0 0 20px rgba(255,77,109,.3)}
+        .bs-opt[aria-selected=true] .bp-tag{background:linear-gradient(180deg,#ff6b84,#c3173c);color:#1a0207}
+        .bs-opt[aria-selected=true] .bp-name{text-shadow:0 0 12px rgba(255,77,109,.7)}
+        .bs-opt[aria-selected=true]::after{content:'';position:absolute;right:16px;top:50%;width:8px;height:8px;background:var(--boss);transform:translateY(-50%) rotate(45deg);box-shadow:0 0 10px var(--boss)}
+        .bs-opt.final .bp-tag{color:#ffd27e}
+        @keyframes bsUp{from{transform:translateY(40px);opacity:0}to{transform:none;opacity:1}}
+        @keyframes bsFade{from{opacity:0}to{opacity:1}}
+        @media(orientation:landscape){.boss-sheet{align-items:center}.bs-panel{max-height:92vh;clip-path:polygon(22px 0,100% 0,100% calc(100% - 22px),calc(100% - 22px) 100%,0 100%,0 22px)}}
+        @media(prefers-reduced-motion:reduce){.bs-panel,.bs-backdrop{animation:none}}
         @media(prefers-reduced-motion:reduce){#startScreen #replayEnding{animation:none;visibility:visible;opacity:.65;transform:none;clip-path:none}}
         /* Encounter UI is independent of the flex-wrapped player stats. */
         #bossHUD{--boss-color:#ff527c;position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(90%,570px);box-sizing:border-box;background:linear-gradient(110deg,#0a101ef2,#1c1422e8,#0a101ef2);border:1px solid var(--boss-color);border-radius:8px;padding:6px 11px 5px;box-shadow:0 3px 18px #0009;color:#fff;font:600 11px system-ui,sans-serif;pointer-events:none;}
@@ -643,6 +678,7 @@
         
         <div id="startScreen">
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
+            <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT ENCOUNTER</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
             <header class="compact-title"><h1>FPS ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
@@ -662,6 +698,7 @@
                         <option value="60">Wave 60 — Omega Godframe</option>
                         <option value="61">Wave 61 · Final boss</option>
                     </select>
+                    <button type="button" id="bossPickerBtn" class="boss-picker-btn" aria-haspopup="dialog" aria-controls="bossSheet"><span class="bp-tag" id="bpTag">ALL</span><span class="bp-text"><span class="bp-kicker">ENCOUNTER</span><span class="bp-name" id="bpName">Boss Gauntlet</span><span class="bp-meta" id="bpMeta">All 7 bosses · Ranked</span></span><span class="bp-chev" aria-hidden="true"></span></button>
                 </p>
             </fieldset>
             <fieldset id="difficultyPicker">
@@ -6438,6 +6475,36 @@
         if(v.readyState>=2) ready(); else v.addEventListener('loadeddata',ready,{once:true});
         new MutationObserver(sync).observe(screen,{attributes:true,attributeFilter:['style','class']});
         document.addEventListener('visibilitychange',function(){document.hidden?v.pause():sync();});
+        sync();
+    })();
+    </script>
+    <script>
+    // AAA boss encounter picker: mirrors #bossTest and writes back through a real change event.
+    (function(){
+        var sel=document.getElementById('bossTest'), btn=document.getElementById('bossPickerBtn'), sheet=document.getElementById('bossSheet'), list=document.getElementById('bossSheetList');
+        if(!sel||!btn||!sheet||!list) return;
+        function info(o){
+            var v=o.value, t=o.textContent.trim();
+            if(v==='all') return {tag:'ALL',name:'Boss Gauntlet',meta:'All 7 bosses · Ranked'};
+            var m=t.split(/\s[—·]\s/), name=m.length>1?m.slice(1).join(' '):'Wave '+v+' boss';
+            return {tag:'W'+v,name:name,meta:'Practice · Unranked',final:/final/i.test(t)};
+        }
+        function fill(el,i){el.querySelector('.bp-tag').textContent=i.tag;el.querySelector('.bp-name').textContent=i.name;el.querySelector('.bp-meta').textContent=i.meta;}
+        function sync(){fill(btn,info(sel.options[sel.selectedIndex]));Array.prototype.forEach.call(list.children,function(r){r.setAttribute('aria-selected',String(r.dataset.value===sel.value));});}
+        Array.prototype.forEach.call(sel.options,function(o){
+            var i=info(o), r=document.createElement('button');
+            r.type='button';r.className='bs-opt'+(i.final?' final':'');r.setAttribute('role','option');r.dataset.value=o.value;
+            r.innerHTML='<span class="bp-tag"></span><span class="bp-text"><span class="bp-name"></span><span class="bp-meta"></span></span>';
+            fill(r,i);
+            r.addEventListener('click',function(){if(sel.value!==o.value){sel.value=o.value;sel.dispatchEvent(new Event('change',{bubbles:true}));}sync();close();});
+            list.appendChild(r);
+        });
+        function open(){sheet.hidden=false;sync();var cur=list.querySelector('[aria-selected=true]');(cur||list.firstChild).focus({preventScroll:true});if(cur&&cur.scrollIntoView)cur.scrollIntoView({block:'nearest'});}
+        function close(){if(sheet.hidden)return;sheet.hidden=true;btn.focus({preventScroll:true});}
+        btn.addEventListener('click',open);
+        sheet.addEventListener('click',function(e){if(e.target.closest('[data-close]'))close();});
+        document.addEventListener('keydown',function(e){if(e.key==='Escape')close();});
+        sel.addEventListener('change',sync);
         sync();
     })();
     </script>
