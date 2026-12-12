@@ -555,6 +555,42 @@
         #startScreen{isolation:isolate;background-image:none}
         #startScreen>.menu-bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:#081525}
         #startScreen::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--menu-shade,none)}
+        /* AAA menu pass: chamfered HUD buttons, title in the sky band (tall portrait), open fade panel. */
+        #startScreen{--hud:#6fe3ff;--hud-dim:rgba(111,227,255,.35);--warm:#ffb45e}
+        #startScreen .compact-title h1{background:linear-gradient(180deg,#ffffff 30%,#bfefff 75%,#7fd6f5);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.06em;font-weight:900;filter:drop-shadow(0 2px 10px rgba(0,0,0,.85)) drop-shadow(0 0 18px rgba(111,227,255,.35))}
+        #startScreen .compact-title .menu-subtitle{display:flex;align-items:center;gap:8px;color:var(--warm)!important;letter-spacing:.42em!important;text-shadow:0 0 10px rgba(255,150,60,.6)}
+        #startScreen .compact-title .menu-subtitle::before{content:'';width:22px;height:2px;background:var(--warm);box-shadow:0 0 8px var(--warm)}
+        #startScreen legend{display:flex!important;align-items:center;gap:8px;width:100%;color:var(--hud)!important;font-weight:800;letter-spacing:.3em!important;font-size:9px!important;text-shadow:0 0 8px rgba(111,227,255,.5)}
+        #startScreen legend::before{content:'';flex:none;width:6px;height:6px;background:var(--hud);transform:rotate(45deg);box-shadow:0 0 8px var(--hud)}
+        #startScreen legend::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--hud-dim),transparent)}
+        #startScreen .difficulty-options span,#startScreen .weapon-options span{position:relative;clip-path:polygon(9px 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%,0 9px);border-radius:0!important;border:1px solid rgba(140,200,240,.3)!important;background:linear-gradient(180deg,rgba(22,40,62,.84),rgba(7,16,30,.9))!important;text-transform:uppercase;letter-spacing:.12em;font-weight:800;font-size:10.5px!important;color:#a9c2d6!important;transition:color .15s,background .2s,transform .08s,box-shadow .2s}
+        #startScreen .difficulty-options span::after,#startScreen .weapon-options span::after{content:'';position:absolute;left:0;right:0;bottom:0;height:2px;background:var(--hud);box-shadow:0 0 10px var(--hud);transform:scaleX(0);transition:transform .22s ease-out}
+        #startScreen .difficulty-options input:checked+span,#startScreen .weapon-options input:checked+span{background:linear-gradient(180deg,rgba(46,132,172,.6),rgba(9,42,72,.92))!important;border-color:var(--hud)!important;color:#fff!important;text-shadow:0 0 10px rgba(111,227,255,.85);box-shadow:inset 0 0 16px rgba(111,227,255,.28)!important}
+        #startScreen .difficulty-options input:checked+span::after,#startScreen .weapon-options input:checked+span::after{transform:scaleX(1)}
+        #startScreen .difficulty-options label:active span,#startScreen .weapon-options label:active span{transform:scale(.96)}
+        #startScreen .difficulty-options input:focus-visible+span,#startScreen .weapon-options input:focus-visible+span{box-shadow:inset 0 0 0 2px var(--hud)!important}
+        @media(hover:hover){#startScreen .difficulty-options span:hover,#startScreen .weapon-options span:hover{color:#e6f6ff!important;border-color:rgba(111,227,255,.6)!important}}
+        #startScreen #startButton{position:relative;overflow:hidden;clip-path:polygon(16px 0,100% 0,100% calc(100% - 16px),calc(100% - 16px) 100%,0 100%,0 16px);border:0;border-radius:0!important;background:linear-gradient(100deg,#ffd27e,#ff9d3d 48%,#ff6236)!important;color:#1d0c02!important;font-weight:900;font-size:16px!important;letter-spacing:.34em!important;text-shadow:0 1px 0 rgba(255,255,255,.4);box-shadow:none!important;transition:transform .08s,filter .2s}
+        #startScreen #startButton::before{content:'\25B6';display:inline-block;margin-right:12px;font-size:12px;transform:translateY(-1px)}
+        #startScreen #startButton::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:30%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55),transparent);transform:skewX(-20deg);animation:menuShine 3.2s ease-in-out infinite}
+        #startScreen #startButton:active{transform:scale(.98);filter:brightness(1.1)}
+        @keyframes menuShine{0%,55%{left:-40%}85%,100%{left:130%}}
+        #startScreen .menu-audio input[type=checkbox]{accent-color:var(--hud)}
+        @media(prefers-reduced-motion:reduce){#startScreen #startButton::after{animation:none;display:none}}
+        @media (orientation:portrait){
+            #startScreen .menu-content{background:linear-gradient(180deg,rgba(4,10,22,0) 0%,rgba(4,10,22,.5) 18%,rgba(4,10,22,.84) 100%)!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin-left:-10px;margin-right:-10px;width:calc(100% + 20px)!important;padding:14px 16px 12px!important}
+        }
+        @media (orientation:portrait) and (min-height:700px){
+            #startScreen .compact-title{position:fixed;left:18px;right:18px;top:35vh;z-index:2;pointer-events:none}
+            #startScreen .compact-title h1{font-size:clamp(36px,11vw,56px)!important}
+            #startScreen .compact-title .menu-subtitle{font-size:11px!important}
+            #startScreen fieldset{margin:12px 0 0!important}
+            #startScreen .difficulty-options span,#startScreen .weapon-options span{min-height:46px}
+            #startScreen #startButton{padding:16px;margin-top:16px}
+        }
+        @media (orientation:landscape){
+            #startScreen .menu-content{background:linear-gradient(100deg,rgba(4,10,22,.86),rgba(4,10,22,.6))!important;border:0!important;border-left:2px solid var(--hud-dim)!important;border-radius:0!important;clip-path:polygon(0 0,calc(100% - 18px) 0,100% 18px,100% 100%,18px 100%,0 calc(100% - 18px))}
+        }
         @media(prefers-reduced-motion:reduce){#startScreen #replayEnding{animation:none;visibility:visible;opacity:.65;transform:none;clip-path:none}}
         /* Encounter UI is independent of the flex-wrapped player stats. */
         #bossHUD{--boss-color:#ff527c;position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(90%,570px);box-sizing:border-box;background:linear-gradient(110deg,#0a101ef2,#1c1422e8,#0a101ef2);border:1px solid var(--boss-color);border-radius:8px;padding:6px 11px 5px;box-shadow:0 3px 18px #0009;color:#fff;font:600 11px system-ui,sans-serif;pointer-events:none;}
@@ -596,7 +632,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v6.6</span>
+                <span id="buildVersion">v6.7</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
