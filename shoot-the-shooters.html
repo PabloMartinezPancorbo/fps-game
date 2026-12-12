@@ -663,6 +663,29 @@
         .bs-opt.camp .bp-tag{color:#8fe9ff;background:linear-gradient(180deg,#16334a,#0c1d2e)}
         .bs-opt.camp[aria-selected=true]{border-color:#6fe3ff;background:linear-gradient(100deg,rgba(14,80,112,.85),rgba(8,24,42,.92));box-shadow:inset 0 0 20px rgba(111,227,255,.3)}
         .bs-opt.camp[aria-selected=true]::after{background:#6fe3ff;box-shadow:0 0 10px #6fe3ff}
+        /* Title back in normal flow (no more pinned title over the controls); clear gap above the controls. */
+        @media (orientation:portrait) and (min-height:700px){
+            #startScreen .compact-title{position:static!important;top:auto!important;left:auto;right:auto;margin:0 0 clamp(22px,6.5vh,64px)!important}
+            #startScreen .compact-title h1{font-size:clamp(54px,16.5vw,90px)!important}
+        }
+        @media (orientation:portrait){
+            #startScreen .menu-content{background:linear-gradient(180deg,rgba(4,10,22,0) 0%,rgba(4,10,22,0) 26%,rgba(4,10,22,.5) 38%,rgba(4,10,22,.84) 100%)!important}
+        }
+        /* Details & controls opens as a sheet, so nothing in the menu moves. */
+        #startScreen .menu-extras details[open]{flex-basis:auto}
+        #startScreen .menu-extras:has(details[open]){flex-wrap:nowrap}
+        #startScreen .details-sheet{display:none}
+        #startScreen details[open] .details-sheet{position:fixed;inset:0;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+        #startScreen .ds-panel{position:relative;width:min(100%,520px);max-height:84vh;display:flex;flex-direction:column;padding:16px 16px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,rgba(8,26,44,.97),rgba(5,10,20,.98));border-top:2px solid var(--hud);clip-path:polygon(22px 0,calc(100% - 22px) 0,100% 22px,100% 100%,0 100%,0 22px);box-shadow:0 -10px 50px rgba(60,200,255,.2);animation:bsUp .26s cubic-bezier(.2,.9,.25,1);color:#d0e1ef;font-size:12px;line-height:1.5}
+        #startScreen .ds-head{color:#8fe9ff}
+        #startScreen .ds-head::before{background:var(--hud);box-shadow:0 0 10px var(--hud)}
+        #startScreen .ds-head .bs-close{border-color:rgba(111,227,255,.45);background:rgba(111,227,255,.08);color:#d6f6ff}
+        #startScreen .ds-body{overflow-y:auto;overscroll-behavior:contain;padding:0 4px}
+        #startScreen .ds-body p{margin:0 0 8px}
+        #startScreen .ds-body .menu-intro{font-family:'Anton Title',Impact,sans-serif;font-size:18px;letter-spacing:.08em;color:#fff;text-transform:uppercase}
+        #startScreen .ds-body #recordPanel{margin:4px 0 10px;padding:10px 12px;border:1px solid rgba(255,180,94,.4);background:rgba(255,160,60,.07);clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+        @media(orientation:landscape){#startScreen details[open] .details-sheet{align-items:center}#startScreen .ds-panel{max-height:92vh}}
+        @media(prefers-reduced-motion:reduce){#startScreen .ds-panel{animation:none}}
         @media(prefers-reduced-motion:reduce){#startScreen #replayEnding{animation:none;visibility:visible;opacity:.65;transform:none;clip-path:none}}
         /* Encounter UI is independent of the flex-wrapped player stats. */
         #bossHUD{--boss-color:#ff527c;position:absolute;top:max(7px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:min(90%,570px);box-sizing:border-box;background:linear-gradient(110deg,#0a101ef2,#1c1422e8,#0a101ef2);border:1px solid var(--boss-color);border-radius:8px;padding:6px 11px 5px;box-shadow:0 3px 18px #0009;color:#fff;font:600 11px system-ui,sans-serif;pointer-events:none;}
@@ -704,7 +727,7 @@
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v7.0</span>
+                <span id="buildVersion">v7.1</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -764,6 +787,7 @@
             <button id="startButton" type="button">START GAME</button>
             <div class="menu-extras">
                 <details id="missionDetails"><summary>Details &amp; controls</summary>
+                    <div class="details-sheet"><div class="bs-backdrop" data-close-details></div><div class="ds-panel" role="dialog" aria-modal="true" aria-labelledby="detailsSheetTitle"><div class="bs-head ds-head"><span id="detailsSheetTitle">MISSION INTEL</span><button type="button" class="bs-close" data-close-details aria-label="Close">&#x2715;</button></div><div class="ds-body">
                     <p class="menu-intro">61 waves · 7 bosses</p>
                     <p id="difficultyDescription" aria-live="polite"></p>
                     <p id="weaponDescription"></p>
@@ -771,6 +795,7 @@
                     <div id="recordPanel">Personal best: <strong id="bestScore">0</strong> · <span id="bestDifficulty">Normal</span><br>All-time best: <strong id="allTimeBest">0</strong></div>
                     <p>Mobile: move and swipe to aim · FIRE · BOOST · DASH · cycle powers with ↻ and USE · GUARD with saber · THROW · ULT.<br>Desktop: WASD · mouse aim · F attack · Space boost · R guard/reload · Shift dash · Q ability · E cycle · 1–6 weapon · T throw · C saber style · X ultimate.</p>
                     <div class="menu-footer"><span class="build-label">v6.5 · Crimson Siege</span></div>
+                    </div></div></div>
                 </details>
                 <button id="replayEnding" type="button" hidden aria-label="Replay ending">REPLAY ENDING</button>
             </div>
@@ -6558,6 +6583,14 @@
         var screen=document.getElementById('startScreen');
         if(screen) new MutationObserver(sync).observe(screen,{attributes:true,attributeFilter:['style']});
         sync();
+    })();
+    </script>
+    <script>
+    // Details & controls sheet: close via ✕, backdrop or Escape.
+    (function(){
+        var d=document.getElementById('missionDetails'); if(!d) return;
+        d.addEventListener('click',function(e){ if(e.target.closest('[data-close-details]')){ e.preventDefault(); d.open=false; } });
+        document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&d.open) d.open=false; });
     })();
     </script>
 </body>
