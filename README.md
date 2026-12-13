@@ -1,4 +1,4 @@
-# FPS Arena — Neon Siege
+# Omega Arena — Crimson Siege
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
@@ -383,3 +383,8 @@ An original procedural Web Audio soundtrack adds seven musical scenes: Solaris, 
 ### v4.7 — Shared finale and global difficulty seals
 
 Final boss victory in Campaign, full Boss Mob or individual final boss practice triggers the identical recorded AURA reveal and seals the completed difficulty and every lower tier across all modes. Expert completion seals all modes; the ending remains replayable from the main menu for any completed tier. Earlier boss victories and defeats do not seal difficulty. The original Part 3 MP3 was extracted and ZIP CRC verified (573,901 bytes) and is served directly at audio/aura/finale.mp3; no browser ZIP decoding is needed for the twist. Playback follows the MP3 timeline and waits for its actual ended event, with explicit tap-to-play recovery and an optional manual continue if audio is unavailable. Prior campaign completions can use Replay Ending without replaying 61 waves. 2477 deterministic assertions passed; real device audio still needs verification.
+
+
+## Experimental AI controller
+
+The initial unranked Reinforcement Lab offers live Double DQN training and frozen-policy evaluation with assisted aiming. Opt-in human demonstration capture, export and a filtered tactical imitation warm-start are available. Run `node tests/arena-rl.test.cjs` for the standalone controller checks. See [AI and camera roadmap](docs/AI_AND_CAMERA_ROADMAP.md) for scope, training configuration, limitations, generalization criteria, and the deferred third-person view. This prototype is not a validated pretrained agent.
