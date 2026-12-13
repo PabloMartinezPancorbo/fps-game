@@ -387,4 +387,4 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 
 ## Experimental AI controller
 
-The initial unranked Reinforcement Lab offers live Double DQN training and frozen-policy evaluation with assisted aiming. Human demonstration export is available but imitation learning is not yet implemented. See [AI and camera roadmap](docs/AI_AND_CAMERA_ROADMAP.md) for scope, training configuration, limitations, generalization criteria, and the deferred third-person view. This prototype is not a validated pretrained agent.
+The initial unranked Reinforcement Lab offers live Double DQN training and frozen-policy evaluation with assisted aiming. Opt-in human demonstration capture, export and a filtered tactical imitation warm-start are available. Run `node tests/arena-rl.test.cjs` for the standalone controller checks. See [AI and camera roadmap](docs/AI_AND_CAMERA_ROADMAP.md) for scope, training configuration, limitations, generalization criteria, and the deferred third-person view. This prototype is not a validated pretrained agent.
