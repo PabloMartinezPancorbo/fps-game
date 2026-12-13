@@ -787,14 +787,15 @@
             </div>
             <details id="arenaLabMenu"><summary>AI CONTROLLER &amp; REINFORCEMENT LAB</summary>
                 <label>Controller <select id="arenaController"><option value="human">Human player</option><option value="train">Train AI (unranked)</option><option value="watch">Watch AI (unranked)</option></select></label>
+                <label>Checkpoint <select id="arenaCheckpoint"><option value="latest">Latest learned policy</option><option value="demo">Human warm-start</option></select></label>
                 <label>Training budget (active seconds) <input id="arenaBudget" type="number" min="10" max="3600" value="120"></label>
                 <label>Learning rate <input id="arenaLR" type="number" min=".00001" max=".02" step=".0001" value=".0005"></label>
                 <label>Discount γ <input id="arenaGamma" type="number" min="0" max=".999" step=".01" value=".97"></label>
                 <label>Exploration ε <input id="arenaEpsilon" type="number" min="0" max="1" step=".05" value=".35"></label>
                 <label>Record human demonstration <input id="arenaRecord" type="checkbox"></label>
                 <p id="arenaLabSummary">No checkpoint loaded.</p>
-                <p>Experimental tactical DQN; assisted aim. Watch freezes weights. Human demos are recorded for future imitation learning, not yet used in training.</p>
-                <button type="button" id="arenaExportModel">Export checkpoint</button><button type="button" id="arenaExportDemo">Export demonstration</button>
+                <p>Experimental tactical DQN; assisted aim. Watch freezes weights. Record human gameplay, then learn compatible tactical choices into a separate warm-start checkpoint.</p>
+                <button type="button" id="arenaImitate">Learn from my gameplay</button><button type="button" id="arenaExportModel">Export checkpoint</button><button type="button" id="arenaExportDemo">Export demonstration</button>
             </details>
             <button id="startButton" type="button">START GAME</button>
             <div class="menu-extras">
@@ -1054,6 +1055,7 @@
                 
                 // Start button
                 document.getElementById('startButton').addEventListener('click', () => this.startGame());
+                document.getElementById('arenaImitate')?.addEventListener('click',()=>{const lab=window.ArenaRL;if(!lab)return;const result=lab.imitate();const el=document.getElementById('arenaLabSummary');if(el)el.textContent=result.message;});
                 document.getElementById('arenaExportModel')?.addEventListener('click',()=>window.ArenaRL?.exportModel());
                 document.getElementById('arenaExportDemo')?.addEventListener('click',()=>window.ArenaRL?.exportDemo());
                 document.getElementById('restartButton').addEventListener('click', () => this.restartGame());
