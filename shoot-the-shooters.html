@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
-    <title>FPS Arena - Mobile Game</title>
+    <title>Omega Arena — Crimson Siege</title>
     <link rel="preload" href="fonts/anton-title.woff" as="font" type="font/woff" crossorigin>
     <style>
         * {
@@ -712,6 +712,7 @@
         #gameContainer.concussed #afflictionOverlay{opacity:1;background:radial-gradient(ellipse at center,transparent 37%,#350409aa 76%,#ae1128bb 100%)}
         #gameContainer.poisoned #afflictionOverlay{opacity:1;box-shadow:inset 0 0 36px #67d92899}
         @media(max-height:450px) and (orientation:landscape){#bossHUD{width:min(64%,500px);padding:3px 8px}#bossSubtitle{display:none}#bossTrack{height:7px}#ui.boss-active #stats{top:59px;right:8px;left:8px}#ui.boss-active #stats .stat-item{font-size:10px;padding:4px 6px}#ui.boss-active #mapPanel{top:112px;width:65px}#afflictionHUD{top:72%}}
+        #arenaLabMenu{width:min(440px,100%);margin:8px auto;color:#d0e1ef;font:12px system-ui;text-align:left} #arenaLabMenu summary{cursor:pointer;color:#8fe9ff;font-weight:800;text-align:center;padding:5px} #arenaLabMenu label{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:5px 0} #arenaLabMenu select,#arenaLabMenu input[type=number]{background:#17243b;color:white;border:1px solid #7186a2;border-radius:5px;padding:3px;max-width:60%} #arenaLabMenu button{color:#8fe9ff;background:#102238;border:1px solid #50748f;border-radius:5px;padding:5px;margin:3px} #arenaAgentHUD{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#081b2eee;color:#8fe9ff;padding:6px 10px;border:1px solid #50748f;border-radius:5px;font:600 11px system-ui;white-space:nowrap} #arenaAgentHUD[hidden]{display:none} .arena-agent .mobile-controls{pointer-events:none!important;visibility:hidden} .arena-agent .mobile-controls *{pointer-events:none!important}
     </style>
 </head>
 <body>
@@ -719,7 +720,7 @@
         <canvas id="gameCanvas"></canvas>
         
         <div id="ui"><div id="bossHUD" hidden><div class="boss-title-row"><span id="bossRank"></span><span id="bossName"></span><span id="bossPhase"></span></div><div id="bossSubtitle"></div><div id="bossTrack" role="meter" aria-label="Boss health" aria-valuemin="0" aria-valuemax="100"><div id="bossTrail"></div><div id="bossFill"></div></div><div class="boss-bottom-row"><span id="bossHP"></span><span id="bossStatus"></span></div></div><div id="afflictionHUD" hidden></div><div id="afflictionOverlay"></div>
-            <div id="crosshair"></div><div id="bossCinematic" hidden></div><canvas id="weakPointCanvas" hidden aria-label="Timed robot weak point challenge"></canvas><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span><span id="chapterName">NEON METROPOLIS</span></div>
+            <div id="crosshair"></div><div id="arenaAgentHUD" hidden></div><div id="bossCinematic" hidden></div><canvas id="weakPointCanvas" hidden aria-label="Timed robot weak point challenge"></canvas><div id="mapPanel"><canvas id="cityMap" width="180" height="180"></canvas><span id="districtName">CENTRAL ARENA</span><span id="chapterName">NEON METROPOLIS</span></div>
             <div id="stats">
                 <div class="stat-item health">❤️ <span id="health">100</span></div>
                 <div class="stat-item ammo">🔫 <span id="ammo">30</span>/<span id="maxAmmo">30</span></div>
@@ -739,7 +740,7 @@
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
             <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT MODE</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
-            <header class="compact-title"><h1 data-text="FPS ARENA">FPS ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
+            <header class="compact-title"><h1 data-text="OMEGA ARENA">OMEGA ARENA</h1><p class="menu-subtitle">CRIMSON SIEGE</p></header>
             <fieldset id="modePicker" style="border:0;width:min(440px,100%);margin:8px auto 0">
                 <legend style="font-size:12px;letter-spacing:2px;color:#cbd5e1;margin:0 auto 5px">GAME MODE</legend>
                 <div class="difficulty-options" style="grid-template-columns:repeat(2,1fr)">
@@ -784,6 +785,17 @@
                 <label><input id="musicToggle" type="checkbox" checked> Music</label>
                 <input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="35">
             </div>
+            <details id="arenaLabMenu"><summary>AI CONTROLLER &amp; REINFORCEMENT LAB</summary>
+                <label>Controller <select id="arenaController"><option value="human">Human player</option><option value="train">Train AI (unranked)</option><option value="watch">Watch AI (unranked)</option></select></label>
+                <label>Training budget (active seconds) <input id="arenaBudget" type="number" min="10" max="3600" value="120"></label>
+                <label>Learning rate <input id="arenaLR" type="number" min=".00001" max=".02" step=".0001" value=".0005"></label>
+                <label>Discount γ <input id="arenaGamma" type="number" min="0" max=".999" step=".01" value=".97"></label>
+                <label>Exploration ε <input id="arenaEpsilon" type="number" min="0" max="1" step=".05" value=".35"></label>
+                <label>Record human demonstration <input id="arenaRecord" type="checkbox"></label>
+                <p id="arenaLabSummary">No checkpoint loaded.</p>
+                <p>Experimental tactical DQN; assisted aim. Watch freezes weights. Human demos are recorded for future imitation learning, not yet used in training.</p>
+                <button type="button" id="arenaExportModel">Export checkpoint</button><button type="button" id="arenaExportDemo">Export demonstration</button>
+            </details>
             <button id="startButton" type="button">START GAME</button>
             <div class="menu-extras">
                 <details id="missionDetails"><summary>Details &amp; controls</summary>
@@ -837,6 +849,8 @@
         <div id="debugConsole"></div>
     </div>
 
+    <script src="rl/nn.js"></script>
+    <script src="rl/arena-lab.js"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script>
@@ -1040,12 +1054,14 @@
                 
                 // Start button
                 document.getElementById('startButton').addEventListener('click', () => this.startGame());
+                document.getElementById('arenaExportModel')?.addEventListener('click',()=>window.ArenaRL?.exportModel());
+                document.getElementById('arenaExportDemo')?.addEventListener('click',()=>window.ArenaRL?.exportDemo());
                 document.getElementById('restartButton').addEventListener('click', () => this.restartGame());
                 document.getElementById('replayEnding').addEventListener('click',()=>{
                     if(this.gameState.isPlaying||this.campaignDifficultyFloor()===0)return;
                     this.resetAssistant();this.initMusic();document.getElementById('startScreen').style.display='none';this.beginAuraFinale(true);
                 });
-                document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) this.gameOver(); this.resetAssistant(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
+                document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) {if(this.arenaRL)this.arenaRL.aborted=true;this.gameOver();} this.resetAssistant(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
                 document.getElementById('menuButton').addEventListener('click', () => {
                     this.resetAssistant();document.getElementById('gameOverScreen').style.display = 'none';
                     document.getElementById('startScreen').style.display = 'flex';
@@ -3915,7 +3931,7 @@
             }
 
             applyLook(dx, dy, sensitivity) {
-                if (!this.gameState.isPlaying||this.cinematic||this.hero.challenge) return;
+                if (!this.gameState.isPlaying||this.cinematic||this.hero.challenge||this.arenaRL?.controlled) return;
                 this.mouse.x = (this.mouse.x - dx * sensitivity) % (Math.PI * 2);
                 const limit = Math.PI / 2 - 0.015;
                 this.mouse.y = Math.max(-limit, Math.min(limit, this.mouse.y - dy * sensitivity));
@@ -3940,7 +3956,7 @@
                 for(const type of ['pointerup','pointercancel','lostpointercapture'])challengeCanvas.addEventListener(type,e=>{if(pointer===e.pointerId){pointer=null;last=null;}});
                 const movementKeys = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight']);
                 document.addEventListener('keydown', e => {
-                    if (!this.gameState.isPlaying) return;
+                    if (!this.gameState.isPlaying||this.arenaRL?.controlled) return;
                     if(this.hero.challenge){if(/^Digit[1-5]$/.test(e.code)&&!e.repeat){e.preventDefault();this.hitWeakPoint(Number(e.code.slice(-1))-1);}return;}
                     if(e.code==='KeyX'){e.preventDefault();if(!e.repeat)this.activateUltimate();return;}
                     if (movementKeys.has(e.code)) {
@@ -3976,7 +3992,7 @@
                 };
                 this.mobileControls.resetPointers.push(stopDrag);
                 this.canvas.addEventListener('pointerdown', e => {
-                    if (!this.gameState.isPlaying || e.pointerType !== 'mouse' || e.button !== 0) return;
+                    if (!this.gameState.isPlaying || this.arenaRL?.controlled || e.pointerType !== 'mouse' || e.button !== 0) return;
                     if (document.pointerLockElement === this.canvas) { this.shoot(); return; }
                     drag = { id: e.pointerId, x: e.clientX, y: e.clientY };
                     dragged = false;
@@ -4153,6 +4169,7 @@
             }
 
             saveBestScore() {
+                if(this.arenaRL?.controlled)return;
                 if(this.gameMode==='bossMob'&&this.bossTest!=='all')return;
                 const key=this.difficultyKey, score=this.gameState.score, scores=this.activeScores();
                 if(score<=scores[key])return;
@@ -4192,6 +4209,7 @@
             }
             updateMenu() {
                 this.applyDifficultySeal();
+                const labSummary=document.getElementById('arenaLabSummary');if(labSummary&&window.ArenaRL)labSummary.textContent=window.ArenaRL.summary();
                 const key = document.querySelector('input[name="difficulty"]:checked').value;
                 const w = WEAPONS[document.querySelector('input[name="startingWeapon"]:checked').value];
                 const d = DIFFICULTIES[key];
@@ -4461,6 +4479,8 @@
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
                 if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.showAuraHologram(false);this.assistantSay('intro',true);}else this.spawnModeWave();
                 
+                this.arenaRL=window.ArenaRL?new window.ArenaRL.Lab():null;
+                this.arenaRL?.start(this);
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
             }
@@ -4732,7 +4752,8 @@
             gameOver(victory=false) {
                 if (!this.gameState.isPlaying) return;
                 this.lastCampaignVictory=this.finalBossRevealEligible(victory,this.gameState.wave);
-                if(this.lastCampaignVictory)this.advanceCampaignDifficulty(this.difficultyKey);
+                if(this.lastCampaignVictory&&!this.arenaRL?.controlled)this.advanceCampaignDifficulty(this.difficultyKey);
+                this.arenaRL?.finish(this,victory);
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
@@ -4767,6 +4788,7 @@
                 document.getElementById('bossHUD').hidden=true;document.getElementById('ui').classList.remove('boss-active');
                 document.getElementById('finalScore').textContent = 'Final Score: ' + this.gameState.score+' · '+this.modeWaveLabel();
                 document.getElementById('finalRecord').textContent=this.gameMode==='bossMob'&&this.bossTest!=='all'?'Practice · score not recorded':(this.gameState.score>this.runStartBest?'New personal best! · ':'Personal best: ')+this.activeScores()[this.difficultyKey]+' ('+this.difficulty.name+')';
+                if(this.arenaRL?.controlled){const a=this.arenaRL;document.getElementById('finalRecord').textContent='AI · unranked · '+(a.result?.status||'ended')+' · reward '+a.total.toFixed(2)+' · '+a.decisions+' decisions'+(a.persisted?'':' · storage unavailable');}
                 document.getElementById('restartButton').textContent=this.lastCampaignVictory?'NEXT CHALLENGE':'PLAY AGAIN';
                 if(this.lastCampaignVictory){this.beginAuraFinale();}else{
                     document.getElementById('gameOverScreen').style.display = 'flex';
@@ -6489,6 +6511,7 @@
                     else{
                     this.updateAssistant(dt);this.updateHero(dt);this.updateEasyRecovery(dt);
                     if(this.gameState.isPlaying){this.updateEncounterClock(dt);
+                    if(this.arenaRL?.tick(this,dt)===false)return;
                     this.updatePlayer(dt);
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
