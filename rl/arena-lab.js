@@ -2,7 +2,7 @@
 // Live, assisted tactical policy. No direct damage, teleportation or altered combat rules.
 (function(root){
   const ACTIONS=['hold','advance + fire','retreat + fire','strafe left + fire','strafe right + fire','fire','reload / guard','dash'];
-  const INPUTS=18, KEY='omega-arena-rl-v1', DEMO='omega-arena-demo-v1';
+  const INPUTS=18, KEY='omega-arena-rl-v1', DEMO='omega-arena-demo-v1', MAX_DEMO_ROWS=3000;
   const clip=(x,a=0,b=1)=>Math.max(a,Math.min(b,x));
   const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x));
   const read=(id,fallback,min,max)=>{const n=Number(document.getElementById(id)?.value);return Number.isFinite(n)?clip(n,min,max):fallback;};
@@ -43,6 +43,52 @@
     return model&&JSON.stringify(model.sizes)===JSON.stringify(sizes)&&
       ['W','b'].every(k=>Array.isArray(model[k])&&model[k].length===sizes.length-1&&model[k].every((a,i)=>Array.isArray(a)&&a.length===(k==='W'?sizes[i]*sizes[i+1]:sizes[i+1])&&a.every(Number.isFinite)));
   }
+  // Only label samples that fit the exact macro-action vocabulary. No fabricated
+  // low-level aiming labels; jetpack, powers, diagonal movements and taps may be absent.
+  function demoLabel(row){
+    if(row.boost||row.special||row.dash)return null;
+    const keys=new Set(row.keys||[]),m=row.move||[0,0];
+    const x=(m[0]||0)+Number(keys.has('KeyD')||keys.has('ArrowRight'))-Number(keys.has('KeyA')||keys.has('ArrowLeft'));
+    const z=-(m[1]||0)+Number(keys.has('KeyW')||keys.has('ArrowUp'))-Number(keys.has('KeyS')||keys.has('ArrowDown'));
+    const right=Math.abs(x)>.25, forward=Math.abs(z)>.25;
+    if(right&&forward)return null;
+    if(row.guard||row.reload)return !right&&!forward&&!row.fire?6:null;
+    if(row.fire){if(!row.s?.[5])return null;return forward?(z>0?1:2):right?(x<0?3:4):5;}
+    return !right&&!forward?0:null;
+  }
+  function demoRows(data){
+    if(Array.isArray(data.runs))return data.runs.flatMap(r=>r.rows||[]);
+    return Array.isArray(data.rows)?data.rows:[];
+  }
+  function imitate(){
+    if(!root.NN)return {ok:false,message:'Network unavailable.'};
+    const groups=Array.from({length:ACTIONS.length},()=>[]);
+    for(const row of demoRows(load(DEMO,{}))){
+      const a=demoLabel(row);
+      if(a!==null&&Array.isArray(row.s)&&row.s.length===INPUTS&&row.s.every(Number.isFinite))groups[a].push(row.s);
+    }
+    const usable=groups.reduce((n,g)=>n+g.length,0), active=groups.map((g,i)=>g.length?i:-1).filter(i=>i>=0);
+    if(usable<20||active.length<2||!active.some(i=>i>=1&&i<=5))return {ok:false,message:'Record more varied combat: need at least 20 compatible samples, including a firing action.'};
+    const net=new root.NN.MLP([INPUTS,64,64,ACTIONS.length]);
+    // Balanced mini-batches of labelled human tactical choices. Softmax cross-
+    // entropy initializes action preferences, not calibrated Q-values.
+    const updates=60;
+    for(let i=0;i<updates;i++){
+      const batch=[];
+      for(let j=0;j<16;j++){
+        const a=active[Math.floor(Math.random()*active.length)],g=groups[a];
+        const x=Float32Array.from(g[Math.floor(Math.random()*g.length)]),q=net.forward(x);
+        const max=Math.max(...q),p=Float32Array.from(q,v=>Math.exp(v-max));const sum=p.reduce((a,b)=>a+b,0);
+        for(let k=0;k<p.length;k++)p[k]=p[k]/sum-Number(k===a);
+        batch.push({x,grad:p});
+      }
+      net.train(batch,.001);
+    }
+    const data=load(KEY,{});
+    data.imitationModel=net.toJSON();data.imitation={samples:usable,updates,counts:groups.map(g=>g.length)};
+    if(!save(KEY,data))return {ok:false,message:'Storage full or unavailable; imitation checkpoint not saved.'};
+    return {ok:true,message:'Human warm-start saved · '+usable+' samples · '+updates+' updates. Select Human warm-start before Train or Watch.'};
+  }
   class Lab{
     constructor(){
       this.mode=document.getElementById('arenaController')?.value||'human';
@@ -57,16 +103,21 @@
       this.config.epsEnd=Math.min(.03,this.config.epsStart);
       this.agent=new root.NN.DQNAgent(INPUTS,ACTIONS,this.config);
       this.saved=load(KEY,{});
-      if(validWeights(this.saved.model,this.agent.net.sizes)){
-        this.agent.net=root.NN.MLP.fromJSON(this.saved.model);
+      const source=document.getElementById('arenaCheckpoint')?.value||'latest';
+      const useDemo=source==='demo'||(!validWeights(this.saved.model,this.agent.net.sizes)&&validWeights(this.saved.imitationModel,this.agent.net.sizes));
+      const weights=useDemo?this.saved.imitationModel:this.saved.model;
+      this.priorSteps=0;this.checkpointSource='untrained';
+      if(validWeights(weights,this.agent.net.sizes)){
+        this.agent.net=root.NN.MLP.fromJSON(weights);
         this.agent.target.copyFrom(this.agent.net);
-        this.priorSteps=Number.isFinite(this.saved.steps)?this.saved.steps:0;
-      }else{this.saved={};this.priorSteps=0;}
+        this.priorSteps=!useDemo&&Number.isFinite(this.saved.steps)?this.saved.steps:0;
+        this.checkpointSource=useDemo?'human warm-start':'RL checkpoint';
+      }
     }
     start(g){
       this.previousStats={score:g.gameState.score,health:g.gameState.health};
       document.getElementById('gameContainer')?.classList.toggle('arena-agent',this.controlled);
-      const hud=document.getElementById('arenaAgentHUD');if(hud){hud.hidden=!this.controlled&&!this.recording;hud.textContent=this.controlled?(this.training?'RL TRAINING':'RL EVALUATION')+' · '+(this.priorSteps?'checkpoint loaded':'untrained network'):'DEMONSTRATION RECORDING';}
+      const hud=document.getElementById('arenaAgentHUD');if(hud){hud.hidden=!this.controlled&&!this.recording;hud.textContent=this.controlled?(this.training?'RL TRAINING':'RL EVALUATION')+' · '+this.checkpointSource:'DEMONSTRATION RECORDING';}
     }
     apply(g,obs,dt){
       // Bounded target-centering is assistance, not learned low-level aim.
@@ -92,7 +143,7 @@
       if(!this.controlled){
         if(sample){this.acc=0;this.previous=obs.features;
           const m=g.mobileControls.moveJoystick;
-          if(this.demo.length<15000)this.demo.push({t:this.elapsed,s:Array.from(obs.features),yaw:g.mouse.x,pitch:g.mouse.y,keys:[...g.keys],move:[m.x,m.y],fire:!!g.fireHeld,guard:!!g.guardHeld,boost:!!g.boostHeld,weapon:g.weaponKey,score:g.gameState.score,health:g.gameState.health,wave:g.gameState.wave});
+          if(this.demo.length<MAX_DEMO_ROWS)this.demo.push({t:this.elapsed,s:Array.from(obs.features),yaw:g.mouse.x,pitch:g.mouse.y,keys:[...g.keys],move:[m.x,m.y],fire:!!g.fireHeld,guard:!!g.guardHeld,boost:!!g.boostHeld||g.keys.has('Space')||g.keys.has('KeyJ'),reload:!!g.gameState.isReloading,dash:g.hero.dash>0,special:!!(g.hero.grapple||g.hero.thrown||g.hero.ultimateFreeze>0||g.hero.shield>0||g.hero.slow>0),weapon:g.weaponKey,score:g.gameState.score,health:g.gameState.health,wave:g.gameState.wave});
           const hud=document.getElementById('arenaAgentHUD');if(hud)hud.textContent='DEMO · '+this.demo.length+' samples';
         }return true;
       }
@@ -116,7 +167,7 @@
       if(this.ended)return;this.ended=true;
       document.getElementById('gameContainer')?.classList.remove('arena-agent');
       const hud=document.getElementById('arenaAgentHUD');if(hud)hud.hidden=true;
-      if(this.recording){save(DEMO,{schema:1,description:'Sampled human controls; not macro-action labels',mode:g.gameMode,difficulty:g.difficultyKey,rows:this.demo});}
+      if(this.recording){const prior=load(DEMO,{});const runs=[...(prior.runs||[]),{mode:g.gameMode,difficulty:g.difficultyKey,rows:this.demo}].slice(-8);let count=runs.reduce((n,r)=>n+r.rows.length,0);while(count>MAX_DEMO_ROWS&&runs.length>1)count-=runs.shift().rows.length;this.persisted=save(DEMO,{schema:2,description:'Sampled human controls; only compatible macros can be labelled',runs});}
       if(!this.controlled)return;
       const status=this.timedOut?'budget':this.aborted?'aborted':victory?'win':g.gameState.health<=0?'death':'stopped';
       const current={score:g.gameState.score,health:g.gameState.health};
@@ -124,13 +175,13 @@
         const r=reward(this.previousStats,current,this.acc,status);this.total+=r;
         if(this.training&&['win','death'].includes(status))this.agent.remember(this.previous,this.action,r,new Float32Array(INPUTS),true);
       }
-      const result={status,mode:this.mode,gameMode:g.gameMode,bossTest:g.bossTest,difficulty:g.difficultyKey,wave:g.gameState.wave,score:g.gameState.score,health:g.gameState.health,seconds:this.elapsed,decisions:this.decisions,reward:this.total,config:this.config};
+      const result={status,mode:this.mode,checkpointSource:this.checkpointSource,gameMode:g.gameMode,bossTest:g.bossTest,difficulty:g.difficultyKey,wave:g.gameState.wave,score:g.gameState.score,health:g.gameState.health,seconds:this.elapsed,decisions:this.decisions,reward:this.total,config:this.config};
       const data=this.saved||{};data.history=[...(data.history||[]).slice(-49),result];
       if(this.training&&this.agent.steps){data.model=this.agent.net.toJSON();data.steps=this.priorSteps+this.agent.steps;}
       this.persisted=save(KEY,data);
       this.result=result;
     }
   }
-  const api={Lab,ACTIONS,INPUTS,reward,validWeights,exportModel:()=>download('omega-arena-checkpoint.json',load(KEY,{})),exportDemo:()=>download('omega-arena-demonstration.json',load(DEMO,{})),summary:()=>{const d=load(KEY,{}),h=d.history||[],last=h[h.length-1];return (d.steps||0)+' training transitions saved'+(last?' · Last '+last.mode+': W'+last.wave+', score '+last.score+', '+last.status:'');}};
+  const api={Lab,ACTIONS,INPUTS,reward,validWeights,demoLabel,imitate,exportModel:()=>download('omega-arena-checkpoint.json',load(KEY,{})),exportDemo:()=>download('omega-arena-demonstration.json',load(DEMO,{})),summary:()=>{const d=load(KEY,{}),h=d.history||[],last=h[h.length-1];return (d.steps||0)+' RL transitions · '+demoRows(load(DEMO,{})).length+' demo samples'+(d.imitation?' · Human warm-start available':'')+(last?' · Last '+last.mode+': W'+last.wave+', score '+last.score+', '+last.status:'');}};
   if(typeof module==='object'&&module.exports)module.exports=api;else root.ArenaRL=api;
 })(typeof window!=='undefined'?window:globalThis);
