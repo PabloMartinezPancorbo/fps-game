@@ -2809,6 +2809,39 @@
                     }catch(error){this.reaperModelFailed=true;console.warn('Reaper GLB validation failed',error);}
                 },undefined,error=>{this.reaperModelLoading=false;this.reaperModelFailed=true;console.warn('Reaper GLB unavailable; using procedural body',error);});
             }
+            // Hero skin: anatomical vertex mapping on the original complete skinned mesh.
+            heroSkinColour(x,y,z,nx,ny,nz){
+                const smooth=(a,b,t)=>{let v=Math.max(0,Math.min(1,(t-a)/(b-a)));return v*v*(3-2*v);};
+                const band=(a,b,t,w=.025)=>smooth(a,a+w,t)*(1-smooth(b-w,b,t));
+                const ax=Math.abs(x),front=smooth(-.04,.08,z);
+                const helmet=band(1.53,1.94,y),visor=helmet*band(1.67,1.77,y,.012)*front;
+                const chest=band(1.17,1.49,y)*front*(1-smooth(.25,.34,ax));
+                const back=band(1.12,1.48,y)*(1-front)*(1-smooth(.24,.34,ax));
+                const shoulder=band(.26,.43,ax)*band(1.28,1.53,y);
+                const arm=band(.44,.80,ax)*band(1.22,1.48,y);
+                const thigh=band(.63,.91,y)*(.4+.6*front),shin=band(.12,.46,y),boot=1-smooth(.12,.19,y);
+                const plate=Math.max(helmet,chest,back,shoulder,arm,thigh,shin,boot);
+                const seam=Math.max(chest*(1-smooth(.012,.035,ax)),shin*Math.pow(Math.max(0,Math.cos(ax*52)),16),arm*Math.pow(Math.max(0,Math.cos(ax*44)),18));
+                const blue=Math.max(visor,chest*band(.065,.105,ax,.009),shin*band(.095,.13,ax,.009),band(.92,.97,y)*front);
+                const silver=[.66,.72,.80],dark=[.025,.035,.055],accent=[.015,.19,.95];
+                return silver.map((v,i)=>{let base=dark[i]+(v-dark[i])*plate*(1-.85*seam);return base*(1-blue)+accent[i]*blue;});
+            }
+            createHeroSkinnedBody(){
+                const t=this.reaperModelTemplate;if(!t)return null;
+                const root=t.scene.clone(true),original=[],cloned=[];
+                t.scene.traverse(o=>original.push(o));root.traverse(o=>cloned.push(o));
+                const nodes=new Map(original.map((o,i)=>[o,cloned[i]])),body=nodes.get(t.mesh),bones=t.mesh.skeleton.bones.map(b=>nodes.get(b));
+                if(!body||bones.some(b=>!b))throw Error('Hero skeleton clone incomplete');
+                body.bind(new THREE.Skeleton(bones,t.mesh.skeleton.boneInverses.map(m=>m.clone())),t.mesh.bindMatrix.clone());
+                body.geometry=t.mesh.geometry.clone();
+                const p=body.geometry.attributes.position,n=body.geometry.attributes.normal,col=new Float32Array(p.count*3);
+                for(let i=0;i<p.count;i++)col.set(this.heroSkinColour(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i)),i*3);
+                body.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));
+                body.material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,skinning:true,metalness:.55,roughness:.43});
+                body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;
+                root.rotation.y=Math.PI;
+                return {root,body,map:new Map(bones.map(b=>[b.name,b])),rest:new Map(bones.map(b=>[b.name,b.quaternion.clone()]))};
+            }
             reaperBodyColour(y,nx,ny,nz){
                 // Restrained colour zones on the actual anatomical surface. The uploaded ornate
                 // artwork remains on separate hard plates rather than wallpapering the body.
