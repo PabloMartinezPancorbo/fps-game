@@ -713,7 +713,20 @@
         #gameContainer.poisoned #afflictionOverlay{opacity:1;box-shadow:inset 0 0 36px #67d92899}
         @media(max-height:450px) and (orientation:landscape){#bossHUD{width:min(64%,500px);padding:3px 8px}#bossSubtitle{display:none}#bossTrack{height:7px}#ui.boss-active #stats{top:59px;right:8px;left:8px}#ui.boss-active #stats .stat-item{font-size:10px;padding:4px 6px}#ui.boss-active #mapPanel{top:112px;width:65px}#afflictionHUD{top:72%}}
     </style>
-</head>
+<style>
+body.rl-watching .mobile-controls{display:none!important}
+body.rl-watching #stats{right:10px!important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:center}
+body.rl-watching #stats .stat-item{min-width:0;padding:5px 4px;font-size:clamp(10px,2.8vw,14px);text-align:center;white-space:nowrap}
+body.rl-watching #stats .stat-item:nth-child(5){grid-column:1/4;white-space:normal}
+body.rl-watching #quitButton{grid-column:4;grid-row:2;justify-self:stretch}
+body.rl-watching #buildVersion{display:none}
+body.rl-watching #mapPanel{top:var(--rl-map-top,150px)!important;right:8px!important;width:clamp(68px,23vw,104px)}
+#rlBrain{box-sizing:border-box;font-size:12px;overflow:auto;max-height:42vh;z-index:161!important}
+#rlBrain strong{font-size:12px}
+#rlBrain #rlCanvas{max-height:140px;object-fit:contain}
+#rlBrain #rlThirdCanvas{max-height:120px;object-fit:contain}
+#rlBrain #rlInfo{font-size:11px;overflow-wrap:anywhere}
+</style></head>
 <body>
     <div id="gameContainer">
         <canvas id="gameCanvas"></canvas>
@@ -6532,7 +6545,7 @@
                 this.qualityElapsed=0;this.qualityFrames=0;
             }
             rlSpectator(dt){
-                const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;
+                const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;document.body.classList.toggle('rl-watching',active);if(active){const stats=document.getElementById('stats').getBoundingClientRect(),hero=document.getElementById('heroHUD').getBoundingClientRect(),fuel=document.getElementById('jetpackHUD').getBoundingClientRect(),map=document.getElementById('mapPanel'),brain=document.getElementById('rlBrain');document.body.style.setProperty('--rl-map-top',(stats.bottom+8)+'px');const top=Math.max(hero.bottom,fuel.bottom,map.getBoundingClientRect().bottom)+8;brain.style.top='auto';brain.style.bottom='8px';brain.style.width='min(340px,calc(100vw - 16px))';brain.style.maxHeight=Math.max(40,Math.min(innerHeight*.42,innerHeight-top-8))+'px';}
                 if(!active){if(this.rlBody)this.rlBody.root.visible=false;return;}
                 if(!this.reaperModelTemplate){this.requestReaperModel({userData:{}});return;}
                 if(!this.rlBody){try{this.rlBody=this.createHeroSkinnedBody();this.scene.add(this.rlBody.root);this.rlBody.root.traverse(o=>o.layers.set(2));this.rlThirdCamera=new THREE.PerspectiveCamera(60,16/9,.05,150);this.rlThirdCamera.layers.enable(2);this.rlThirdRenderer=new THREE.WebGLRenderer({canvas:document.getElementById('rlThirdCanvas'),antialias:true});this.rlThirdRenderer.setSize(480,270,false);this.rlThirdRenderer.setClearColor(0x101827);this.rlThirdRenderer.shadowMap.enabled=true;}catch(e){panel.querySelector('small').textContent=e.message;return;}}
@@ -6544,7 +6557,7 @@
                 let desired=p.clone().add(new THREE.Vector3(Math.sin(yaw)*4,1.3,Math.cos(yaw)*4)),ray=desired.clone().sub(p),len=ray.length(),hit=this.firstSolidHit(p,ray.clone().normalize(),len,.04);if(hit&&Number.isFinite(hit.distance))desired.copy(p).addScaledVector(ray.normalize(),Math.max(.4,hit.distance-.25));
                 this.rlThirdCamera.position.copy(desired);this.rlThirdCamera.lookAt(p.x,p.y-.35,p.z);this.rlThirdRenderer.render(this.scene,this.rlThirdCamera);
             }
-            rlInit(){this.rlActive=document.getElementById('rlMode').checked;let mode=document.getElementById('rlAlgorithm').value;if(this.rlAlgorithm!==mode){this.rlNet=null;this.rlReplay=[];this.rlTrajectory=[]}this.rlAlgorithm=mode;document.querySelector('#rlBrain strong').textContent='Live '+mode+' brain';this.rlClock=0;this.rlLast=null;this.rlWantsFire=false;this.rlReplay=this.rlReplay||[];if(!this.rlNet){try{this.rlNet=JSON.parse(localStorage.getItem('fps-rl-v4-'+this.rlAlgorithm))}catch{}if(!this.rlNet)this.rlNet={a:Array.from({length:32},()=>Array.from({length:42},()=>Math.random()*.4-.2)),b:Array(32).fill(0),c:Array.from({length:17},()=>Array.from({length:32},()=>Math.random()*.2-.1)),d:Array(17).fill(0),updates:0};this.rlTarget=JSON.parse(JSON.stringify(this.rlNet))}document.getElementById('rlBrain').hidden=!this.rlActive;}
+            rlInit(){this.rlActive=document.getElementById('rlMode').checked;document.body.classList.toggle('rl-watching',this.rlActive);let mode=document.getElementById('rlAlgorithm').value;if(this.rlAlgorithm!==mode){this.rlNet=null;this.rlReplay=[];this.rlTrajectory=[]}this.rlAlgorithm=mode;document.querySelector('#rlBrain strong').textContent='Live '+mode+' brain';this.rlClock=0;this.rlLast=null;this.rlWantsFire=false;this.rlReplay=this.rlReplay||[];if(!this.rlNet){try{this.rlNet=JSON.parse(localStorage.getItem('fps-rl-v4-'+this.rlAlgorithm))}catch{}if(!this.rlNet)this.rlNet={a:Array.from({length:32},()=>Array.from({length:42},()=>Math.random()*.4-.2)),b:Array(32).fill(0),c:Array.from({length:17},()=>Array.from({length:32},()=>Math.random()*.2-.1)),d:Array(17).fill(0),updates:0};this.rlTarget=JSON.parse(JSON.stringify(this.rlNet))}document.getElementById('rlBrain').hidden=!this.rlActive;}
             rlForward(n,x){let h=n.a.map((w,i)=>Math.tanh(n.b[i]+w.reduce((a,v,j)=>a+v*x[j],0)));return {h,q:n.c.map((w,i)=>n.d[i]+w.reduce((a,v,j)=>a+v*h[j],0))}}
             rlLearn(x,reward,done=false){if(!this.rlLast)return;if(this.rlAlgorithm==='PPO'){this.rlPPO(x,reward,done);return}let n=this.rlNet;this.rlReplay.push({...this.rlLast,r:reward,y:x,done});if(this.rlReplay.length>2048)this.rlReplay.shift();for(let i=0;i<8;i++){let e=this.rlReplay[Math.floor(Math.random()*this.rlReplay.length)],p=this.rlForward(n,e.x),q=this.rlForward(n,e.y).q,a=this.rlValid(e.y).reduce((best,k)=>q[k]>q[best]?k:best,this.rlValid(e.y)[0]),err=Math.max(-1,Math.min(1,p.q[e.a]-e.r-(e.done?0:.97*(this.rlAlgorithm==='DQN'?Math.max(...this.rlValid(e.y).map(k=>this.rlForward(this.rlTarget,e.y).q[k])):this.rlForward(this.rlTarget,e.y).q[a]))));for(let j=0;j<32;j++){let g=err*n.c[e.a][j]*(1-p.h[j]**2);for(let k=0;k<42;k++)n.a[j][k]-=.003*g*e.x[k];n.b[j]-=.003*g;n.c[e.a][j]-=.003*err*p.h[j]}n.d[e.a]-=.003*err;if(++n.updates%100===0)this.rlTarget=JSON.parse(JSON.stringify(n))}if(done||n.updates%200===0)try{localStorage.setItem('fps-rl-v4-'+this.rlAlgorithm,JSON.stringify(n))}catch{}}
             rlValid(x){return Array.from({length:17},(_,i)=>i).filter(i=>i<9||i===16||i===15&&x[10]===1||i>=9&&i<15&&x[18+(i-9)*4+1]===1&&x[18+(i-9)*4]===0)}
