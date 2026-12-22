@@ -752,7 +752,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">HUD v7.2</span>
+                <span id="buildVersion">HUD v7.3</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -760,7 +760,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             </div>
         </div>
         
-        <div id="startScreen"><span style="position:absolute;bottom:4px;left:8px;z-index:10;color:white;font-size:10px">HUD v7.2</span>
+        <div id="startScreen"><span style="position:absolute;bottom:4px;left:8px;z-index:10;color:white;font-size:10px">HUD v7.3</span>
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
             <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT MODE</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
@@ -6511,6 +6511,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }catch(error){for(const r of resources)r.dispose();this.bloomUnavailable=true;console.warn('Bloom initialization failed; using direct renderer',error);}
             }
             renderSceneLayers(){
+                if(this.rlRenderingThird){this.renderer.clear();this.renderer.render(this.scene,this.rlThirdCamera);return;}
                 this.camera.layers.set(0);
                 this.renderer.clear();
                 this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
@@ -6588,7 +6589,10 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 let head=b.map.get('Head');if(head)head.quaternion.copy(b.rest.get('Head')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),this.mouse.y));
                 this.rlPoseWeapon(b);
                 let desired=p.clone().add(new THREE.Vector3(Math.sin(yaw)*4,1.3,Math.cos(yaw)*4)),ray=desired.clone().sub(p),len=ray.length(),hit=this.firstSolidHit(p,ray.clone().normalize(),len,.04);if(hit&&Number.isFinite(hit.distance))desired.copy(p).addScaledVector(ray.normalize(),Math.max(.4,hit.distance-.25));
-                this.rlThirdCamera.position.copy(desired);this.rlThirdCamera.lookAt(p.x,p.y-.35,p.z);this.rlThirdRenderer.render(this.scene,this.rlThirdCamera);
+                this.rlThirdCamera.position.copy(desired);this.rlThirdCamera.lookAt(p.x,p.y-.35,p.z);const main=this.renderer,third=this.rlThirdRenderer,mainBloom=this.bloom,mainUnavailable=this.bloomUnavailable;
+                third.outputEncoding=main.outputEncoding;third.toneMapping=main.toneMapping;third.toneMappingExposure=main.toneMappingExposure;third.physicallyCorrectLights=main.physicallyCorrectLights;third.shadowMap.enabled=main.shadowMap.enabled;third.shadowMap.type=main.shadowMap.type;third.setClearColor(main.getClearColor(new THREE.Color()),main.getClearAlpha());
+                this.renderer=third;this.bloom=this.rlThirdBloom||null;this.bloomUnavailable=!!this.rlThirdBloomUnavailable;this.rlRenderingThird=true;
+                try{this.renderWithBloom();}finally{this.rlThirdBloom=this.bloom;this.rlThirdBloomUnavailable=this.bloomUnavailable;this.renderer=main;this.bloom=mainBloom;this.bloomUnavailable=mainUnavailable;this.rlRenderingThird=false;}
             }
             rlInit(){this.rlActive=document.getElementById('rlMode').checked;document.body.classList.toggle('rl-watching',this.rlActive);let mode=document.getElementById('rlAlgorithm').value;if(this.rlAlgorithm!==mode){this.rlNet=null;this.rlReplay=[];this.rlTrajectory=[]}this.rlAlgorithm=mode;document.querySelector('#rlBrain strong').textContent='Live '+mode+' brain';this.rlClock=0;this.rlLast=null;this.rlWantsFire=false;this.rlReplay=this.rlReplay||[];if(!this.rlNet){try{this.rlNet=JSON.parse(localStorage.getItem('fps-rl-v5-'+this.rlAlgorithm))}catch{}if(!this.rlNet)this.rlNet={a:Array.from({length:32},()=>Array.from({length:54},()=>Math.random()*.4-.2)),b:Array(32).fill(0),c:Array.from({length:17},()=>Array.from({length:32},()=>Math.random()*.2-.1)),d:Array(17).fill(0),updates:0};this.rlTarget=JSON.parse(JSON.stringify(this.rlNet))}document.getElementById('rlBrain').hidden=!this.rlActive;}
             rlForward(n,x){let h=n.a.map((w,i)=>Math.tanh(n.b[i]+w.reduce((a,v,j)=>a+v*x[j],0)));return {h,q:n.c.map((w,i)=>n.d[i]+w.reduce((a,v,j)=>a+v*h[j],0))}}
