@@ -2826,6 +2826,28 @@
                 const silver=[.66,.72,.80],dark=[.025,.035,.055],accent=[.015,.19,.95];
                 return silver.map((v,i)=>{let base=dark[i]+(v-dark[i])*plate*(1-.85*seam);return base*(1-blue)+accent[i]*blue;});
             }
+            bakeHeroUV(geometry,size=2048){
+                const uv=geometry.attributes.uv,p=geometry.attributes.position,n=geometry.attributes.normal,idx=geometry.index;
+                if(!uv||!idx)throw Error('Hero UV layout missing');
+                const maps=Array.from({length:4},()=>{let canvas=document.createElement('canvas');canvas.width=canvas.height=size;let ctx=canvas.getContext('2d');return {canvas,ctx,data:ctx.createImageData(size,size)}});
+                const mask=new Uint8Array(size*size),clamp=v=>Math.max(0,Math.min(1,v));
+                for(let k=0;k<idx.count;k+=3){
+                    let ids=[idx.getX(k),idx.getX(k+1),idx.getX(k+2)],a=ids.map(i=>[uv.getX(i)*(size-1),(1-uv.getY(i))*(size-1)]);
+                    let [[ax,ay],[bx,by],[cx,cy]]=a,det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);if(Math.abs(det)<1e-8)continue;
+                    let minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(size-1,Math.ceil(Math.max(ax,bx,cx))),minY=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxY=Math.min(size-1,Math.ceil(Math.max(ay,by,cy)));
+                    for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+                        let u=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/det,v=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/det,w=1-u-v;if(Math.min(u,v,w)<-.0001)continue;
+                        let interp=(attr,key)=>u*attr[key](ids[0])+v*attr[key](ids[1])+w*attr[key](ids[2]),px=interp(p,'getX'),py=interp(p,'getY'),pz=interp(p,'getZ');
+                        let rgb=this.heroSkinColour(px,py,pz,interp(n,'getX'),interp(n,'getY'),interp(n,'getZ')),blue=clamp((rgb[2]-rgb[0]-.2)*2),metal=clamp((rgb[0]-.08)*1.8),grain=Math.sin(px*1100+py*173)*Math.sin(pz*870+py*940)*.012;
+                        let colors=[rgb.map(c=>255*clamp((c+grain)**1||0)**(1/2.2)),[128+grain*500,128+grain*500,255],[255,255*(.78-.43*metal),255*metal],[0,70*blue,255*blue]];
+                        let at=y*size+x;mask[at]=1;for(let m=0;m<4;m++)maps[m].data.data.set([...colors[m],255],at*4);
+                    }
+                }
+                // Dilate island borders to protect seams under bilinear filtering.
+                let frontier=[];for(let i=0;i<mask.length;i++)if(mask[i]&&((i%size>0&&!mask[i-1])||(i%size<size-1&&!mask[i+1])||(i>=size&&!mask[i-size])||(i<mask.length-size&&!mask[i+size])))frontier.push(i);
+                for(let pass=0;pass<8;pass++){let next=[];for(let i of frontier)for(let j of [i%size?i-1:-1,i%size<size-1?i+1:-1,i-size,i+size])if(j>=0&&j<mask.length&&!mask[j]){mask[j]=1;next.push(j);for(let m of maps)m.data.data.copyWithin(j*4,i*4,i*4+4)}frontier=next}
+                return maps.map((m,i)=>{m.ctx.putImageData(m.data,0,0);let t=new THREE.CanvasTexture(m.canvas);t.flipY=false;/* canvas rows were generated with 1-v; Three GLTF UVs use top origin */t.flipY=true;t.encoding=i===0||i===3?THREE.sRGBEncoding:THREE.LinearEncoding;t.anisotropy=4;return t});
+            }
             createHeroSkinnedBody(){
                 const t=this.reaperModelTemplate;if(!t)return null;
                 const root=t.scene.clone(true),original=[],cloned=[];
@@ -2837,7 +2859,7 @@
                 const p=body.geometry.attributes.position,n=body.geometry.attributes.normal,col=new Float32Array(p.count*3);
                 for(let i=0;i<p.count;i++)col.set(this.heroSkinColour(p.getX(i),p.getY(i),p.getZ(i),n.getX(i),n.getY(i),n.getZ(i)),i*3);
                 body.geometry.setAttribute('color',new THREE.BufferAttribute(col,3));
-                body.material=new THREE.MeshStandardMaterial({color:0xffffff,vertexColors:true,skinning:true,metalness:.55,roughness:.43});
+                const [map,normalMap,mr,emissiveMap]=this.heroUVMaps||(this.heroUVMaps=this.bakeHeroUV(body.geometry));body.material=new THREE.MeshStandardMaterial({color:0xffffff,map,normalMap,metalnessMap:mr,roughnessMap:mr,emissiveMap,emissive:0xffffff,emissiveIntensity:.65,skinning:true,metalness:1,roughness:1});
                 body.castShadow=true;body.receiveShadow=true;body.frustumCulled=false;
                 root.rotation.y=Math.PI;
                 return {root,body,map:new Map(bones.map(b=>[b.name,b])),rest:new Map(bones.map(b=>[b.name,b.quaternion.clone()]))};
