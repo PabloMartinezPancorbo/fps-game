@@ -733,6 +733,11 @@ body #stats .stat-item:nth-child(5){grid-column:1/-1}
 body #mapPanel{top:var(--rl-map-top,8px)!important}
 body #quitButton{position:fixed;top:var(--rl-menu-top,145px);right:8px;width:clamp(68px,23vw,104px);padding:7px 4px}
 body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
+</style><style id="shared-hud-final">
+#ui #stats{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;left:8px!important;right:auto!important;width:min(260px,calc(100vw - 120px))!important;max-width:none!important;gap:4px!important;justify-content:start!important}
+#ui #stats .stat-item{padding:4px 7px!important;text-align:left!important;font-size:12px!important}
+#ui #stats .stat-item:nth-child(5){grid-column:1/-1!important}
+#ui #buildVersion{display:block!important;position:fixed;bottom:2px;top:auto;left:4px;right:auto;font-size:9px}
 </style></head>
 <body>
     <div id="gameContainer">
@@ -747,7 +752,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 <div class="stat-item enemies">👹 <span id="enemies">5</span></div>
                 <div class="stat-item"><span id="weaponHUD">Machine Gun</span> · <span id="difficultyHUD">Normal</span> · W<span id="waveHUD">1/61</span></div>
                 <button type="button" id="quitButton" aria-label="Return to main menu">MENU</button>
-                <span id="buildVersion">v7.1</span>
+                <span id="buildVersion">HUD v7.2</span>
                 
                 <div id="saberFeedback" aria-live="off"></div>
                 <div id="heroHUD" aria-live="off"><span id="heroStatus">GUARD 100% · DASH READY · TIME READY</span><div id="rageMeter"><div id="rageFill"></div></div><span id="rageLabel">BERSERK 0/400</span><span id="ultimateLabel">ULT 0/3</span></div>
@@ -755,7 +760,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             </div>
         </div>
         
-        <div id="startScreen">
+        <div id="startScreen"><span style="position:absolute;bottom:4px;left:8px;z-index:10;color:white;font-size:10px">HUD v7.2</span>
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
             <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT MODE</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
