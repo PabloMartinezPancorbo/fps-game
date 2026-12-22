@@ -6551,6 +6551,26 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 const next=this.renderQualityDecision(fps,ratio,limits);if(Math.abs(next-ratio)>.001)this.renderer.setPixelRatio(next);
                 this.qualityElapsed=0;this.qualityFrames=0;
             }
+            rlPoseWeapon(b){
+                const root=b.root,key=this.weaponKey,signature=key+':'+(this.saberMode||'single');
+                if(b.weaponSignature!==signature||b.weaponSource!==this.weaponModel){
+                    if(b.heldWeapon){root.remove(b.heldWeapon);b.heldWeapon.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});}
+                    b.heldWeapon=this.weaponModel.clone(true);b.weaponSource=this.weaponModel;b.weaponSignature=signature;
+                    b.heldWeapon.traverse(o=>{o.layers.set(2);if(o.geometry)o.geometry=o.geometry.clone();if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();});
+                    root.add(b.heldWeapon);b.heldWeapon.scale.setScalar(1);b.heldWeapon.visible=true;
+                }
+                const held=b.heldWeapon,melee=key==='saber',grenade=key==='grenade',pitch=this.mouse.y;
+                held.position.set(0,1.35,.48);held.rotation.set(pitch,Math.PI,0,'YXZ');
+                if(melee){held.children.forEach(o=>{if(o===held.children[0]){o.position.set(-.08,0,0);o.rotation.set(-.8,0,0);}else if(o.isGroup){o.position.set(.19,0,0);o.rotation.set(-.8,0,0);}});}
+                root.updateWorldMatrix(true,true);
+                for(const side of ['l','r']){
+                    const upper=b.map.get('upperarm_'+side),lower=b.map.get('lowerarm_'+side),hand=b.map.get('hand_'+side);if(!upper||!lower||!hand)continue;
+                    const sign=side==='l'?1:-1,grip=held.localToWorld(new THREE.Vector3(sign*(melee?.08:.055),-.055,side==='l'&&!melee&&!grenade?-.20:.035));
+                    const shoulder=upper.getWorldPosition(new THREE.Vector3()),elbow=root.localToWorld(new THREE.Vector3(sign*.23,1.20,.22));
+                    this.aimReaperBone(b,'upperarm_'+side,'lowerarm_'+side,shoulder,elbow);
+                    this.aimReaperBone(b,'lowerarm_'+side,'hand_'+side,lower.getWorldPosition(new THREE.Vector3()),grip);
+                }
+            }
             rlSpectator(dt){
                 const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;document.body.classList.toggle('rl-watching',active);if(this.gameState.isPlaying){const stats=document.getElementById('stats').getBoundingClientRect(),hero=document.getElementById('heroHUD').getBoundingClientRect(),fuel=document.getElementById('jetpackHUD').getBoundingClientRect(),map=document.getElementById('mapPanel'),brain=document.getElementById('rlBrain');document.body.style.setProperty('--rl-map-top',stats.top+'px');const mapBottom=map.getBoundingClientRect().bottom;document.body.style.setProperty('--rl-menu-top',(mapBottom+6)+'px');const top=Math.max(hero.bottom,fuel.bottom,mapBottom+44)+8;brain.style.top='auto';brain.style.bottom='8px';brain.style.width='min(340px,calc(100vw - 16px))';brain.style.maxHeight=Math.max(40,Math.min(innerHeight*.42,innerHeight-top-8))+'px';}
                 if(!active){if(this.rlBody)this.rlBody.root.visible=false;return;}
@@ -6559,8 +6579,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 let b=this.rlBody,root=b.root,p=this.camera.position,yaw=this.mouse.x;root.visible=true;root.position.set(p.x,p.y-this.playerHeight,p.z);root.rotation.y=yaw+Math.PI;
                 let old=this.rlOld||p.clone(),speed=Math.hypot(p.x-old.x,p.z-old.z)/Math.max(.001,dt);this.rlOld=p.clone();this.rlPhase=(this.rlPhase||0)+Math.min(12,speed*2)*dt;
                 let swing=Math.sin(this.rlPhase)*Math.min(.65,speed*.12);
-                for(let [name,a] of [['thigh_l',swing],['thigh_r',-swing],['calf_l',Math.max(0,-swing)],['calf_r',Math.max(0,swing)],['upperarm_l',-1.0],['upperarm_r',-1.0],['lowerarm_l',-.6],['lowerarm_r',-.6]]){let bone=b.map.get(name);if(bone)bone.quaternion.copy(b.rest.get(name)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),a));}
+                for(let [name,a] of [['thigh_l',swing],['thigh_r',-swing],['calf_l',Math.max(0,-swing)],['calf_r',Math.max(0,swing)]]){let bone=b.map.get(name);if(bone)bone.quaternion.copy(b.rest.get(name)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),a));}
                 let head=b.map.get('Head');if(head)head.quaternion.copy(b.rest.get('Head')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),this.mouse.y));
+                this.rlPoseWeapon(b);
                 let desired=p.clone().add(new THREE.Vector3(Math.sin(yaw)*4,1.3,Math.cos(yaw)*4)),ray=desired.clone().sub(p),len=ray.length(),hit=this.firstSolidHit(p,ray.clone().normalize(),len,.04);if(hit&&Number.isFinite(hit.distance))desired.copy(p).addScaledVector(ray.normalize(),Math.max(.4,hit.distance-.25));
                 this.rlThirdCamera.position.copy(desired);this.rlThirdCamera.lookAt(p.x,p.y-.35,p.z);this.rlThirdRenderer.render(this.scene,this.rlThirdCamera);
             }
