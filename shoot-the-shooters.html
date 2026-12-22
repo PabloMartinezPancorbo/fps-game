@@ -784,7 +784,7 @@
                 <label><input id="musicToggle" type="checkbox" checked> Music</label>
                 <input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="35">
             </div>
-            <button id="startButton" type="button">START GAME</button>
+            <button id="startButton" type="button">START GAME</button><label style="display:block;margin:10px;color:white"><input id="rlMode" type="checkbox"> Watch reinforcement learning agent (Double DQN · unranked)</label>
             <div class="menu-extras">
                 <details id="missionDetails"><summary>Details &amp; controls</summary>
                     <div class="details-sheet"><div class="bs-backdrop" data-close-details></div><div class="ds-panel" role="dialog" aria-modal="true" aria-labelledby="detailsSheetTitle"><div class="bs-head ds-head"><span id="detailsSheetTitle">MISSION INTEL</span><button type="button" class="bs-close" data-close-details aria-label="Close">&#x2715;</button></div><div class="ds-body">
@@ -4153,6 +4153,7 @@
             }
 
             saveBestScore() {
+                if(this.rlActive)return;
                 if(this.gameMode==='bossMob'&&this.bossTest!=='all')return;
                 const key=this.difficultyKey, score=this.gameState.score, scores=this.activeScores();
                 if(score<=scores[key])return;
@@ -4412,7 +4413,7 @@
                 this.initCombatAudio();this.initMusic();
                 debug('Starting game...');
                 document.getElementById('startScreen').style.display = 'none';
-                this.gameState.isPlaying = true;
+                this.gameState.isPlaying = true;this.rlInit();
                 
                 // Reset game state
                 this.difficultyKey = document.querySelector('input[name="difficulty"]:checked').value;
@@ -4731,7 +4732,7 @@
             defeatVoice(wave){return BOSS_WAVES.includes(wave)?'defeat_boss':'defeat_standard';}
             gameOver(victory=false) {
                 if (!this.gameState.isPlaying) return;
-                this.lastCampaignVictory=this.finalBossRevealEligible(victory,this.gameState.wave);
+                if(this.rlActive){this.rlLearn(this.rlLast?.x||Array(12).fill(0),victory?10:-10,true);this.rlLast=null;document.getElementById('rlBrain').hidden=true;}this.lastCampaignVictory=!this.rlActive&&this.finalBossRevealEligible(victory,this.gameState.wave);
                 if(this.lastCampaignVictory)this.advanceCampaignDifficulty(this.difficultyKey);
                 
                 debug('Game Over!');
@@ -6475,6 +6476,11 @@
                 const next=this.renderQualityDecision(fps,ratio,limits);if(Math.abs(next-ratio)>.001)this.renderer.setPixelRatio(next);
                 this.qualityElapsed=0;this.qualityFrames=0;
             }
+            rlInit(){this.rlActive=document.getElementById('rlMode').checked;this.rlClock=0;this.rlLast=null;this.rlReplay=this.rlReplay||[];if(!this.rlNet){try{this.rlNet=JSON.parse(localStorage.getItem('fps-rl-v1'))}catch{}if(!this.rlNet)this.rlNet={a:Array.from({length:32},()=>Array.from({length:12},()=>Math.random()*.4-.2)),b:Array(32).fill(0),c:Array.from({length:9},()=>Array.from({length:32},()=>Math.random()*.2-.1)),d:Array(9).fill(0),updates:0};this.rlTarget=JSON.parse(JSON.stringify(this.rlNet))}document.getElementById('rlBrain').hidden=!this.rlActive;}
+            rlForward(n,x){let h=n.a.map((w,i)=>Math.tanh(n.b[i]+w.reduce((a,v,j)=>a+v*x[j],0)));return {h,q:n.c.map((w,i)=>n.d[i]+w.reduce((a,v,j)=>a+v*h[j],0))}}
+            rlLearn(x,reward,done=false){if(!this.rlLast)return;let n=this.rlNet;this.rlReplay.push({...this.rlLast,r:reward,y:x,done});if(this.rlReplay.length>2048)this.rlReplay.shift();for(let i=0;i<8;i++){let e=this.rlReplay[Math.floor(Math.random()*this.rlReplay.length)],p=this.rlForward(n,e.x),q=this.rlForward(n,e.y).q,a=q.indexOf(Math.max(...q)),err=Math.max(-1,Math.min(1,p.q[e.a]-e.r-(e.done?0:.97*this.rlForward(this.rlTarget,e.y).q[a])));for(let j=0;j<32;j++){let g=err*n.c[e.a][j]*(1-p.h[j]**2);for(let k=0;k<12;k++)n.a[j][k]-=.003*g*e.x[k];n.b[j]-=.003*g;n.c[e.a][j]-=.003*err*p.h[j]}n.d[e.a]-=.003*err;if(++n.updates%100===0)this.rlTarget=JSON.parse(JSON.stringify(n))}if(done||n.updates%200===0)try{localStorage.setItem('fps-rl-v1',JSON.stringify(n))}catch{}}
+            rlStep(dt){if(!this.rlActive)return;let enemies=this.enemies.filter(e=>e.userData.health>0&&!e.userData.panicked),target=enemies.sort((a,b)=>a.position.distanceTo(this.camera.position)-b.position.distanceTo(this.camera.position))[0],d=target?this.enemyAimPoint(target).sub(this.camera.position):null,range=d?d.length():100,yaw=d?Math.atan2(-d.x,-d.z):this.mouse.x,pitch=d?Math.atan2(d.y,Math.hypot(d.x,d.z)):this.mouse.y,angle=Math.atan2(Math.sin(yaw-this.mouse.x),Math.cos(yaw-this.mouse.x));this.mouse.x+=Math.max(-dt*3,Math.min(dt*3,angle));this.mouse.y+=Math.max(-dt*2,Math.min(dt*2,pitch-this.mouse.y));this.camera.rotation.set(this.mouse.y,this.mouse.x,0,'YXZ');this.rlClock+=dt;if(this.rlClock<.25)return;this.rlClock=0;let g=this.gameState,x=[1,g.health/100,g.ammo/Math.max(1,g.maxAmmo),Math.min(1,range/50),Math.sin(angle),Math.cos(angle),Math.min(1,enemies.length/20),Math.min(1,g.wave/61),Math.min(1,Math.abs(pitch-this.mouse.y)),Number(g.isReloading),Number(this.weaponKey==='saber'),Math.min(1,this.camera.position.y/20)],reward=this.rlLast?(g.score-this.rlLast.score)/200+(g.health-this.rlLast.hp)/25+.01:0;this.rlLearn(x,reward);let p=this.rlForward(this.rlNet,x),a=Math.random()<Math.max(.08,.5*Math.exp(-this.rlNet.updates/12000))?Math.floor(Math.random()*9):p.q.indexOf(Math.max(...p.q));this.keys.clear();let keys=[[],['KeyW'],['KeyS'],['KeyA'],['KeyD'],['KeyA'],['KeyD'],[],[]];keys[a].forEach(k=>this.keys.add(k));this.fireHeld=!!target&&Math.abs(angle)<.3&&[0,1,2,5,6].includes(a);this.boostHeld=a===8;if(a===7||g.ammo<=0)this.reload();this.rlLast={x,a,score:g.score,hp:g.health};this.rlDraw(x,p,a)}
+            rlDraw(x,p,a){let cv=document.getElementById('rlCanvas'),c=cv.getContext('2d'),n=this.rlNet,ys=(i,l)=>20+i*200/Math.max(1,l-1),layers=[x,p.h,p.q],xs=[18,150,282];c.clearRect(0,0,320,240);for(let k=0;k<2;k++){let w=k?n.c:n.a;for(let j=0;j<layers[k+1].length;j++)for(let i=0;i<layers[k].length;i++){let v=w[j][i]*layers[k][i];if(Math.abs(v)<.025)continue;c.strokeStyle=v>0?'rgba(75,220,150,'+Math.min(.8,Math.abs(v))+')':'rgba(255,90,90,'+Math.min(.8,Math.abs(v))+')';c.beginPath();c.moveTo(xs[k],ys(i,layers[k].length));c.lineTo(xs[k+1],ys(j,layers[k+1].length));c.stroke()}}layers.forEach((l,k)=>l.forEach((v,i)=>{c.fillStyle=k===2&&i===a?'#ffcf65':v>=0?'#64c8f4':'#e87985';c.globalAlpha=.25+.75*Math.min(1,Math.abs(v));c.beginPath();c.arc(xs[k],ys(i,l.length),k===1?2.5:5,0,Math.PI*2);c.fill()}));c.globalAlpha=1;document.getElementById('rlInfo').textContent=['Fire','Advance + fire','Retreat + fire','Strafe left','Strafe right','Left + fire','Right + fire','Reload','Boost'][a]+' · '+n.updates+' updates'}
             animate() {
                 requestAnimationFrame(() => this.animate());
                 
@@ -6489,7 +6495,7 @@
                     else{
                     this.updateAssistant(dt);this.updateHero(dt);this.updateEasyRecovery(dt);
                     if(this.gameState.isPlaying){this.updateEncounterClock(dt);
-                    this.updatePlayer(dt);
+                    this.rlStep(dt);this.updatePlayer(dt);
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
@@ -6593,5 +6599,5 @@
         document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&d.open) d.open=false; });
     })();
     </script>
-</body>
+<aside id="rlBrain" hidden style="position:fixed;right:8px;top:15%;width:min(320px,40vw);background:#101827e8;color:white;z-index:95;padding:8px;border:1px solid #50718d;border-radius:8px;pointer-events:none"><strong>Live Double DQN brain</strong><canvas id="rlCanvas" width="320" height="240" style="width:100%;height:auto"></canvas><div id="rlInfo"></div></aside></body>
 </html>
