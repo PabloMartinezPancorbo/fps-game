@@ -726,6 +726,13 @@ body.rl-watching #mapPanel{top:var(--rl-map-top,150px)!important;right:8px!impor
 #rlBrain #rlCanvas{max-height:140px;object-fit:contain}
 #rlBrain #rlThirdCanvas{max-height:120px;object-fit:contain}
 #rlBrain #rlInfo{font-size:11px;overflow-wrap:anywhere}
+</style><style>
+body.rl-watching #stats{left:8px!important;right:auto!important;width:calc(100% - clamp(68px,23vw,104px) - 24px);max-width:390px;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:start;gap:4px}
+body.rl-watching #stats .stat-item{text-align:left;padding:5px 8px;overflow:hidden;text-overflow:ellipsis}
+body.rl-watching #stats .stat-item:nth-child(5){grid-column:1/-1}
+body.rl-watching #mapPanel{top:var(--rl-map-top,8px)!important}
+body.rl-watching #quitButton{position:fixed;top:var(--rl-menu-top,145px);right:8px;width:clamp(68px,23vw,104px);padding:7px 4px}
+body.rl-watching #heroHUD,body.rl-watching #jetpackHUD{max-width:100%;box-sizing:border-box}
 </style></head>
 <body>
     <div id="gameContainer">
@@ -6545,7 +6552,7 @@ body.rl-watching #mapPanel{top:var(--rl-map-top,150px)!important;right:8px!impor
                 this.qualityElapsed=0;this.qualityFrames=0;
             }
             rlSpectator(dt){
-                const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;document.body.classList.toggle('rl-watching',active);if(active){const stats=document.getElementById('stats').getBoundingClientRect(),hero=document.getElementById('heroHUD').getBoundingClientRect(),fuel=document.getElementById('jetpackHUD').getBoundingClientRect(),map=document.getElementById('mapPanel'),brain=document.getElementById('rlBrain');document.body.style.setProperty('--rl-map-top',(stats.bottom+8)+'px');const top=Math.max(hero.bottom,fuel.bottom,map.getBoundingClientRect().bottom)+8;brain.style.top='auto';brain.style.bottom='8px';brain.style.width='min(340px,calc(100vw - 16px))';brain.style.maxHeight=Math.max(40,Math.min(innerHeight*.42,innerHeight-top-8))+'px';}
+                const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;document.body.classList.toggle('rl-watching',active);if(active){const stats=document.getElementById('stats').getBoundingClientRect(),hero=document.getElementById('heroHUD').getBoundingClientRect(),fuel=document.getElementById('jetpackHUD').getBoundingClientRect(),map=document.getElementById('mapPanel'),brain=document.getElementById('rlBrain');document.body.style.setProperty('--rl-map-top',stats.top+'px');const mapBottom=map.getBoundingClientRect().bottom;document.body.style.setProperty('--rl-menu-top',(mapBottom+6)+'px');const top=Math.max(hero.bottom,fuel.bottom,mapBottom+44)+8;brain.style.top='auto';brain.style.bottom='8px';brain.style.width='min(340px,calc(100vw - 16px))';brain.style.maxHeight=Math.max(40,Math.min(innerHeight*.42,innerHeight-top-8))+'px';}
                 if(!active){if(this.rlBody)this.rlBody.root.visible=false;return;}
                 if(!this.reaperModelTemplate){this.requestReaperModel({userData:{}});return;}
                 if(!this.rlBody){try{this.rlBody=this.createHeroSkinnedBody();this.scene.add(this.rlBody.root);this.rlBody.root.traverse(o=>o.layers.set(2));this.rlThirdCamera=new THREE.PerspectiveCamera(60,16/9,.05,150);this.rlThirdCamera.layers.enable(2);this.rlThirdRenderer=new THREE.WebGLRenderer({canvas:document.getElementById('rlThirdCanvas'),antialias:true});this.rlThirdRenderer.setSize(480,270,false);this.rlThirdRenderer.setClearColor(0x101827);this.rlThirdRenderer.shadowMap.enabled=true;}catch(e){panel.querySelector('small').textContent=e.message;return;}}
