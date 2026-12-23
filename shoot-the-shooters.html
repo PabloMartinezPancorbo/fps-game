@@ -867,6 +867,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
     <script src="art/cast.js?v=5.1"></script>
     <script src="art/world.js?v=5.1"></script>
     <script src="art/aura.js?v=5.4"></script>
+    <script src="art/tutorial.js?v=5.5"></script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -4587,12 +4588,19 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.bullets = [];
                 
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
-                const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?23:0;
+                const peaceful=this.gameMode!=='bossMob';this.stopTutorial();this.peacefulOpening=23;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
-                if(peaceful){this.updateEnemyCount();this.showAuraHologram(false);this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.assistantSay('intro',true);}else this.spawnModeWave();
+                // Every game opens with a skippable controls lesson; the story or the boss waits for it.
+                this.updateEnemyCount();
+                const begin=()=>{
+                    this.tutorial=null;this.resetInput();this.gameState.ammo=this.gameState.maxAmmo;this.weaponAmmo[this.weaponKey]=this.gameState.ammo;this.updateUI();
+                    this.peacefulOpening=peaceful?23:0;
+                    if(peaceful){this.showAuraHologram(false);this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.assistantSay('intro',true);}else this.spawnModeWave();
+                };
+                if(!this.beginTutorial(begin))begin();
                 
                 this.updateUI();
-                debug('Game started! Use left joystick to move!');
+                if(!this.tutorial)debug('Game started!');
             }
             
             auraEnvelope(finale,t){
@@ -4879,7 +4887,20 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 document.getElementById('openingTitle')?.remove();
                 const el=document.createElement('div'),aura=this.auraVisual?.portrait;el.id='openingTitle';el.textContent=message;el.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:100;color:#e8fff6;background:rgba(8,24,36,.68);padding:12px 18px;border:1px solid #9bdcc7;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;pointer-events:none;font-size:clamp(15px,4vw,27px);width:max-content;max-width:85%;';if(aura){const tall=innerHeight>innerWidth;el.style.top=tall?'64.5%':'86%';if(tall){el.style.fontSize='13px';el.style.letterSpacing='1px';el.style.padding='7px 12px';}}document.getElementById('gameContainer').appendChild(el);setTimeout(()=>el.remove(),seconds*1000);
             }
+            beginTutorial(onDone){
+                const kit=typeof window!=='undefined'&&window.ArenaTutorial;if(!kit||!this.renderer||this.rlActive)return false;
+                const by=id=>document.getElementById(id);
+                try{
+                    this.tutorial=kit.start({scene:this.scene,camera:this.camera,container:by('gameContainer'),touch:window.matchMedia?.('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<900,
+                        view:()=>({yaw:this.mouse.x,pitch:this.mouse.y}),floorY:0,shots:()=>this.shotCount||0,
+                        stand:(x,z)=>this.checkPlayerCollision(new THREE.Vector3(x,this.playerHeight,z)),
+                        zones:{look:by('lookZone'),move:by('moveJoystick'),fire:by('shootButton'),status:by('stats'),map:by('mapPanel')},quiet:[document.querySelector('.hero-controls'),by('reloadButton'),by('weaponButton'),by('boostButton')],onDone});
+                    return true;
+                }catch(e){console.warn('Tutorial unavailable',e);this.tutorial=null;return false;}
+            }
+            stopTutorial(){this.tutorial?.stop();this.tutorial=null;}
             updatePeacefulOpening(dt){
+                if(this.tutorial){this.tutorial.update(dt);return true;}
                 if(!(this.peacefulOpening>0))return false;
                 this.peacefulOpening=Math.max(0,this.peacefulOpening-dt);
                 if(this.peacefulOpening===0){this.hideAuraHologram();this.applyCampaignTheme(this.gameState.wave,false);this.spawnModeWave();this.showOpeningMessage('WARNING · HOSTILE SIGNALS',2);}
@@ -4899,7 +4920,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
-                this.resetAssistant();this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
+                this.stopTutorial();this.resetAssistant();this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 this.weaponModel.visible = false;
                 if(this.saberTrail)this.saberTrail.visible=false;
@@ -5271,7 +5292,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(this.weaponKey==='saber'){this.saberSlash();return;}
                 const w = this.weaponStats(this.weaponKey), now = performance.now();
                 if (!this.gameState.isPlaying || this.gameState.ammo <= 0 || this.gameState.isReloading || now < this.nextShotAt) return;
-                this.nextShotAt = now + w.interval;
+                this.nextShotAt = now + w.interval;this.shotCount=(this.shotCount||0)+1;
                 this.gameState.ammo--;
                 this.weaponAmmo[this.weaponKey] = this.gameState.ammo;
                 this.updateUI();
@@ -5839,7 +5860,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             saberSlash(){
                 if(!this.gameState.isPlaying||this.guardHeld||this.hero.thrown||this.hero.challenge||performance.now()<this.nextShotAt)return;
                 this.combatSound('saber',null,.9);
-                const h=this.hero;this.nextShotAt=performance.now()+this.weaponStats('saber').interval;
+                const h=this.hero;this.shotCount=(this.shotCount||0)+1;this.nextShotAt=performance.now()+this.weaponStats('saber').interval;
                 h.combo=h.comboClock>0?(h.combo+1)%SABER_MOVES.length:0;
                 h.comboClock=1.15;h.slash=1;h.feedback=this.saberMode==='dual'&&h.combo===3?'SCISSOR STRIKE':this.saberMode==='staff'?'STAFF '+SABER_MOVES[h.combo].toUpperCase():SABER_MOVES[h.combo].toUpperCase();h.feedbackTime=.55;
                 const aim=this.aimRay(),origin=aim.ray.origin,forward=aim.ray.direction;

@@ -563,3 +563,11 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  console.log('AURA head data and paged subtitles passed.');
 }
 
+// v5.5 controls lesson: runs before the fight, and the game still starts without it.
+{
+ const vm=require('node:vm'),src=fs.readFileSync(path.join(__dirname,'..','art','tutorial.js'),'utf8');new vm.Script(src);
+ assert(html.includes('art/tutorial.js'));assert(script.includes('if(!this.beginTutorial(begin))begin();'));
+ for(const id of ['right','left','behind','up','level','walk','both'])assert.equal(src.split("{id:'"+id+"'").length,3,id);
+ assert.equal(g.beginTutorial(()=>{}),false);g.stopTutorial();assert.equal(g.tutorial,null);
+ console.log('Controls tutorial wiring and fallback passed.');
+}
