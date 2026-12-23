@@ -6,8 +6,8 @@ const A={base:'art/',data:null,ready:false},clamp=(x,a=0,b=1)=>Math.max(a,Math.m
 A.load=function(base){
     if(A.promise)return A.promise;A.base=base||A.base;
     if(!root.THREE||typeof fetch==='undefined')return A.promise=Promise.reject(new Error('AURA needs Three.js'));
-    const skin=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('AURA skin'));i.src=A.base+'aura/skin.webp?v=5.2';});
-    return A.promise=Promise.all([fetch(A.base+'aura/head.bin?v=5.2').then(r=>{if(!r.ok)throw new Error('AURA head '+r.status);return r.arrayBuffer();}),skin]).then(([b,img])=>{
+    const skin=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('AURA skin'));i.src=A.base+'aura/skin.webp?v=5.3';});
+    return A.promise=Promise.all([fetch(A.base+'aura/head.bin?v=5.3').then(r=>{if(!r.ok)throw new Error('AURA head '+r.status);return r.arrayBuffer();}),skin]).then(([b,img])=>{
         const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n,at=i=>o+m.off[i];
         const morphs={};m.morphs.forEach((q,i)=>morphs[q.n]={i:new Uint16Array(b,at(5+i*2),q.k),d:new Int16Array(b,at(6+i*2),q.k*3),s:q.s});
         A.data={v:m.v,w:m.w,pos:new Float32Array(b,at(0),m.v*3),uv:new Uint16Array(b,at(1),m.v*2),weld:new Uint16Array(b,at(2),m.v),mat:new Uint8Array(b,at(3),m.v*2),index:new Uint16Array(b,at(4),m.t*3),morphs,img};A.ready=true;return A;
@@ -17,7 +17,7 @@ A.load=function(base){
 const SHAPE={a:'aa',e:'E',i:'I',o:'O',u:'U',w:'U',r:'U',q:'U',y:'I',m:'PP',b:'PP',p:'PP',f:'FF',v:'FF',s:'SS',z:'SS',c:'SS',x:'SS',j:'SS',g:'DD',k:'DD',d:'DD',t:'DD',n:'DD',l:'DD',h:'E'};
 function script(text){const s=(text||'').toLowerCase().replace(/ou|oo|ow/g,'u').replace(/ee|ea/g,'i').replace(/th/g,'t').replace(/[^a-z]/g,'').replace(/(.)\1/g,'$1').replace(/([bcdfgklnprstvxz])e(?=$)/g,'$1');const o=[];for(const c of s)if(SHAPE[c])o.push([SHAPE[c],'aeiou'.includes(c)?1.5:.8]);let t=0;return o.map(([k,w])=>{const a=t;t+=w;return {k,a,b:t};}).concat({end:t});}
 const VERT=`varying vec3 vN;varying vec3 vP;varying vec3 vV;varying vec2 vU;varying float vM;varying float vA;varying vec3 vO;attribute vec2 mat;void main(){vU=uv;vM=mat.x;vA=mat.y/255.;vO=normal;vP=position;vN=normalize(normalMatrix*normal);vec4 p=modelViewMatrix*vec4(position,1.);vV=-p.xyz;gl_Position=projectionMatrix*p;}`;
-const FRAG=`uniform sampler2D skin;uniform float t,c,power;uniform vec3 deep,midc,hot;varying vec3 vN;varying vec3 vP;varying vec3 vV;varying vec2 vU;varying float vM;varying float vA;varying vec3 vO;
+const FRAG=`uniform sampler2D skin;uniform float t,c,power,glass;uniform vec3 deep,midc,hot;varying vec3 vN;varying vec3 vP;varying vec3 vV;varying vec2 vU;varying float vM;varying float vA;varying vec3 vO;
 float h(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}
 void main(){vec4 q=texture2D(skin,vU);vec3 N=normalize(vN),V=normalize(vV);
     vec3 dx=dFdx(vV),dy=dFdy(vV);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 T=dx*uy.y-dy*ux.y,B=dy*ux.x-dx*uy.x;float inv=inversesqrt(max(dot(T,T),dot(B,B))+1e-20);
@@ -36,13 +36,13 @@ void main(){vec4 q=texture2D(skin,vU);vec3 N=normalize(vN),V=normalize(vV);
     if(mouth>.5){float teeth=smoothstep(.45,.85,q.r);col=mix(deep*.35+midc*.22*q.r,mix(midc,hot,.85)*.95,teeth)*(.62+.38*vA);}
     float sweep=exp(-pow((vP.y-(.24-mod(t*.11,.62)))*46.,2.));col+=midc*sweep*.55;
     float fl=.95+.05*sin(t*43.)*sin(t*7.3);float fade=smoothstep(-.135,-.050,vP.y-abs(vP.x)*.22);
-    float a=mix(.90,1.,line)*mix(line*.8,1.,smoothstep(-.09,.0,vP.y));a*=fade;
+    float a=mix(.90,1.,line)*mix(line*.8,1.,smoothstep(-.09,.0,vP.y));a*=fade*mix(1.,mix(.38,.86,smoothstep(.15,1.25,glow)),glass);
     gl_FragColor=vec4(col*fl*power,1.)*a*power;}`;
 const PV='varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}';
-const PANEL=`uniform float t,c,amp;uniform vec3 deep,midc,hot;varying vec2 u;float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
+const PANEL=`uniform float t,c,amp,glass;uniform vec3 deep,midc,hot;varying vec2 u;float box(vec2 p,vec2 b){vec2 d=abs(p)-b;return length(max(d,0.))+min(max(d.x,d.y),0.);}
 void main(){vec2 p=(u-.5)*vec2(1.,1.22);vec2 e=vec2(.455,.565);float d=box(p,e);float in_=smoothstep(.004,-.004,d);
     float ln=.5+.5*sin((p.y+.06*cos(p.x*5.))*420.);float halo=exp(-dot(p-vec2(0.,.05),p-vec2(0.,.05))*7.);
-    vec3 col=deep*(.42+.75*halo)+midc*halo*.24*(.55+.45*ln);float a=in_*(.84+.08*ln*halo);
+    vec3 col=deep*(.42+.75*halo)+midc*halo*.24*(.55+.45*ln);float a=in_*(mix(.84,.46,glass)+.08*ln*halo);
     float edge=exp(-abs(d)*260.)+.22*exp(-abs(d)*60.);float inner=exp(-abs(box(p,e-.028))*420.)*.5;
     float corner=smoothstep(.30,.36,abs(p.x))*smoothstep(.41,.47,abs(p.y));vec3 ec=mix(midc,hot,corner*.8);col+=ec*(edge*(.55+corner*.7)+inner*.7*in_);a=max(a,clamp(edge*(.6+corner*.4)+inner*.4*in_,0.,1.));
     // voice bars along both sides
@@ -58,7 +58,7 @@ A.show=function(parent,opt){
     const tex=new THREE.Texture(D.img);tex.flipY=false;tex.generateMipmaps=true;tex.minFilter=THREE.LinearMipmapLinearFilter;tex.anisotropy=4;tex.needsUpdate=true;
     const g=new THREE.BufferGeometry(),pos=new Float32Array(D.pos),nor=new Float32Array(D.v*3),acc=new Float32Array(D.w*3);
     g.setAttribute('position',new THREE.BufferAttribute(pos,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('normal',new THREE.BufferAttribute(nor,3).setUsage(THREE.DynamicDrawUsage));g.setAttribute('uv',new THREE.BufferAttribute(D.uv,2,true));g.setAttribute('mat',new THREE.BufferAttribute(D.mat,2));g.setIndex(new THREE.BufferAttribute(D.index,1));
-    const uni=Object.assign({skin:{value:tex},t:time,c:corrupt,amp,power},{deep:{value:C.deep},midc:{value:C.midc},hot:{value:C.hot}}),blend={transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,extensions:{derivatives:true}};
+    const uni=Object.assign({skin:{value:tex},t:time,c:corrupt,amp,power,glass:{value:opt.finale?.35:1}},{deep:{value:C.deep},midc:{value:C.midc},hot:{value:C.hot}}),blend={transparent:true,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,blendSrcAlpha:THREE.OneFactor,blendDstAlpha:THREE.OneMinusSrcAlphaFactor,extensions:{derivatives:true}};
     const head=new THREE.Mesh(g,new THREE.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:VERT,fragmentShader:FRAG},blend)));head.frustumCulled=false;const pivot=new THREE.Group();head.position.set(0,-.02,.02);pivot.add(head);pivot.position.y=.02;scene.add(pivot);
     const panel=new THREE.Mesh(new THREE.PlaneGeometry(1,1.22),new THREE.ShaderMaterial(Object.assign({uniforms:uni,vertexShader:PV,fragmentShader:PANEL,depthWrite:false},blend)));panel.position.z=-.25;panel.renderOrder=-1;scene.add(panel);
     // drifting motes
