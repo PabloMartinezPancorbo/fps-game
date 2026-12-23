@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.0
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.1
 
 ## Game modes
 
@@ -392,3 +392,10 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - **Backgrounds:** nine baked skies (volumetric clouds, terrain, moon, eclipse, aurora, nebula) that also drive sunlight and reflections; new surfaces; a skyline with setbacks, lit windows, signs and flying traffic; street lamps, trees and per-chapter weather.
 - **Fixes:** the saber glow shader did not compile (`flat` is reserved in WebGL 2); fallen bodies are capped at 12; the sky is no longer painted pixel by pixel on the main thread.
 - Art lives in `art/` as two plug-in scripts. See `art/README.md` for the API and credits.
+
+## v5.1 — Streets and gates
+
+- All 12 road ends now meet a sealed gate in the outer wall, with pylons, warning lights and a name sign. The doors do not open; the pylons are solid cover.
+- Roads have pavements, kerbs, lane lines, stop lines, zebra crossings, a central roundabout and marked traffic islands. Markings are cosmetic and live in `art/world.js`.
+- Nothing closes a road any more: the west block stands beside its avenue, the east footbridge crosses over its avenue, the two central warehouses moved back, and chapter walls are cut to a road-wide opening (`offRoad`).
+- The minimap draws roads at their true width and marks the gates.

@@ -864,8 +864,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="art/cast.js?v=5"></script>
-    <script src="art/world.js?v=5"></script>
+    <script src="art/cast.js?v=5.1"></script>
+    <script src="art/world.js?v=5.1"></script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -918,6 +918,19 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             saber:{name:'Laser Saber',range:2.45,damage:2,cooldown:.85,speed:0,radius:0,reward:125}
         });
         const CITY=Object.freeze({half:120,bound:119,cell:4,grid:60});
+        const CITY_ROADS=Object.freeze([{at:-56,half:4.5},{at:0,half:6},{at:56,half:4.5}]);
+        // Parts of a block's footprint that stay clear of every road (keeps chapter walls from closing a street).
+        function offRoad(x,z,w,l){
+            const cut=(c,n,own)=>{let a=[[c-n/2,c+n/2]];for(const r of CITY_ROADS){const lo=r.at-r.half-.6,hi=r.at+r.half+.6;a=a.flatMap(([p,q])=>q<=lo||p>=hi?[[p,q]]:[[p,lo],[hi,q]].filter(v=>v[1]-v[0]>1.5));}return a;};
+            const onX=CITY_ROADS.some(r=>x+w/2>r.at-r.half&&x-w/2<r.at+r.half),onZ=CITY_ROADS.some(r=>z+l/2>r.at-r.half&&z-l/2<r.at+r.half);
+            const xs=onX?cut(x,w):[[x-w/2,x+w/2]],zs=onZ?cut(z,l):[[z-l/2,z+l/2]],out=[];
+            for(const [a,b] of xs)for(const [c,d] of zs)out.push([(a+b)/2,(c+d)/2,b-a,d-c]);
+            if(!out.length){// wholly on the tarmac: stand a half-size block on each side instead
+                const sides=(c,n,on)=>{if(!on)return [[c,n]];const r=CITY_ROADS.find(r=>c+n/2>r.at-r.half&&c-n/2<r.at+r.half),m=n/2;return [-1,1].map(q=>[r.at+q*(r.half+.7+m/2),m]);};
+                for(const [a,b] of sides(x,w,onX))for(const [c,d] of sides(z,l,onZ))out.push([a,c,b,d]);
+            }
+            return out;
+        }
         const CAMPAIGN_THEMES=Object.freeze([
             {name:'Solaris Metropolis',x:0,z:8,sky:0x76b8e4,light:0xffe4bb,ground:0x8c9690,accent:0x5bd8a8},
             {name:'Titan Foundry',x:56,z:0,sky:0x24180f,light:0xffc58c,ground:0x453c36,accent:0xff993d},
@@ -1664,7 +1677,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     box(x,5.66,z+4.3,w,.10,.18,mat);
                     box(x-4.7,2.2,z+4.53,.24,3.6,.08,mat);box(x+4.7,2.2,z+4.53,.24,3.6,.08,mat);
                 };
-                warehouse(-18,-9,cyan);warehouse(18,9,pink);
+                warehouse(-18,-12.2,cyan);warehouse(18,12.2,pink);
                 // Rooftop platforms reachable via boost or grapple.
                 for(const [x,z,h] of [[-13,25,3.5],[13,-25,6.2],[-31,-16,4.6],[31,16,5.8]]){
                     box(x,h/2,z,6,h,6,steel,true);
@@ -1743,7 +1756,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     };
                     const dark=0x26303b,metal=0x4c5662,a=theme.accent;
                     const pillar=(x,z,h,w=3,c=dark)=>{add(x,h/2,z,w,h,w,c,true);add(x,h+.08,z,w,.14,w,a,false,true);};
-                    const slab=(x,z,w,l,h,c)=>{add(x,h/2,z,w,h,l,c,true);add(x,h+.08,z,w,.14,l,a,false,true);};
+                    const slab=(x,z,w,l,h,c)=>{for(const [px,pz,pw,pl] of offRoad(x+theme.x,z+theme.z,w,l)){const X=px-theme.x,Z=pz-theme.z;add(X,h/2,Z,pw,h,pl,c,true);add(X,h+.08,Z,pw,.14,pl,a,false,true);}};
                     if(index===1){
                         // Foundry: furnace blocks, crane beams, open gantries and warning strips.
                         for(const q of [-1,1]){
@@ -1838,9 +1851,14 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     const kind=key==='dark'?'facade':key==='sand'?'ruin':key==='asphalt'?'road':'wall';
                     const m=new THREE.Mesh(this.worldBox(w,h,l,kind),mats[key]);m.position.set(x,y,z);m.userData.isCover=solid;m.receiveShadow=true;m.castShadow=solid;this.scene.add(m);
                 };
-                const road=(x,z,w,l)=>{box(x,.026,z,w,.035,l,'asphalt');if(w>l){for(let i=x-w/2+4;i<x+w/2-2;i+=8)box(i,.05,z,3,.025,.13,'amber');}else{for(let i=z-l/2+4;i<z+l/2-2;i+=8)box(x,.05,i,.13,.025,3,'amber');}};
-                road(0,0,12,236);road(0,0,236,12);
-                for(const q of [-56,56]){road(q,0,9,236);road(0,q,236,9);}
+                // One street grid: north-south roads run through, cross streets fill the gaps between them.
+                const lanes=CITY_ROADS,dash=(x,z,w,l)=>{if(!this.worldArt)box(x,.05,z,w,.025,l,'amber');};
+                for(const {at,half} of lanes)box(at,.026,0,half*2,.035,238,'asphalt');
+                const cuts=[-119,...lanes.flatMap(r=>[r.at-r.half,r.at+r.half]),119];
+                for(const {at,half} of lanes)for(let i=0;i<cuts.length;i+=2)box((cuts[i]+cuts[i+1])/2,.026,at,cuts[i+1]-cuts[i],.035,half*2,'asphalt');
+                for(const {at} of lanes)for(let u=-108;u<=108;u+=8)if(!lanes.some(r=>Math.abs(u-r.at)<r.half+5)){dash(at,u,.13,3);dash(u,at,3,.13);}
+                // Every road leaves the arena through a sealed gate; the pylons are solid cover.
+                for(const {at,half} of lanes)for(const side of [-1,1])for(const q of [-1,1]){const u=at+q*(half+1.15);box(u,5.25,side*117.9,2.1,10.5,2.2,'steel',true);box(side*117.9,5.25,u,2.2,10.5,2.1,'steel',true);}
                 const shell=(x,z,w,l,h,key,accent)=>{
                     // Doorways on opposing faces; huge robots can use the wide streets.
                     const edge=(w-4.8)/2;
@@ -1860,14 +1878,14 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 for(const x of [-17,17]){box(x,1.1,-91,4,2.2,3,'dark',true);box(x,2.25,-91,4,.08,3,'pink');}
                 // East: cargo port, alternating warehouses and containers; an elevated catwalk.
                 for(const z of [-34,34]){shell(79,z,15,14,5.6,'steel','amber');for(const x of [94,106])box(x,1.3,z+5,6,2.6,3.2,'sand',true);}
-                box(88,4.8,0,24,.5,4.5,'steel',true);for(const x of [77,99])box(x,2.3,0,2.2,4.6,3,'dark',true);
-                box(88,5.1,-2.2,24,.12,.12,'amber');box(88,5.1,2.2,24,.12,.12,'cyan');
+                box(88,4.8,0,4.5,.5,24,'steel',true);for(const z of [-10,10])box(88,2.275,z,3,4.55,2.2,'dark',true);
+                box(85.8,5.1,0,.12,.12,24,'amber');box(90.2,5.1,0,.12,.12,24,'cyan');
                 // South: ruined lunar settlement with irregular low walls and jumpable platforms.
                 for(const x of [-34,34]){shell(x,79,14,12,4.1,'sand','amber');for(const z of [94,105]){box(x-6,1.25,z,7,2.5,1.1,'sand',true);box(x+6,1.8,z+2,3,3.6,4,'dark',true);}}
                 for(const x of [-17,17]){box(x,1.5,68,5,3,4,'sand',true);box(x,1.9,100,5,3.8,5,'steel',true);}
                 // West: botanical reactor district, terraces and protected courtyards.
                 for(const z of [-34,34]){shell(-80,z,15,13,5.2,'green','lime');for(const x of [-101,-94]){box(x,.75,z+4,4,1.5,4,'green',true);box(x,1.55,z+4,3,.12,3,'lime');}}
-                box(-94,2.1,0,13,4.2,8,'steel',true);box(-94,4.25,0,13,.08,8,'lime');
+                box(-94,2.1,-13,13,4.2,8,'steel',true);box(-94,4.25,-13,13,.08,8,'lime');
                 // Four corner districts with varied building silhouettes and wide road connections.
                 for(const [x,z,c] of [[-88,-88,'lime'],[88,-88,'pink'],[-88,88,'amber'],[88,88,'cyan']]){
                     tower(x-12,z-12,10,10,10,c);shell(x+8,z+7,12,10,4.8,'steel',c);
@@ -1964,7 +1982,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 const canvas=document.getElementById('cityMap'),ctx=canvas.getContext('2d'),w=canvas.width,h=canvas.height,k=w/(CITY.half*2);
                 const X=x=>(x+CITY.half)*k,Z=z=>(z+CITY.half)*k;
                 ctx.clearRect(0,0,w,h);ctx.fillStyle='#101b2c';ctx.fillRect(0,0,w,h);
-                ctx.fillStyle='#293b52';for(const a of [-56,0,56]){ctx.fillRect(X(a-4),0,8*k,h);ctx.fillRect(0,Z(a-4),w,8*k);}
+                ctx.fillStyle='#293b52';for(const {at,half} of CITY_ROADS){ctx.fillRect(X(at-half),0,half*2*k,h);ctx.fillRect(0,Z(at-half),w,half*2*k);}
+                ctx.fillStyle='#ffb45a';for(const {at,half} of CITY_ROADS)for(const q of [-1,1]){ctx.fillRect(X(at-half),Z(q*117)-1.5,half*2*k,3);ctx.fillRect(X(q*117)-1.5,Z(at-half),3,half*2*k);}
                 ctx.fillStyle='#65788e';for(const b of this.collisionBoxes)ctx.fillRect(X(b.min.x),Z(b.min.z),(b.max.x-b.min.x)*k,(b.max.z-b.min.z)*k);
                 for(const e of this.enemies){if(e.userData.health<=0)continue;ctx.fillStyle=e.userData.spec.boss?'#ffb74c':'#ff596b';ctx.beginPath();ctx.arc(X(e.position.x),Z(e.position.z),e.userData.spec.boss?4:2,0,Math.PI*2);ctx.fill();}
                 const p=this.camera.position,a=this.mouse.x;ctx.save();ctx.translate(X(p.x),Z(p.z));ctx.rotate(-a);ctx.fillStyle='#79f3ff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,4);ctx.lineTo(-4,4);ctx.closePath();ctx.fill();ctx.restore();
