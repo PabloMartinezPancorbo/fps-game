@@ -866,7 +866,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="art/cast.js?v=5.1"></script>
     <script src="art/world.js?v=5.1"></script>
-    <script src="art/aura.js?v=5.2"></script>
+    <script src="art/aura.js?v=5.3"></script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -4624,7 +4624,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     const view=art.show(el,{finale,text:finale?'':this.auraLine('intro')[1],duration:finale?35.87:22.4,envelope:t=>this.auraEnvelope(finale,t)});
                     svg.style.display='none';el.style.zIndex=finale?'210':'95';
                     const tag=(css)=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:0;right:0;text-align:center;pointer-events:none;'+css;el.appendChild(d);return d;};
-                    view.label=tag('font:600 11px monospace;letter-spacing:.2em;color:#e3ccff;text-shadow:0 0 8px #a35cff,0 1px 3px #000');view.label.textContent='AURA · NEURAL LINK';
+                    view.label=tag('font:600 11px monospace;letter-spacing:.2em;color:#f3e8ff;text-shadow:0 0 8px #7a35e0,0 0 3px #1a0638,0 1px 3px #000');view.label.textContent='AURA · NEURAL LINK';
                     view.note=tag('font:700 13px sans-serif;letter-spacing:2px;color:#ffd9cf;text-shadow:0 0 10px #f33');
                     view.onlost=()=>{view.dispose();view.label.remove();view.note.remove();svg.style.display='';if(this.auraVisual)this.auraVisual.portrait=null;};
                     return view;
