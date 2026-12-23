@@ -553,4 +553,13 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  assert.deepEqual(off(25,25,4,4),[[25,25,4,4]]);
  console.log('Chapter walls keep every road open.');
 }
+// v5.2 AURA: head data is intact and subtitles keep every word.
+{
+ const b=fs.readFileSync(path.join(__dirname,'..','art','aura','head.bin')),n=b.readUInt32LE(0),m=JSON.parse(b.subarray(4,4+n));
+ for(const k of ['aa','E','I','O','U','PP','FF','SS','DD','Blink','LipCornerPuller','BrowLowerer'])assert(m.morphs.some(q=>q.n===k&&q.k>0),k);
+ for(let i=0;i<m.t*3;i++)assert(b.readUInt16LE(4+n+m.off[4]+i*2)<m.v);
+ for(const key of ['intro','boss_40','boss_50','boss_61','victory','defeat_boss']){const line=g.auraLine(key)[1],pages=g.captionPages(line);assert.equal(pages.join(' ').replace(/\s+/g,' '),line.replace(/\s+/g,' '));assert(pages.every(q=>q.length&&q.length<=93));}
+ assert.deepEqual(g.captionPages(''),[]);assert(script.includes('this.showAuraPortrait(el,finale)'));
+ console.log('AURA head data and paged subtitles passed.');
+}
 

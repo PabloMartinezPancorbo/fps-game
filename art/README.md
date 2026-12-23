@@ -1,14 +1,15 @@
 # FPS Arena art kit
 
-Two plug-in scripts and their baked data. They only draw: collision, hit tests, damage and navigation stay in the game file, and the game falls back to its built-in graphics if anything here fails to load.
+Three plug-in scripts and their baked data. They only draw: collision, hit tests, damage and navigation stay in the game file, and the game falls back to its built-in graphics if anything here fails to load.
 
 - `cast.js` (`ArenaCast`): armoured troopers, shared guns, first-person arms. API: `load`, `dress`, `animate`, `fall`, `popHelmet`, `dressWeapon`, `poseArms`.
 - `world.js` (`ArenaWorld`): skies, reflections, surfaces, skyline, street dressing, weather. API: `surfaces`, `apply`, `update`.
-- `cast.glb`, `guns.glb`, `sky/`, `surf/`: baked data. `tools/` holds the scripts that made them (paths are from the original workspace; body scans come from the Rocketbox repository).
+- `aura.js` (`ArenaAura`): the talking holographic head. API: `load`, `show(parent, options)`, then `view.update`, `view.dispose`.
+- `aura/`, `cast.glb`, `guns.glb`, `sky/`, `surf/`: baked data. `tools/` holds the scripts that made them (paths are from the original workspace; body scans come from the Rocketbox repository).
 
 ## Credits
 
-- Body mesh, skeleton and motion capture: Microsoft Rocketbox, MIT, licence below. Retextured; insignia removed or covered.
+- Body mesh, skeleton and motion capture: Microsoft Rocketbox, MIT, licence below. Retextured; insignia removed or covered. AURA's head is adapted from the same library.
 - Armour, helmets, guns, skies, surfaces, skyline and signs are original. The brands on the billboards are invented.
 
 ## Microsoft Rocketbox licence

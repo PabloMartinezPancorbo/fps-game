@@ -866,6 +866,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="art/cast.js?v=5.1"></script>
     <script src="art/world.js?v=5.1"></script>
+    <script src="art/aura.js?v=5.2"></script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -1068,7 +1069,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.prepareSurfaceLibrary();this.worldArt?.surfaces(this).catch(e=>console.warn('HD surfaces unavailable; keeping generated ones',e));this.createWorld();
                 this.createReflectionEnvironment();this.prepareSerpentSkin();this.hdArmourCache=new Map();
                 this.scene.add(this.camera);this.createWeaponLighting();
-                this.makeWeapon();this.loadCast();
+                this.makeWeapon();this.loadCast();if(window.ArenaAura)window.ArenaAura.load().catch(e=>console.warn('3D AURA unavailable; using the drawn one',e));
                 
                 // Setup controls
                 this.setupControls();
@@ -4588,7 +4589,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 const peaceful=this.gameMode!=='bossMob';this.peacefulOpening=peaceful?23:0;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
-                if(peaceful){this.updateEnemyCount();this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.showAuraHologram(false);this.assistantSay('intro',true);}else this.spawnModeWave();
+                if(peaceful){this.updateEnemyCount();this.showAuraHologram(false);this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.assistantSay('intro',true);}else this.spawnModeWave();
                 
                 this.updateUI();
                 debug('Game started! Use left joystick to move!');
@@ -4607,13 +4608,29 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 const el=document.createElement('div');el.id='auraHologram';el.style.cssText='position:absolute;inset:0;z-index:210;display:flex;align-items:center;justify-content:center;pointer-events:none;background:'+(finale?'radial-gradient(ellipse at center,#001b25b0,#02070aee)':'radial-gradient(ellipse at center,#001a2522,transparent 70%)')+';color:#66ffed';
                 el.innerHTML='<svg viewBox="0 0 400 440" style="height:min(82%,440px);width:min(85%,400px);overflow:visible;filter:drop-shadow(0 0 10px currentColor)" aria-label="Animated holographic AURA"><defs><radialGradient id="auraSkin" cx="47%" cy="38%" r="66%"><stop stop-color="currentColor" stop-opacity=".29"/><stop offset=".68" stop-color="currentColor" stop-opacity=".12"/><stop offset="1" stop-color="currentColor" stop-opacity=".025"/></radialGradient><pattern id="auraScan" width="4" height="5" patternUnits="userSpaceOnUse"><path d="M0 1H4" stroke="currentColor" opacity=".28" stroke-width=".7"/></pattern><clipPath id="auraFaceClip"><path d="M200 48 C132 45 100 85 100 153 L109 213 Q116 260 143 298 Q171 333 200 339 Q229 333 257 298 Q284 260 291 213 L300 153 C300 85 268 45 200 48Z"/></clipPath></defs><g fill="none" stroke="currentColor"><ellipse cx="200" cy="217" rx="165" ry="188" opacity=".14" stroke-dasharray="3 10"/><ellipse cx="200" cy="217" rx="151" ry="174" opacity=".10"/><path d="M35 110V50H100 M365 110V50H300 M35 325V390H100 M365 325V390H300" opacity=".35"/><ellipse cx="200" cy="405" rx="124" ry="17" opacity=".45"/><ellipse cx="200" cy="405" rx="92" ry="11" opacity=".26"/></g><g id="auraHead"><text id="auraLinkLabel" x="200" y="35" text-anchor="middle" fill="currentColor" style="font:600 11px monospace;letter-spacing:1.6px;text-shadow:0 0 8px currentColor">A U R A · NEURAL LINK</text><path d="M170 314 L169 351 Q135 358 105 388 M230 314 L231 351 Q265 358 295 388 M169 351 Q200 378 231 351" stroke="currentColor" opacity=".36" fill="none" stroke-width="1.2"/><path d="M200 48 C132 45 100 85 100 153 L109 213 Q116 260 143 298 Q171 333 200 339 Q229 333 257 298 Q284 260 291 213 L300 153 C300 85 268 45 200 48Z" fill="url(#auraSkin)" stroke="currentColor" stroke-width="1.5"/><g clip-path="url(#auraFaceClip)"><path d="M91 45H309V342H91Z" fill="url(#auraScan)"/><g id="auraMesh" stroke="currentColor" stroke-width=".65" opacity=".25" fill="none"></g><path d="M110 142 Q120 81 200 70 Q280 81 290 142 M123 122 Q160 89 200 99 Q240 89 277 122 M114 209 Q140 244 170 242 M286 209 Q260 244 230 242 M133 266 Q163 286 200 290 Q237 286 267 266 M156 304 Q200 323 244 304" fill="none" stroke="currentColor" opacity=".5"/><path d="M200 101 Q192 152 185 200 Q176 222 182 229 Q200 240 218 229 Q224 222 215 200 Q208 152 200 101" fill="url(#auraSkin)" stroke="currentColor" opacity=".56"/><path d="M184 226Q190 222 195 229 M216 226Q210 222 205 229" fill="none" stroke="currentColor" stroke-width="1.5"/><path id="auraBrowL" d="M124 151 Q148 135 177 150" fill="none" stroke="currentColor" stroke-width="3" opacity=".85"/><path id="auraBrowR" d="M223 150 Q252 135 276 151" fill="none" stroke="currentColor" stroke-width="3" opacity=".85"/><g id="auraEyes"><path d="M125 173 Q149 155 177 173 Q151 190 125 173 M223 173 Q251 155 275 173 Q249 190 223 173" fill="#00101b" fill-opacity=".85" stroke="currentColor" stroke-width="1.6"/><circle cx="151" cy="173" r="8" fill="currentColor" opacity=".86"/><circle cx="249" cy="173" r="8" fill="currentColor" opacity=".86"/><circle cx="151" cy="173" r="3.5" fill="#04101a"/><circle cx="249" cy="173" r="3.5" fill="#04101a"/><circle cx="149" cy="170" r="2" fill="#fff"/><circle cx="247" cy="170" r="2" fill="#fff"/></g><path id="auraMouth" d="M170 268 Q200 258 230 268 Q200 279 170 268Z" fill="#001019" fill-opacity=".85" stroke="currentColor" stroke-width="1.5"/><path id="auraTeeth" d="M179 268Q200 272 221 268" fill="none" stroke="currentColor" stroke-width="3" opacity="0"/><path d="M177 292Q200 299 223 292" fill="none" stroke="currentColor" opacity=".45"/><rect id="auraSweep" x="97" y="90" width="206" height="3" fill="currentColor" opacity=".22"/></g></g><g id="auraParticles" fill="currentColor"></g></svg><div id="auraEndLabel" style="position:absolute;bottom:5%;font:700 12px monospace;letter-spacing:.22em;text-align:center;text-shadow:0 0 12px currentColor"></div>';
                 document.getElementById('gameContainer').appendChild(el);
+                const portrait=this.showAuraPortrait(el,finale);
                 const ns='http://www.w3.org/2000/svg',mesh=el.querySelector('#auraMesh'),particles=el.querySelector('#auraParticles');
                 for(let y=65;y<337;y+=12){const p=document.createElementNS(ns,'path');let d='';for(let x=94;x<=306;x+=12)d+=(d?'L':'M')+x+' '+(y+5*Math.sin((x-94)/212*Math.PI));p.setAttribute('d',d);mesh.appendChild(p);}
                 for(let x=104;x<300;x+=13){const p=document.createElementNS(ns,'path');p.setAttribute('d','M'+x+' 54 Q'+(200+(x-200)*1.12)+' 180 '+(200+(x-200)*.28)+' 339');mesh.appendChild(p);}
                 for(let i=0;i<44;i++){const p=document.createElementNS(ns,'circle');p.setAttribute('r',i%4===0?1.6:.85);p.setAttribute('opacity',.2+(i%5)*.13);particles.appendChild(p);}
                 this.auraVisual={el,finale,t:0,head:el.querySelector('#auraHead'),mouth:el.querySelector('#auraMouth'),teeth:el.querySelector('#auraTeeth'),eyes:el.querySelector('#auraEyes'),sweep:el.querySelector('#auraSweep'),label:el.querySelector('#auraLinkLabel'),endLabel:el.querySelector('#auraEndLabel'),particles:[...particles.children]};
+                if(portrait)this.auraVisual.portrait=portrait;
             }
-            hideAuraHologram(){if(this.auraVisual){this.auraVisual.el.remove();this.auraVisual=null;}}
+            showAuraPortrait(el,finale){
+                // The human hologram (art/aura.js). The drawn SVG face stays as the fallback.
+                const art=typeof window!=='undefined'&&window.ArenaAura;if(!art||!art.ready)return null;
+                const svg=el.querySelector('svg');
+                try{
+                    const view=art.show(el,{finale,text:finale?'':this.auraLine('intro')[1],duration:finale?35.87:22.4,envelope:t=>this.auraEnvelope(finale,t)});
+                    svg.style.display='none';el.style.zIndex=finale?'210':'95';
+                    const tag=(css)=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:0;right:0;text-align:center;pointer-events:none;'+css;el.appendChild(d);return d;};
+                    view.label=tag('font:600 11px monospace;letter-spacing:.2em;color:#e3ccff;text-shadow:0 0 8px #a35cff,0 1px 3px #000');view.label.textContent='AURA · NEURAL LINK';
+                    view.note=tag('font:700 13px sans-serif;letter-spacing:2px;color:#ffd9cf;text-shadow:0 0 10px #f33');
+                    view.onlost=()=>{view.dispose();view.label.remove();view.note.remove();svg.style.display='';if(this.auraVisual)this.auraVisual.portrait=null;};
+                    return view;
+                }catch(e){console.warn('3D AURA unavailable; using the drawn one',e);svg.style.display='';return null;}
+            }
+            hideAuraHologram(){if(this.auraVisual){this.auraVisual.portrait?.dispose();this.auraVisual.el.remove();this.auraVisual=null;}}
             finalBossRevealEligible(victory,wave){return !!victory&&wave>=CAMPAIGN_WAVES;}
             finaleAudioPath(){return 'audio/aura/finale.mp3?v=4.7';}
             beginAuraFinale(returnToMenu=false){
@@ -4666,6 +4683,10 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 v.t+=Math.min(.2,Math.max(0,dt));const f=this.auraFinale,audio=this.assistantAudio;
                 const playing=audio&&!audio.paused&&!audio.ended&&Number.isFinite(audio.currentTime);
                 const t=v.finale&&f?(f.status==='playing'&&Number.isFinite(audio?.currentTime)?audio.currentTime:f.elapsed):playing?audio.currentTime:v.t,c=v.finale?this.auraCorruption(t):0,amp=v.finale&&f?.status!=='playing'?0:this.auraEnvelope(v.finale,t),smile=c*c,opening=3+amp*15+smile*6;
+                if(v.portrait){
+                    const p=v.portrait;p.update(t,Math.min(.1,Math.max(0,dt)),{amp,corruption:c});
+                    p.label.style.top=(p.top+p.canvas.clientHeight*.075)+'px';p.note.style.top=(p.bottom+6)+'px';if(c>.1){p.label.style.color='#ffd0c4';p.label.style.textShadow='0 0 8px #ff3030,0 1px 3px #000';}
+                }
                 v.el.style.color='rgb('+Math.round(102+153*c)+','+Math.round(255-212*c)+','+Math.round(237-177*c)+')';
                 v.head.setAttribute('transform','translate('+(Math.sin(t*1.4)*3+c*Math.sin(t*35)*2)+' '+(Math.sin(t*1.1)*3)+') rotate('+(Math.sin(t*.85)*1.7+c*Math.sin(t*8)*2)+' 200 210)');
                 const blink=Math.pow(Math.max(0,Math.cos(t*1.63)),95);v.eyes.setAttribute('transform','translate(0 '+(173*blink*.88)+') scale(1 '+(1-blink*.88)+')');
@@ -4675,8 +4696,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(v.finale&&f){
                     if(f.status==='playing'&&Number.isFinite(audio?.currentTime))f.elapsed=audio.currentTime;
                     v.label.textContent=c>.8?'A U R A · ACCESS OVERRIDE':c>.1?'A U R A · SIGNAL CORRUPTED':'A U R A · NEURAL LINK';
+                    if(v.portrait)v.portrait.label.textContent=c>.8?'AURA · ACCESS OVERRIDE':c>.1?'AURA · SIGNAL CORRUPTED':'AURA · NEURAL LINK';
                     v.el.style.opacity=String(c>.1&&Math.sin(t*29)>.95?.78:1);
-                    if(t>31)v.endLabel.textContent='PREVIOUS DIFFICULTIES SEALED';
+                    if(t>31){v.endLabel.textContent='PREVIOUS DIFFICULTIES SEALED';if(v.portrait)v.portrait.note.textContent=v.endLabel.textContent;}
                     if(f.status==='ended'){f.finishedFor+=Math.min(.2,Math.max(0,dt));if(f.finishedFor>=2)this.finishAuraFinale(f);}
                 }
             }
@@ -4779,6 +4801,18 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(priority)return true;
                 return a.elapsed-a.last>=55&&a.elapsed-(a.seen[key]??-Infinity)>=100;
             }
+            captionPages(line){
+                // Whole sentences, joined while short and split at a comma or space when long.
+                const parts=(line||'').match(/[^.?!…]+[.?!…]*/g)||[],pages=[];
+                for(let s of parts){s=s.trim();while(s.length>92){let k=s.lastIndexOf(', ',88);if(k<30)k=s.lastIndexOf(' ',84);pages.push(s.slice(0,k+1).trim());s=s.slice(k+1).trim();}if(!s)continue;const last=pages[pages.length-1];if(last&&last.length+s.length<62)pages[pages.length-1]=last+' '+s;else pages.push(s);}
+                return pages;
+            }
+            updateCaption(){
+                const a=this.assistantState,el=document.getElementById('assistantCaption');if(!el||!a?.captionPages?.length)return;
+                const pages=a.captionPages,audio=this.assistantAudio,live=audio&&!audio.paused&&audio.duration>0&&Number.isFinite(audio.duration),at=live?audio.currentTime/audio.duration:(a.elapsed-a.captionStart)/a.captionLength;
+                const total=pages.reduce((n,p)=>n+p.length+6,0);let k=0,sum=0;for(;k<pages.length-1;k++){sum+=pages[k].length+6;if(at*total<sum)break;}
+                if(k!==a.captionPage){a.captionPage=k;el.textContent='AURA · '+pages[k];}
+            }
             assistantSay(key,priority=false){
                 if(!this.renderer||!this.assistantState||typeof document==='undefined')return;
                 const a=this.assistantState,data=this.auraLine(key);if(!data||key==='wave'||!this.auraCanSpeak(a,key,priority))return;
@@ -4793,8 +4827,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(this.assistantAudio)this.assistantAudio.pause();
                 if(typeof speechSynthesis!=='undefined')speechSynthesis.cancel();
                 let el=document.getElementById('assistantCaption');
-                if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:12%;right:12%;z-index:105;pointer-events:none;background:#080f20e8;border:1px solid #69c9e8;border-radius:8px;padding:8px;color:#e2f6ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
-                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';el.textContent='AURA · '+line;el.hidden=!line;a.captionUntil=a.elapsed+duration+1;
+                if(!el){el=document.createElement('div');el.id='assistantCaption';el.style.cssText='position:absolute;bottom:23%;left:50%;transform:translateX(-50%);width:max-content;max-width:min(54%,520px);box-sizing:border-box;z-index:105;pointer-events:none;background:#120a24e6;border:1px solid #a273ff;border-radius:8px;padding:8px 10px;color:#f1e8ff;text-align:center;font:600 13px sans-serif';document.getElementById('gameContainer').appendChild(el);}
+                el.style.zIndex=end?'220':'105';el.style.bottom=end?'7%':'23%';a.captionPages=this.captionPages(line);a.captionStart=a.elapsed;a.captionLength=duration;a.captionPage=-1;this.updateCaption();el.hidden=!line;a.captionUntil=a.elapsed+duration+1;
                 const valid=()=>this.assistantState===a&&a.serial===serial;
                 let fellBack=false;
                 const fallback=()=>{if(!valid()||fellBack)return;fellBack=true;if(key==='twist'&&this.auraFinale)this.auraFinale.audioFailed=true;if(this.assistantAudio)this.assistantAudio.pause();
@@ -4832,7 +4866,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             }
             updateAssistant(dt){
                 const a=this.assistantState;if(!a)return;a.elapsed+=dt;
-                if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}
+                if(a.elapsed>a.captionUntil){const el=document.getElementById('assistantCaption');if(el)el.hidden=true;}else this.updateCaption();
                 if(a.pending&&a.elapsed>=a.busyUntil){const p=a.pending;a.pending=null;if(a.elapsed<=p.expires)this.assistantSay(p.key,p.priority);}
                 if(this.gameState.health<=25&&!this.cinematic&&!this.hero?.challenge)this.assistantSay('low_health');
                 this.updateIsolationVoice(dt);
@@ -4843,7 +4877,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             }
             showOpeningMessage(message,seconds){
                 document.getElementById('openingTitle')?.remove();
-                const el=document.createElement('div');el.id='openingTitle';el.textContent=message;el.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:100;color:#e8fff6;background:rgba(8,24,36,.68);padding:12px 18px;border:1px solid #9bdcc7;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;pointer-events:none;font-size:clamp(15px,4vw,27px);width:max-content;max-width:85%;';document.getElementById('gameContainer').appendChild(el);setTimeout(()=>el.remove(),seconds*1000);
+                const el=document.createElement('div'),aura=this.auraVisual?.portrait;el.id='openingTitle';el.textContent=message;el.style.cssText='position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);z-index:100;color:#e8fff6;background:rgba(8,24,36,.68);padding:12px 18px;border:1px solid #9bdcc7;border-radius:8px;text-align:center;font-weight:800;letter-spacing:2px;pointer-events:none;font-size:clamp(15px,4vw,27px);width:max-content;max-width:85%;';if(aura){const tall=innerHeight>innerWidth;el.style.top=tall?'64.5%':'86%';if(tall){el.style.fontSize='13px';el.style.letterSpacing='1px';el.style.padding='7px 12px';}}document.getElementById('gameContainer').appendChild(el);setTimeout(()=>el.remove(),seconds*1000);
             }
             updatePeacefulOpening(dt){
                 if(!(this.peacefulOpening>0))return false;
