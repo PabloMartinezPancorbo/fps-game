@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=4.7
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.0
 
 ## Game modes
 
@@ -383,3 +383,12 @@ An original procedural Web Audio soundtrack adds seven musical scenes: Solaris, 
 ### v4.7 — Shared finale and global difficulty seals
 
 Final boss victory in Campaign, full Boss Mob or individual final boss practice triggers the identical recorded AURA reveal and seals the completed difficulty and every lower tier across all modes. Expert completion seals all modes; the ending remains replayable from the main menu for any completed tier. Earlier boss victories and defeats do not seal difficulty. The original Part 3 MP3 was extracted and ZIP CRC verified (573,901 bytes) and is served directly at audio/aura/finale.mp3; no browser ZIP decoding is needed for the twist. Playback follows the MP3 timeline and waits for its actual ended event, with explicit tap-to-play recovery and an optional manual continue if audio is unavailable. Prior campaign completions can use Replay Ending without replaying 61 waves. 2477 deterministic assertions passed; real device audio still needs verification.
+
+
+## v5.0 — New cast, new world
+
+- **Characters:** ordinary robots, Titan Mecha and Aegis Warden are rigged troopers with sculpted plate armour, sealed helmets, motion-captured idle/walk/run/sprint, two-handed weapon grips and a collapse animation. Three kits (light, medium, heavy) share one skeleton. The old meshes stay as invisible hit volumes, so hitboxes and balance are unchanged. The Arachnid gains a carapace, spines and glowing seams.
+- **Weapons:** six modelled weapons and first-person arms, with a reload motion.
+- **Backgrounds:** nine baked skies (volumetric clouds, terrain, moon, eclipse, aurora, nebula) that also drive sunlight and reflections; new surfaces; a skyline with setbacks, lit windows, signs and flying traffic; street lamps, trees and per-chapter weather.
+- **Fixes:** the saber glow shader did not compile (`flat` is reserved in WebGL 2); fallen bodies are capped at 12; the sky is no longer painted pixel by pixel on the main thread.
+- Art lives in `art/` as two plug-in scripts. See `art/README.md` for the API and credits.
