@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.1
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.2
 
 ## Game modes
 
@@ -399,3 +399,9 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - Roads have pavements, kerbs, lane lines, stop lines, zebra crossings, a central roundabout and marked traffic islands. Markings are cosmetic and live in `art/world.js`.
 - Nothing closes a road any more: the west block stands beside its avenue, the east footbridge crosses over its avenue, the two central warehouses moved back, and chapter walls are cut to a road-wide opening (`offRoad`).
 - The minimap draws roads at their true width and marks the gates.
+
+## v5.2 — AURA has a human face
+
+- AURA is now a talking 3D human head in the violet engraved-light style of the menu art (`art/aura.js`, about 100 KB of data). Lips follow the loudness of the real recordings and the spelling of the line; she blinks, glances and changes expression, and turns red and hostile in the finale.
+- She runs in her own small WebGL canvas that is released when she signs off. The drawn SVG face remains as the fallback.
+- Her lines appear as short subtitles, a sentence or two at a time, clear of the thumb controls; the opening title sits below her panel.
