@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.3
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.4
 
 ## Game modes
 
@@ -409,3 +409,7 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 ## v5.3
 
 - AURA's hologram is more transparent in play, so the arena shows through; eyes and highlights stay bright.
+
+## v5.4
+
+- AURA faces the player and holds eye contact, with a rounder, less stretched head.

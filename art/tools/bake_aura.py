@@ -42,6 +42,13 @@ V0=V.copy()
 for _ in range(60):
   d=L@V-V;V+=sc[:,None]*.6*d;d=L@V-V;V-=sc[:,None]*.5*d
 ctr=np.array([0,.105,-.02]);dr=V-ctr;V-=sc[:,None]*dr/np.linalg.norm(dr,axis=1,keepdims=True)*.0045
+# rounder skull: ease the crown down and fill out the temples
+b_=(np.abs(V[:,1]-.125)<.012);a_x=np.abs(V[b_,0]).max();zf,zb=V[b_,2].max(),V[b_&(np.abs(V[:,0])<.05),2].min();cz=(zf+zb)/2;c_z=(zf-zb)/2;C0=np.array([0,.112,cz]);print('skull',a_x.round(3),c_z.round(3),cz.round(3),'top',V[:,1].max().round(3),end=' -> ')
+R_=np.array([a_x*1.0,.074,c_z*1.0]);d_=V-C0;k_=1/np.sqrt(((d_/R_)**2).sum(1)+1e-12);w_=sm(.118,.168,V[:,1])[:,None];V=V*(1-w_)+(C0+d_*k_[:,None])*w_
+V[:,0]*=1+.05*np.exp(-((V[:,1]-.140)/.022)**2)
+for _ in range(14):
+  d=L@V-V;V+=w_*.5*d;d=L@V-V;V-=w_*.48*d
+print(V[:,1].max().round(3))
 P=V[iv]
 use=['AA_VI_10_aa','AA_VI_11_E','AA_VI_12_I','AA_VI_13_O','AA_VI_14_U','AA_VI_01_PP','AA_VI_02_FF','AA_VI_07_SS','AA_VI_04_DD','AU_45_Blink','AU_12_LipCornerPuller','AU_01_InnerBrowRaiser','AU_02_OuterBrowRaiser','AU_04_BrowLowerer','AU_06_CheekRaiser','AU_61_EyesTurnLeft','AU_63_EyesUp','AK_21_EyeWideLeft','AK_22_EyeWideRight']
 used=np.unique(T);mp=-np.ones(len(P),int);mp[used]=np.arange(len(used));T2=mp[T].astype('<u2');Pn=P[used];U=UV[used]

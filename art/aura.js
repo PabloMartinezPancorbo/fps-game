@@ -6,8 +6,8 @@ const A={base:'art/',data:null,ready:false},clamp=(x,a=0,b=1)=>Math.max(a,Math.m
 A.load=function(base){
     if(A.promise)return A.promise;A.base=base||A.base;
     if(!root.THREE||typeof fetch==='undefined')return A.promise=Promise.reject(new Error('AURA needs Three.js'));
-    const skin=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('AURA skin'));i.src=A.base+'aura/skin.webp?v=5.3';});
-    return A.promise=Promise.all([fetch(A.base+'aura/head.bin?v=5.3').then(r=>{if(!r.ok)throw new Error('AURA head '+r.status);return r.arrayBuffer();}),skin]).then(([b,img])=>{
+    const skin=new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=()=>no(new Error('AURA skin'));i.src=A.base+'aura/skin.webp?v=5.4';});
+    return A.promise=Promise.all([fetch(A.base+'aura/head.bin?v=5.4').then(r=>{if(!r.ok)throw new Error('AURA head '+r.status);return r.arrayBuffer();}),skin]).then(([b,img])=>{
         const n=new DataView(b).getUint32(0,true),m=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n))),o=4+n,at=i=>o+m.off[i];
         const morphs={};m.morphs.forEach((q,i)=>morphs[q.n]={i:new Uint16Array(b,at(5+i*2),q.k),d:new Int16Array(b,at(6+i*2),q.k*3),s:q.s});
         A.data={v:m.v,w:m.w,pos:new Float32Array(b,at(0),m.v*3),uv:new Uint16Array(b,at(1),m.v*2),weld:new Uint16Array(b,at(2),m.v),mat:new Uint8Array(b,at(3),m.v*2),index:new Uint16Array(b,at(4),m.t*3),morphs,img};A.ready=true;return A;
@@ -84,10 +84,10 @@ A.show=function(parent,opt){
         const talk=smooth(.05,.32,a);for(const k of ['aa','E','I','O','U','PP','FF','SS','DD'])set(k,k===shape?talk*(k==='PP'||k==='FF'?.95:.38+.47*a):0,q*.8);set('aa',shape==='aa'?talk*(.45+.5*a):talk*a*.30,q*.8);
         // life: blinks, glances, small expressions
         if(now>view.nextBlink){view.blink=.001;view.nextBlink=now+2.2+Math.abs(Math.sin(now*91.7))*3.4;}if(view.blink>0){view.blink+=dt;W.Blink=Math.sin(Math.min(1,view.blink/.19)*Math.PI);if(view.blink>=.19){view.blink=0;W.Blink=0;}}
-        if(now>view.next){view.next=now+.9+Math.abs(Math.sin(now*47.1))*2.3;const f=Math.sin(now*131.3),h=Math.sin(now*71.9);view.goal=Math.abs(f)<.45?[0,0]:[f*.34,h*.22];}
+        if(now>view.next){const away=view.goal[0]||view.goal[1];view.next=now+(away?1.6+Math.abs(Math.sin(now*47.1))*2.6:.35);const f=Math.sin(now*131.3),h=Math.sin(now*71.9);view.goal=away||Math.abs(f)<.5?[0,0]:[f*.16,h*.10];}
         view.gaze[0]+=(view.goal[0]-view.gaze[0])*Math.min(1,dt*26);view.gaze[1]+=(view.goal[1]-view.gaze[1])*Math.min(1,dt*26);W.EyesTurnLeft=view.gaze[0]*(1-c)+view.eyeBase*(1-c);W.EyesUp=view.gaze[1]*(1-c);
         set('InnerBrowRaiser',(.06+.30*smooth(.6,.95,a))*(1-c),slow);set('OuterBrowRaiser',.30*smooth(.7,1,a)*(1-c),slow);set('LipCornerPuller',.62*(1-talk*.55)+c*.75,slow);set('CheekRaiser',.12+c*.7,slow);set('BrowLowerer',c*1.1,slow);set('EyeWideLeft',c*.45,slow);set('EyeWideRight',c*.45,slow);
-        const j=c*Math.sin(now*37)*Math.max(0,Math.sin(now*5.1))*.05;pivot.rotation.set(Math.sin(now*.83)*.035+a*.035-.03-c*.0+c*.10,Math.sin(now*.47)*.16+view.gaze[0]*.10-.30*(1-c)+j,Math.sin(now*.61)*.025+c*.07);pivot.position.x=c*Math.max(0,Math.sin(now*11.3)-.92)*.25;
+        const j=c*Math.sin(now*37)*Math.max(0,Math.sin(now*5.1))*.05;pivot.rotation.set(Math.sin(now*.83)*.018+a*.028-.012-c*.0+c*.10,Math.sin(now*.47)*.035+view.gaze[0]*.08+j,Math.sin(now*.61)*.014+c*.07);pivot.position.x=c*Math.max(0,Math.sin(now*11.3)-.92)*.25;
         C.deep.setRGB(mix(.085,.16,c),mix(.030,.004,c),mix(.27,.02,c));C.midc.setRGB(mix(.60,1,c),mix(.30,.08,c),mix(1,.10,c));C.hot.setRGB(mix(.97,1,c),mix(.86,.72,c),mix(1,.62,c));
         deform();view.place();cam.position.set(0,.055,1.52);cam.lookAt(0,.055,0);panel.position.y=.055;panel.scale.setScalar((1.52+.25)*2*Math.tan(o_fov*Math.PI/360)/1.22);r.render(scene,cam);
     };
