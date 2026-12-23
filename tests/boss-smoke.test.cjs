@@ -545,4 +545,12 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  assert.equal(g.cast,null);assert.equal(g.worldArt,null);assert(!/vec3 flat\b/.test(script));
  console.log('Art modules, baked data and built-in fallback wiring passed.');
 }
+// v5.1 streets: chapter blocks never close a road.
+{
+ const src=script.slice(script.indexOf('const CITY_ROADS'),script.indexOf('function offRoad')),fn=script.slice(script.indexOf('function offRoad'));let d=0,i=fn.indexOf('{');for(;;i++){if(fn[i]==='{')d++;if(fn[i]==='}'&&!--d)break;}
+ const {R,off}=new Function(src+fn.slice(0,i+1)+';return {R:CITY_ROADS,off:offRoad};')();
+ for(const [x,z,w,l] of [[-22,-57,7,10],[0,-78,10,5],[34,-56,4,16],[56,-80,14,6],[-77,0,7,10],[19,56,5,14],[18,54,2.8,8],[-56,-56,8,8]]){const parts=off(x,z,w,l);assert(parts.length);for(const [a,b,c,e] of parts){assert(c>0&&e>0);for(const r of R){assert(a+c/2<=r.at-r.half||a-c/2>=r.at+r.half);assert(b+e/2<=r.at-r.half||b-e/2>=r.at+r.half);}}}
+ assert.deepEqual(off(25,25,4,4),[[25,25,4,4]]);
+ console.log('Chapter walls keep every road open.');
+}
 
