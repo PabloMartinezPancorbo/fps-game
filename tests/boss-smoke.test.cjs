@@ -571,3 +571,8 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  assert.equal(g.beginTutorial(()=>{}),false);g.stopTutorial();assert.equal(g.tutorial,null);
  console.log('Controls tutorial wiring and fallback passed.');
 }
+// v5.6 grips: every weapon goes through the measured-fist placement.
+{
+ const src=fs.readFileSync(path.join(__dirname,'..','art','cast.js'),'utf8');assert(!/offset\(hq/.test(src));assert(src.split('gripAt(B').length>=6);
+ console.log('Weapon grips use the measured fist.');
+}

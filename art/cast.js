@@ -7,7 +7,7 @@ const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),clamp=(x,a=0,b=1)=>
 const C={ready:false,failed:false,kits:{},guns:{},base:''};
 const KIT={grunt:['medium',0x7a2c1c,0xff4a30],scout:['light',0x4a5534,0xffb52e],heavy:['heavy',0x33455e,0x4fd2ff],jumper:['light',0x1c6f7c,0x74f4ff],dasher:['light',0x33264a,0xe77dff],juggernaut:['heavy',0x6a5230,0xffa03a],colossus:['heavy',0x4b2c5a,0xff5a74],
     boss1:['heavy',0x6d3310,0xff8a2a],boss3:['heavy',0x8f9fb4,0x3fd8ff],siege:['medium',0x5c0f12,0xff2424]};
-const GUN={pistol:{file:'pistol',tip:.38,left:[-.012,-.10,.0]},rifle:{file:'rifle',tip:.68,left:[0,-.075,-.33]},blaster:{file:'blaster',tip:.72,left:[0,-.125,-.385]},cannon:{file:'cannon',tip:.92,left:[0,-.135,-.41]}};
+const GUN={pistol:{file:'pistol',tip:.38,left:[-.004,-.108,.006]},rifle:{file:'rifle',tip:.68,left:[0,.0,-.245],lf:[.65,.38,-.7],la:[0,.1,1],lr:.047},blaster:{file:'blaster',tip:.72,left:[0,-.122,-.387]},cannon:{file:'cannon',tip:.92,left:[0,-.137,-.413]}};
 const GRIP=[0,-.092,.018];
 const t1=V(),t2=V(),t3=V(),t4=V(),t5=V(),q1=Q(),q2=Q(),q3=Q(),m1=new THREE.Matrix4();
 
@@ -64,7 +64,7 @@ function body(kit,mat,filter){
     for(const s of ['L','R'])curl(B,s,.35);
     return {g,r,B,meshes,skeleton};
 }
-function curl(B,s,k,thumb){for(const n in C.rest[s].curl){const c=C.rest[s].curl[n];B[n].quaternion.copy(c.q).multiply(q1.setFromAxisAngle(c.axis,(s==='L'?1:-1)*c.k*(/Finger0/.test(n)?(thumb===undefined?k*.6:thumb):k)));}}
+function curl(B,s,k,thumb,only){for(const n in C.rest[s].curl){if(only&&!only.test(n))continue;const c=C.rest[s].curl[n];B[n].quaternion.copy(c.q).multiply(q1.setFromAxisAngle(c.axis,(s==='L'?1:-1)*c.k*(/Finger0/.test(n)?(thumb===undefined?k*.6:thumb):k)));}}
 const world=(o,v)=>v.setFromMatrixPosition(o.matrixWorld);
 function refresh(b){b.updateMatrix();b.matrixWorld.multiplyMatrices(b.parent.matrixWorld,b.matrix);}
 function refreshTree(b){refresh(b);for(const c of b.children)refreshTree(c);}
@@ -138,21 +138,45 @@ C.animate=function(e,dt,moving){
     for(const s of ['L','R']){refresh(B['Bip01_'+s+'_Clavicle']);}
     if(d.panicked||d.gunGroup.visible===false&&!c.saber){for(const s of ['L','R']){const x=s==='L'?-1:1;tgt.copy(world(B['Bip01_'+s+'_UpperArm'],t1)).addScaledVector(UP,.5*c.h).addScaledVector(RIGHT,x*.14*c.h).addScaledVector(FWD,.05+.05*Math.sin(d.phase*9+x));pole.copy(RIGHT).multiplyScalar(x);arm(B,s,tgt,pole);}}
     else if(c.saber){
-        d.gunGroup.updateMatrixWorld(true);tgt.set(0,0,.03);d.gunGroup.localToWorld(tgt);handQuat('R',d.gunGroup,[-1,.25,-.15],[0,.05,1],hq);pole.copy(RIGHT).multiplyScalar(.8).addScaledVector(UP,-1);offset(hq,'R',tgt,.085*c.h);arm(B,'R',tgt,pole,hq);
+        d.gunGroup.updateMatrixWorld(true);gripAt(B,'R',d.gunGroup,[0,0,.03],[-1,.25,-.15],[0,.05,1],grasp(B,'R',.042,.6),pole.copy(RIGHT).multiplyScalar(.8).addScaledVector(UP,-1));
         tgt.copy(world(B.Bip01_L_UpperArm,t1)).addScaledVector(UP,-.18*c.h).addScaledVector(RIGHT,-.20*c.h).addScaledVector(FWD,.34*c.h);pole.copy(RIGHT).negate().addScaledVector(UP,-1);arm(B,'L',tgt,pole);
-        if(!c.gripped){curl(B,'R',1.05,.7);curl(B,'L',.75);c.gripped=1;}
+        if(!c.gripped){curl(B,'L',.75);c.gripped=1;}
     }else{
         c.gunMesh.updateMatrixWorld(true);hold(B,c.gunMesh,c.gunDef,c.h);
-        if(!c.gripped){curl(B,'R',1.05,.6);curl(B,'L',1.0,.6);c.gripped=1;}
     }
     if(c.rings)c.rings.forEach((o,i)=>o.rotation.z+=dt*(i%2?2:-.8));
 };
-function offset(q,s,p,len){// wrist sits behind the fist
-    t4.set(1,0,0).applyQuaternion(q1.copy(q).multiply(q2.copy(C.rest[s].basis).invert()));p.addScaledVector(t4,-len);t4.set(0,0,1).applyQuaternion(q1);p.addScaledVector(t4,(s==='L'?1:-1)*len*.38);return p;}
-function hold(B,mesh,def,h,poleOut){
-    mesh.matrixWorld.extractBasis(RIGHT,t2,FWD);RIGHT.normalize();FWD.normalize().negate();
-    handQuat('R',mesh,[-.12,.12,-1],[0,-1,.22],hq);tgt.fromArray(GRIP);mesh.localToWorld(tgt);offset(hq,'R',tgt,.080*h);pole.copy(RIGHT).multiplyScalar(poleOut||.75).addScaledVector(UP,-1);arm(B,'R',tgt,pole,hq);
-    handQuat('L',mesh,def.file==='pistol'?[.35,.1,-1]:[.45,.30,-1],[0,-1,.15],hq);tgt.fromArray(def.left);mesh.localToWorld(tgt);offset(hq,'L',tgt,.080*h);pole.copy(RIGHT).multiplyScalar(-(poleOut||.55)).addScaledVector(UP,-1);arm(B,'L',tgt,pole,hq);
+// Curled fingers describe a tube. fist() finds its centre in wrist space and its radius, so a hand can be
+// placed with a handle running exactly through it instead of by a guessed distance.
+const FIST={},fa=V(),fb=V(),fc=V(),fm=new THREE.Matrix4(),fn=new THREE.Matrix4();
+function fist(B,s){
+    const c=V();let r=0;for(const i of [2,3,4]){const n='Bip01_'+s+'_Finger'+i,b0=B[n],b1=B[n+'1'],b2=B[n+'2'];b0.updateMatrix();b1.updateMatrix();
+        fa.copy(b0.position);fb.copy(b1.position).applyMatrix4(fm.copy(b0.matrix));fc.copy(b2.position).applyMatrix4(fn.multiplyMatrices(fm,b1.matrix));
+        const u=fb.clone().sub(fa),v=fc.clone().sub(fa),w=u.clone().cross(v),k=w.lengthSq()*2,o=w.clone().cross(u).multiplyScalar(v.lengthSq()).add(v.clone().cross(w).multiplyScalar(u.lengthSq())).divideScalar(k||1);
+        r+=o.length()/3;c.add(o.add(fa).multiplyScalar(1/3));}
+    return {c,r};
+}
+// Close the fingers round a handle of radius `want` (body units); `index` relaxes the trigger finger.
+function grasp(B,s,want,thumb,index){
+    const key=s+want+'|'+thumb+'|'+index;let g=FIST[key];
+    if(!g){let lo=.15,hi=1.25;for(let i=0;i<14;i++){const k=(lo+hi)/2;curl(B,s,k,thumb);if(fist(B,s).r>want)lo=k;else hi=k;}g=FIST[key]={k:(lo+hi)/2};curl(B,s,g.k,thumb);Object.assign(g,fist(B,s));}
+    if(B['grasp'+s]!==key){B['grasp'+s]=key;curl(B,s,g.k,thumb);if(index!==undefined)curl(B,s,index,thumb,/Finger1/);}
+    return g;
+}
+const wt=V(),wd=V(),UPV=V(0,1,0),LOW=.8,goHome=(u,k=1)=>{u.scale.setScalar(k);u.children.forEach(c=>c.scale.setScalar(1/k));u.position.copy(u.userData.home||(u.userData.home=u.position.clone()));refresh(u);};
+function gripAt(B,s,obj,at,f,a,g,pole,free,sleeve){// wrist pose that puts point `at` of obj in the middle of the fist
+    handQuat(s,obj,f,a,hq);wt.fromArray(at);obj.localToWorld(wt);const h=B['Bip01_'+s+'_Hand'],u=B['Bip01_'+s+'_UpperArm'];h.matrixWorld.decompose(t5,q2,t4);
+    wt.sub(wd.copy(g.c).multiplyScalar(t4.x).applyQuaternion(hq));
+    if(free){// first person: long guns are out of reach, so the arm comes up from below the frame
+        goHome(u,sleeve);const fo=B['Bip01_'+s+'_Forearm'];refresh(fo);refresh(h);
+        world(u,t1);const len=t1.distanceTo(world(fo,t2))+t2.distanceTo(world(h,t3)),d=t1.distanceTo(wt),over=d-len*free;
+        if(over>0){wd.copy(t1).sub(wt).normalize().addScaledVector(UPV,-LOW).addScaledVector(pole,.25).normalize();t1.copy(wt).addScaledVector(wd,len*free);u.position.copy(u.parent.worldToLocal(t1));}}
+    arm(B,s,wt,pole,hq);
+}
+function hold(B,mesh,def,out,free){
+    mesh.matrixWorld.extractBasis(RIGHT,t2,FWD);RIGHT.normalize();FWD.normalize().negate();const two=def.file==='pistol';
+    gripAt(B,'R',mesh,GRIP,[-.22,.05,-1],[0,-1,.2],grasp(B,'R',.036,.55,.5),pole.copy(RIGHT).multiplyScalar(out||.75).addScaledVector(UP,-1),free);
+    gripAt(B,'L',mesh,def.left,def.lf||(two?[.55,-.12,-1]:[.9,.1,-.55]),def.la||(two?[0,-1,.2]:[0,-1,0]),grasp(B,'L',def.lr||(two?.047:.034),.55),pole.copy(RIGHT).multiplyScalar(-(out||.55)).addScaledVector(UP,-1),free);
 }
 // Power-down collapse: knees give way, then the body drops backwards or forwards.
 C.fall=function(e,dt){
@@ -191,22 +215,22 @@ C.dressWeapon=function(game){
     const hide=o=>o.traverse(m=>{if(m.isMesh&&!m.userData.saberEnergy)m.visible=false;});
     const col={pistol:[0x8a6a1e,0xffcf62],rifle:[0x8d2f16,0xffd24a],blaster:[0x1d5a80,0x4fd8ff],cannon:[0x4f2a78,0xd58cff],grenade:[0x8a4a14,0xff9a3a],saber:[0x26425c,0x42d9ff]}[key];
     const add=(p,o)=>{o.castShadow=false;o.material.fog=false;o.traverse(m=>m.layers.set(1));p.add(o);return o;};
-    if(key==='saber'){for(const s of ['right','left']){const v=game.saberHands&&game.saberHands[s];if(!v)continue;hide(v);const staff=game.saberMode==='staff',h=add(v,C.gun('hilt',col[0],s==='left'?0x9c79ff:col[1]));h.scale.set(1.25,1,1.25);if(staff){const k=add(v,C.gun('hilt',col[0],col[1]));k.scale.set(1.25,1,1.25);k.rotation.z=Math.PI;}}}
-    else{hide(model);const o=add(model,C.gun(key,col[0],col[1]));o.scale.setScalar(key==='pistol'?.98:1);model.gun=o;}
+    if(key==='saber'){for(const s of ['right','left']){const v=game.saberHands&&game.saberHands[s];if(!v)continue;hide(v);const staff=game.saberMode==='staff',h=add(v,C.gun('hilt',col[0],s==='left'?0x9c79ff:col[1]));h.scale.set(1.05,1,1.05);if(staff){const k=add(v,C.gun('hilt',col[0],col[1]));k.scale.set(1.05,1,1.05);k.rotation.z=Math.PI;}}}
+    else{hide(model);const o=add(model,C.gun(key,col[0],col[1]));o.scale.setScalar(key==='pistol'?.98:key==='grenade'?.78:1);model.gun=o;}
     if(!hands){hands=body('medium',tintable(C.kits.medium.material,0x2b4a63,0x46d6ff,2),armsOnly);hands.meshes.forEach(m=>{m.layers.set(1);m.castShadow=false;if(m.name==='suit'){m.material=m.material.clone();m.material.userData={shared:true};}m.material.fog=false;});game.camera.add(hands.g);}
 };
 C.poseArms=function(game){
     if(!hands)return;const key=game.weaponKey,m=game.weaponModel,B=hands.B,show=!!m&&m.visible&&game.gameState.isPlaying&&(key==='saber'?!!(game.saberHands&&game.saberHands.right):!!m.gun);hands.g.visible=show;if(!show)return;
     const s=m.scale.x;hands.g.scale.setScalar(s*1.06);{const H0=s*1.06;hands.g.position.set(key==='saber'?0:m.position.x-.115*s,m.position.y+.03*s-1.43*H0,m.position.z+.49*s-game.recoil*.5);}
-    game.camera.updateMatrixWorld(true);game.camera.matrixWorld.extractBasis(axis,t1,t2);axis.normalize();const R=axis.clone(),U=t1.clone().normalize();
-    const H=s*1.06,park=side=>{tgt.set(side==='L'?-.34:.34,-.95,-.35).applyMatrix4(game.camera.matrixWorld);arm(B,side,tgt,pole.copy(U).negate());};
-    const g=(side,k,th)=>{if(hands['g'+side]!==k){hands['g'+side]=k;curl(B,side,k,th);}};
+    game.camera.updateMatrixWorld(true);game.camera.matrixWorld.extractBasis(axis,t1,t2);axis.normalize();const R=axis.clone(),U=t1.clone().normalize();UPV.copy(U);
+    const H=s*1.06,park=side=>{tgt.set(side==='L'?-.34:.34,-.95,-.35).applyMatrix4(game.camera.matrixWorld);goHome(B['Bip01_'+side+'_UpperArm']);arm(B,side,tgt,pole.copy(U).negate());};
+    const out=side=>pole.copy(R).multiplyScalar(side==='R'?.9:-.9).addScaledVector(U,-1);
     if(key==='saber'){
-        const hs=game.saberHands,one=(side,o,y)=>{const x=side==='R'?-1:1;handQuat(side,o,[x*.9,0,-.45],[0,-1,0],hq);tgt.set(0,y,0);o.localToWorld(tgt);offset(hq,side,tgt,.085*H);arm(B,side,tgt,pole.copy(R).multiplyScalar(-x*.9).addScaledVector(U,-1),hq);g(side,1.05,.7);};
-        one('R',hs.right,game.saberMode==='staff'?.06:-.03);if(hs.left)one('L',hs.left,-.03);else if(game.saberMode==='staff')one('L',hs.right,-.08);else park('L');
+        const hs=game.saberHands,one=(side,o,y)=>{o.updateWorldMatrix(true,false);gripAt(B,side,o,[0,y,0],[side==='R'?-.2:.2,0,-1],[0,-1,0],grasp(B,side,.040,.6),out(side),.97,game.saberMode==='staff'?1.75:1.4);};
+        one('R',hs.right,game.saberMode==='staff'?.04:-.02);if(hs.left)one('L',hs.left,-.02);else if(game.saberMode==='staff')one('L',hs.right,-.09);else park('L');
     }else if(key==='grenade'){
-        const o=m.gun;o.updateWorldMatrix(true,false);handQuat('R',o,[-.35,.55,-1],[-.75,-.5,.1],hq);tgt.set(.035,-.075,.075);o.localToWorld(tgt);offset(hq,'R',tgt,.06*H);arm(B,'R',tgt,pole.copy(R).addScaledVector(U,-1),hq);g('R',.55,.3);park('L');
-    }else{m.gun.updateWorldMatrix(true,false);hold(B,m.gun,GUN[key],H,1.1);g('R',1.05,.6);g('L',1,.6);}
+        const o=m.gun;o.updateWorldMatrix(true,false);gripAt(B,'R',o,[0,0,0],[-.3,.35,-1],[-.35,-1,0],grasp(B,'R',.09,.35),out('R'),.93);park('L');
+    }else{m.gun.updateWorldMatrix(true,false);hold(B,m.gun,GUN[key],1.1,.97);}
 };
 root.ArenaCast=C;
 })(typeof window==='undefined'?globalThis:window);

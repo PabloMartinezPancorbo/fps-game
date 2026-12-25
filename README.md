@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.5
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.6
 
 ## Game modes
 
@@ -420,3 +420,9 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - An animated finger shows each swipe, yellow arrows point the way, and a green light marks where to look or walk. Desktop players get mouse and keyboard wording.
 - Enemies and AURA wait until the lesson ends. **Skip** starts the game at once. Agent (RL) watch mode has no lesson.
 - The lesson is a stand-alone module, `art/tutorial.js`; without it the game starts as before.
+
+## v5.6
+
+- Hands now close around every weapon. The grip is computed from the finger bones, so the handle runs through the middle of the fist instead of beside it.
+- Both hands wrap the pistol; the left hand supports the machine gun's handguard and holds the front grip of the blaster and rail cannon. The saber sits inside the fist in all three modes, and the grenade rests in the palm. Enemy troopers use the same grips.
+- Arms reach up from below the frame, so sleeves no longer end in view.
