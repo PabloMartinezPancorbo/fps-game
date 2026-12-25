@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <title>FPS Arena - Mobile Game</title>
+    <link rel="preload" href="menu-still.webp" as="image" type="image/webp" fetchpriority="high">
     <link rel="preload" href="fonts/anton-title.woff" as="font" type="font/woff" crossorigin>
     <style>
         * {
@@ -556,6 +557,8 @@
         }
         /* Animated menu backdrop: looping video under the readability shade. */
         #startScreen{isolation:isolate;background-image:none}
+        /* The still artwork (first frame of the loop) shows at once, over a tiny inline blur; the video fades in when it can play. */
+        #startScreen>.menu-still{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:#081525 url(data:image/webp;base64,UklGRqoBAABXRUJQVlA4IJ4BAAAQCwCdASokAEAAPt1ipk2opaOiKrgN+RAbiUAW/W5dK9suV+PAm0NPsEgmXu+uaHf9MOH0NGK9Aq8E+5Fy/SpUkQeMN8hqVMK5vV4qTXA2Dm7xPJuPs9pGUnFuPCNSbLnwAP76h4zuG+uW2huPVNPZfyMRua2kjFddXc7oX2Fh1uwvYIbYEH6jnR3x7OiHmIO5Qx4aecEX+FmUYhPXJkMnRXKLvfqXsrFGRccG3rSjRJ9/97ElN5V/t9xi9oiG75uGY4tuA0XyhnaPHBkGbzzOCLcHpGHf8dn+x32p0kFtHPCKS9Ha1PBKx+Av1KpU/QCojXq95qt173PS+FaXlKcheqLSXuQActfcL9VTabDuOIbDiC9SfNwz5+CTo9HCbBz5HL408jHu1G1YKDwT7/nKv6IoRntSZeFacFy5Rvx7eTDh6jqzkZLE6LJ0AJHUieh+mA86/LYNqe/kX6GbNl8LSbwt7sGukL+wklDgWhsYxrGTIN7ucIB/+5c870knLtY4eNbGVKfufCBvjA2FrAynNe3fgKWJl9uEuqepAAA=) center 45%/cover no-repeat}
         #startScreen>.menu-bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:transparent;opacity:0;transition:opacity .5s ease-out}
         #startScreen>.menu-bg-video.ready{opacity:1}
         #startScreen::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--menu-shade,none)}
@@ -763,6 +766,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
         </div>
         
         <div id="startScreen"><span style="position:absolute;bottom:4px;left:8px;z-index:10;color:white;font-size:10px">HUD v7.3</span>
+            <img class="menu-still" id="menuStill" src="menu-still.webp" alt="" fetchpriority="high" decoding="async">
             <video class="menu-bg-video" id="menuBgVideo" autoplay muted loop playsinline preload="auto" disablepictureinpicture aria-hidden="true"><source src="menu-loop.mp4" type="video/mp4"></video>
             <div id="bossSheet" class="boss-sheet" role="dialog" aria-modal="true" aria-labelledby="bossSheetTitle" hidden><div class="bs-backdrop" data-close></div><div class="bs-panel"><div class="bs-head"><span id="bossSheetTitle">SELECT MODE</span><button type="button" class="bs-close" data-close aria-label="Close">&#x2715;</button></div><div class="bs-list" id="bossSheetList" role="listbox" aria-labelledby="bossSheetTitle"></div></div></div>
             <div class="menu-content">
@@ -1077,7 +1081,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.prepareSurfaceLibrary();this.worldArt?.surfaces(this).catch(e=>console.warn('HD surfaces unavailable; keeping generated ones',e));this.createWorld();
                 this.createReflectionEnvironment();this.prepareSerpentSkin();this.hdArmourCache=new Map();
                 this.scene.add(this.camera);this.createWeaponLighting();
-                this.makeWeapon();this.loadCast();if(window.ArenaAura)window.ArenaAura.load().catch(e=>console.warn('3D AURA unavailable; using the drawn one',e));
+                this.makeWeapon();
+                // Menu artwork first, then the models.
+                this.menuArt('still').then(()=>{this.loadCast();if(window.ArenaAura)window.ArenaAura.load().catch(e=>console.warn('3D AURA unavailable; using the drawn one',e));});
                 
                 // Setup controls
                 this.setupControls();
@@ -4388,9 +4394,14 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             get sculptor(){return typeof window!=='undefined'&&this.renderer&&window.ArenaBosses||null;}
             updateSculpts(dt){const k=this.sculptor;if(!k)return;k.tick(dt);for(const e of this.enemies)if(e.userData.sculpt)k.animate(e,dt);if(this.cinematic?.enemy?.userData.sculpt&&!this.enemies.includes(this.cinematic.enemy))k.animate(this.cinematic.enemy,dt);}
             get cast(){const c=typeof window!=='undefined'&&window.ArenaCast;return c&&c.ready?c:null;}
+            // Settles once the menu picture ('still') or its loop ('video') is showing, after a short limit, or when a game starts.
+            menuArt(stage){
+                if(stage==='still'){const im=document.getElementById('menuStill');return new Promise(ok=>{if(!im||im.complete){ok();return;}im.addEventListener('load',ok,{once:true});im.addEventListener('error',ok,{once:true});setTimeout(ok,2500);});}
+                return new Promise(ok=>{const v=document.getElementById('menuBgVideo');if(!v||!v.paused&&v.readyState>=3||this.gameState.isPlaying){ok();return;}for(const n of ['playing','error'])v.addEventListener(n,ok,{once:true});document.getElementById('startButton')?.addEventListener('click',ok,{once:true});setTimeout(ok,5000);});
+            }
             loadCast(){
                 if(!window.ArenaCast)return;
-                window.ArenaCast.load().then(()=>{this.makeWeapon();for(const e of this.enemies)if(e.userData.health>0)this.cast.dress(e,this.gameState.wave);window.ArenaHero?.load().then(()=>this.makeWeapon()).catch(()=>{});this.worldArt?.preload?.(0,1);window.ArenaNeon?.load().catch(()=>{});}).catch(e=>console.warn('Cast models unavailable; using built-in robots',e));
+                window.ArenaCast.load().then(()=>{this.makeWeapon();for(const e of this.enemies)if(e.userData.health>0)this.cast.dress(e,this.gameState.wave);this.worldArt?.preload?.(0,1);this.menuArt('video').then(()=>{window.ArenaHero?.load().then(()=>this.makeWeapon()).catch(()=>{});window.ArenaNeon?.load().catch(()=>{});});}).catch(e=>console.warn('Cast models unavailable; using built-in robots',e));
             }
             disposeTree(o){if(o.geometry&&!o.geometry.userData?.shared)o.geometry.dispose();for(const m of [].concat(o.material||[]))if(!m.userData?.shared)m.dispose();}
             makeWeapon(){this.buildWeaponModel();if(this.cast){this.cast.dressWeapon(this);this.layoutWeapon();}}
