@@ -133,7 +133,7 @@ assert(snake.userData.snakeDashTime<1e-8);assert(Math.abs(snake.userData.snakeDa
 const prior=snake.position.x;g.updateSerpent(snake,.05,new V(1,0,0),80);assert(Math.abs(snake.position.x-prior-.16)<1e-8);
 const surrendered={userData:{health:100,spec:{}}};g.panicEscort(surrendered);
 assert(surrendered.userData.panicked);assert.equal(g.damageEnemy(surrendered,100),false);assert.equal(surrendered.userData.health,100);
-assert(script.includes('this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera)'));
+assert(script.includes('this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera)'));
 assert(script.includes('this.applyCampaignTheme(this.gameState.wave'));
 // Ultimate charges, weapon-specific stasis, weak-point swipe and size-scaled force throw.
 Object.assign(g,{gameState:{wave:1,isPlaying:true,ammo:1,maxAmmo:12},hero:{rage:0,berserk:0,berserkCount:0},enemies:[],weaponKey:'pistol',weaponAmmo:{},camera:{position:new V()},energyBurst(){},updateUI(){},updateHeroHUD(){},cancelReload(){},resetInput(){},collisionBoxes:[]});
@@ -591,4 +591,17 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  // grenades return one at a time
  Object.assign(a,{weaponKey:'rifle',weaponAmmo:{grenade:0},availableWeapons:()=>['grenade']});for(let i=0;i<139;i++)a.updateGrenadeSupply(.1);assert.equal(a.weaponAmmo.grenade,0);for(let i=0;i<3;i++)a.updateGrenadeSupply(.1);assert.equal(a.weaponAmmo.grenade,1);
  console.log('Zones, aid bays and grenade supply passed.');
+}
+// v5.8 artwork bosses, hero and neon: every sculpted boss has its model, and the game runs without any of them.
+{
+ const vm=require('node:vm'),art=n=>fs.readFileSync(path.join(__dirname,'..','art',n));
+ for(const f of ['bosses.js','hero.js','neon.js']){new vm.Script(art(f).toString());assert(html.includes('art/'+f));}
+ for(const f of ['walker','serpent','warden','reaper','omega','annihilator','arachnid','hero','herogear']){
+  const b=art('boss/'+f+'.bin'),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n));assert(h.parts.length>=1,f);
+  for(const p of h.parts){assert(p.v>0&&p.t>0,f+' '+p.n);const o=4+n+p.i,big=p.b;for(let i=0;i<p.t*3;i+=97)assert((big?b.readUInt32LE(o+i*4):b.readUInt16LE(o+i*2))<p.v,f+' '+p.n+' index');}
+ }
+ assert(art('neon.webp').length>1e5);
+ // the hero shot is optional: with no hero model the lesson starts at once
+ const a=Object.create(FPSGame.prototype);let ran=0;a.heroShot=null;assert.equal(a.playHeroShot(()=>ran++),false);assert.equal(ran,1);a.cancelHeroShot();
+ console.log('Artwork models, neon and hero shot fallback passed.');
 }

@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.7
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.8
 
 ## Game modes
 
@@ -435,3 +435,10 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - **Grenades** return one every 14 seconds, whichever weapon is in hand. They now hit for 900 at the centre (bosses lose at most 18% of their health per grenade). A raised shield blocks them.
 - **Buildings.** Towers inside the arena have glass fronts with visible rooms, lobbies, setbacks and roof plant, replacing the dark blocks with light bars.
 - New module `art/zones.js` holds the route, layouts, aid bays, gate portal and waypoint guide. Without it the game keeps the single-city campaign.
+
+## v5.8
+
+- **Bosses follow the menu artwork.** All seven have new sculpted models: the Titan is a wide, short-legged walker with two huge side blocks; the Serpent has a viper head, fangs and plated body; the Reaper is a full-body eared duelist with two red blades and a torn coat; Omega is a colossal bust with halo rings, spires and a burning core, under a new blue storm sky. The Warden, Arachnid and Annihilator are rebuilt in the same style. Attacks, health and hit volumes keep their rules; Omega's body is wider, so it is easier to hit.
+- **The hero.** The player's character now appears in armour with a torn red cape, sword and heavy pistol: a short shot at the start of a campaign and on entering each zone (any press skips it), in the agent's third-person view, and as the first-person gauntlets.
+- **Neon city.** About a third of the skyline is dark needle towers with signs in Japanese, Chinese, Korean, English and Spanish, and most street buildings carry blade signs and lit shop fronts.
+- New optional modules: `art/bosses.js`, `art/hero.js`, `art/neon.js`. If one or its data is missing, the game keeps the earlier look.
