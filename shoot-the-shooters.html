@@ -437,7 +437,8 @@
         .hero-controls button[hidden]{display:none;} #gameContainer.berserk-active::before{content:'';position:absolute;inset:0;background:rgba(255,35,35,.09);box-shadow:inset 0 0 55px rgba(255,30,40,.4);pointer-events:none;z-index:84;}
         #rageMeter{height:5px;background:#37252b;border-radius:3px;overflow:hidden;margin-top:3px;} #rageFill{height:100%;background:#fc535f;width:0;} #rageLabel{font-size:10px;color:#ffb6b6;}
         .hero-controls button:disabled { opacity:.5; }
-        #saberFeedback { position:absolute; top:calc(100% + 67px); left:0; color:#b9f8ff; font-weight:bold; font-size:12px; text-shadow:0 1px 5px #001b2a; pointer-events:none; }
+        #saberFeedback { position:fixed; top:43%; left:50%; transform:translate(-50%,-50%); width:max-content; max-width:88vw; padding:4px 10px; border-radius:8px; background:rgba(4,20,28,.72); color:#d6fbff; font-weight:bold; font-size:13px; text-align:center; pointer-events:none; z-index:60; }
+        #saberFeedback:empty { display:none; }
         #gameContainer.reflect-flash #crosshair::before, #gameContainer.reflect-flash #crosshair::after { background:#76efff; box-shadow:0 0 12px #5eeaff; }
         #bossHUD { position:absolute; top:calc(100% + 92px); left:0; width:min(240px,70vw); color:#ffe7e7; background:rgba(23,8,21,.82); border:1px solid #fb7185; border-radius:8px; padding:6px; font-size:11px; pointer-events:none; }
         #bossHUD[hidden]{display:none;} #bossTrack{height:8px;background:#412b3a;border-radius:4px;margin:5px 0;overflow:hidden;} #bossFill{height:100%;background:#fb7185;width:100%;}
@@ -865,7 +866,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="art/cast.js?v=5.6"></script>
-    <script src="art/world.js?v=5.1"></script>
+    <script src="art/world.js?v=5.7"></script>
+    <script src="art/zones.js?v=5.7"></script>
     <script src="art/aura.js?v=5.4"></script>
     <script src="art/tutorial.js?v=5.5"></script>
     <script>
@@ -897,10 +899,11 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             blaster: { name:'Heavy Blaster', magazine:6, damage:160, interval:850, speed:48, reload:2.4, color:0x67ddff, length:.72 },
             saber: { name:'Laser Saber', magazine:1, damage:0, interval:450, speed:0, reload:0, color:0x55dfff, length:.95 },
             cannon:{name:'Laser Cannon',magazine:4,damage:310,interval:1050,speed:150,reload:2.8,color:0xe8a0ff,length:.92,unlock:21},
-            grenade:{name:'Energy Grenades',magazine:3,damage:210,interval:1100,speed:19,reload:3.2,color:0xffa34b,length:.35,unlock:6}
+            grenade:{name:'Energy Grenades',magazine:3,damage:900,bossCap:.18,recharge:14,interval:1100,speed:19,reload:3.2,color:0xffa34b,length:.35,unlock:6}
         });
         const WEAPON_KEYS = Object.keys(WEAPONS);
         const ARSENAL=Object.freeze({tierWaves:10,damageStep:.22,rateStep:.09,speedStep:.06,radiusStep:.11});
+        const AID=Object.freeze({amount:30,seconds:5,recharge:40,radius:1.9});
         const PLASMA=Object.freeze({radius:.18,blastRadius:3.8,splashDamage:95,recoil:.23});
         const HERO = Object.freeze({guardDrain:.075, reflectionCost:.055, guardRecharge:.40, parryWindow:.35, slashRange:3.6, dashDuration:.19, dashSpeed:32, dashCooldown:2, slowDuration:3.5, slowCooldown:12, slowFactor:.28, shieldDuration:4, shieldCooldown:9, pulseRange:10, pulseCooldown:8, grappleCooldown:5, grappleSpeed:17, grappleRange:38});
         const ABILITIES=['TIME','SHIELD','PULSE','HOOK','GRAB'];
@@ -1550,7 +1553,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 // Walls
                 this.createWalls();
                 this.createNeonCity();
-                this.createDistricts();this.createAtmosphericSky();this.captureCityMaterials();
+                this.createDistricts();this.markZoneParts();this.createAtmosphericSky();this.captureCityMaterials();
                 // Actual pavement grain and road markings replace the debug grid.
                 this.solidObjects = this.scene.children.filter(obj => obj.userData.isCover || obj.userData.isWall);
                 this.collisionBoxes = this.solidObjects.map(obj => new THREE.Box3().setFromObject(obj));
@@ -1598,7 +1601,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 });
                 
                 // Cover objects
-                const coverMaterial=this.surfaceMaterial('cover',0x7d8fa5);
+                const coverMaterial=this.coverMaterial=this.surfaceMaterial('cover',0x7d8fa5);
                 const coverPositions = [
                     [-20, 1.5, -20], [20, 1.5, -20], [-20, 1.5, 20], [20, 1.5, 20],
                     [0, 1.5, 0], [-30, 1.5, 0], [30, 1.5, 0], [0, 1.5, -30], [0, 1.5, 30]
@@ -1691,7 +1694,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 for(const z of [8,16])box(0,.025,z,12,.05,.14,pink);
             }
 
-            themeIndex(wave){return wave>=61?6:wave>=60?5:wave>=50?4:wave>=40?7:Math.min(3,Math.max(0,Math.floor(wave/10)));}
+            themeIndex(wave){const zones=typeof window!=='undefined'&&window.ArenaZones;if(zones)return zones.themeIndex(wave);return wave>=61?6:wave>=60?5:wave>=50?4:wave>=40?7:Math.min(3,Math.max(0,Math.floor(wave/10)));}
             captureCityMaterials(){
                 const seen=new Set();this.cityBaseMaterials=[];
                 for(const o of this.scene.children){if(!o.isMesh||o===this.ground||o===this.skyDome||o===this.cityMoon||o===this.cityMoonRing||Object.values(this.cityArchitecture?.batches||{}).includes(o))continue;
@@ -1735,13 +1738,13 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     {ambient:0x615577,fill:.29,key:0xb7a6ff,power:1.22,rim:0xa34eff,rimPower:.95,sun:[-20,18,14],near:30,far:165,exposure:1.01}
                 ][index]||{ambient:0x7a8ab7,fill:.42,key:0x9bcaff,power:1.12,rim:0xe85cff,rimPower:.70,sun:[-19,29,11],near:43,far:210,exposure:1.02};
             }
-            applyCampaignTheme(wave,relocate=false){
+            applyCampaignTheme(wave,relocate=false,entry=null){
                 const index=this.themeIndex(wave),theme=CAMPAIGN_THEMES[index],changed=this.activeTheme!==index;
                 if(changed){
                     for(const o of this.themeObjects||[])this.disposeEffectObject(o);
                     if(this.themeContactShadows){this.disposeEffectObject(this.themeContactShadows);this.themeContactShadows=null;}
                     this.themeObjects=[];
-                    this.activeTheme=index;
+                    this.activeTheme=index;this.buildZone(index,theme);
                     for(const b of this.scorchBatches||[])b.mesh.visible=b.theme===-1||b.theme===index;
                     const base=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall).map(o=>new THREE.Box3().setFromObject(o));
                     const add=(x,y,z,w,h,l,color,solid=false,glow=false)=>{
@@ -1809,6 +1812,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     this.solidObjects=this.scene.children.filter(o=>o.userData.isCover||o.userData.isWall);
                     this.collisionBoxes=this.solidObjects.map(o=>new THREE.Box3().setFromObject(o));
                     this.buildNavigation();this.themeContactShadows=this.createContactShadowBatch(this.themeObjects.filter(o=>o.userData.isCover));
+                    if(this.zoneChanged){this.zoneChanged=false;if(this.staticContactShadows)this.disposeEffectObject(this.staticContactShadows);this.staticContactShadows=this.createContactShadowBatch(this.solidObjects.filter(o=>!this.themeObjects.includes(o)));}
+                    this.placeAidBays();
                 }
                 // Within a chapter, each wave subtly deepens the atmosphere.
                 const progress=(wave%10)/10,palette=this.skyPalette(wave),sky=new THREE.Color().setRGB(...palette.horizon.map(v=>v/255)).convertSRGBToLinear();this.paintAtmosphericSky(theme,wave);this.applyCityEvolution(wave);
@@ -1824,11 +1829,11 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.renderer.toneMappingExposure=light.exposure;document.getElementById('gameContainer').classList.toggle('crimson-siege',index===6);
                 if(relocate||changed&&!this.checkPlayerCollision(this.camera.position)){
                     // Encounter starts in the themed district, with a safe road-cell fallback.
-                    const p=new THREE.Vector3(theme.x,this.playerHeight,theme.z);
+                    const p=new THREE.Vector3(entry?entry.x-entry.nx*9:theme.x,this.playerHeight,entry?entry.z-entry.nz*9:theme.z);
                     if(!this.checkPlayerCollision(p)){
                         for(let i=0;i<CITY.grid*CITY.grid;i++){const c=this.navCenter(i);if(Math.hypot(c.x-theme.x,c.z-theme.z)>20)continue;p.set(c.x,this.playerHeight,c.z);if(this.checkPlayerCollision(p))break;}
                     }
-                    if(this.checkPlayerCollision(p)){this.camera.position.copy(p);this.jetpack.velocity=0;this.jetpack.grounded=true;}
+                    if(this.checkPlayerCollision(p)){this.camera.position.copy(p);this.jetpack.velocity=0;this.jetpack.grounded=true;if(entry){this.mouse.x=Math.atan2(entry.nx,entry.nz);this.mouse.y=0;this.camera.rotation.set(0,this.mouse.x,0,'YXZ');}}
                 }
                 document.getElementById('chapterName').textContent=theme.name.toUpperCase();
                 this.worldArt?.apply(this,wave,index,changed);
@@ -1844,8 +1849,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     cyan:new THREE.MeshBasicMaterial({color:0x42d9ff}),
                     pink:new THREE.MeshBasicMaterial({color:0xed66ca}),
                     amber:new THREE.MeshBasicMaterial({color:0xffba66}),
-                    lime:new THREE.MeshBasicMaterial({color:0x9ef18a})
-                };
+                    lime:new THREE.MeshBasicMaterial({color:0x9ef18a}),
+                    cover:this.coverMaterial||this.surfaceMaterial('cover',0x7d8fa5)
+                };this.districtMats=mats;
                 (this.neonMats??=[]).push(mats.cyan,mats.pink,mats.lime);const decorations={};
                 const box=(x,y,z,w,h,l,key,solid=false)=>{
                     // Large luminous panels read as light tubes around the edge, not as solid slabs of colour.
@@ -1871,19 +1877,20 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     for(const sign of [-1,1]){box(x+sign*2.45,1.7,z+l/2,.14,3.4,.08,accent);box(x+sign*2.45,1.7,z-l/2,.14,3.4,.08,accent);}
                 };
                 const tower=(x,z,w,l,h,accent)=>{
+                    if(this.worldArt){h*=1.75;box(x,h/2,z,w,h,l,'dark',true);return;}
                     box(x,h/2,z,w,h,l,'dark',true);
                     for(let y=2;y<h-.6;y+=2.2){box(x,y,z+l/2+.035,w*.72,.35,.07,accent);box(x,y,z-l/2-.035,w*.72,.35,.07,accent);}
                     box(x,h+.04,z,w,.08,l,accent);
                 };
                 // North: neon commercial district, accessible shops and low roof platforms.
                 for(const x of [-34,34]){shell(x,-78,14,13,5.2,'steel','pink');tower(x,-102,12,12,13,'cyan');}
-                for(const x of [-17,17]){box(x,1.1,-91,4,2.2,3,'dark',true);box(x,2.25,-91,4,.08,3,'pink');}
+                for(const x of [-17,17]){box(x,1.1,-91,4,2.2,3,'steel',true);box(x,2.25,-91,4,.08,3,'pink');}
                 // East: cargo port, alternating warehouses and containers; an elevated catwalk.
                 for(const z of [-34,34]){shell(79,z,15,14,5.6,'steel','amber');for(const x of [94,106])box(x,1.3,z+5,6,2.6,3.2,'sand',true);}
-                box(88,4.8,0,4.5,.5,24,'steel',true);for(const z of [-10,10])box(88,2.275,z,3,4.55,2.2,'dark',true);
+                box(88,4.8,0,4.5,.5,24,'steel',true);for(const z of [-10,10])box(88,2.275,z,3,4.55,2.2,'steel',true);
                 box(85.8,5.1,0,.12,.12,24,'amber');box(90.2,5.1,0,.12,.12,24,'cyan');
                 // South: ruined lunar settlement with irregular low walls and jumpable platforms.
-                for(const x of [-34,34]){shell(x,79,14,12,4.1,'sand','amber');for(const z of [94,105]){box(x-6,1.25,z,7,2.5,1.1,'sand',true);box(x+6,1.8,z+2,3,3.6,4,'dark',true);}}
+                for(const x of [-34,34]){shell(x,79,14,12,4.1,'sand','amber');for(const z of [94,105]){box(x-6,1.25,z,7,2.5,1.1,'sand',true);box(x+6,1.8,z+2,3,3.6,4,'steel',true);}}
                 for(const x of [-17,17]){box(x,1.5,68,5,3,4,'sand',true);box(x,1.9,100,5,3.8,5,'steel',true);}
                 // West: botanical reactor district, terraces and protected courtyards.
                 for(const z of [-34,34]){shell(-80,z,15,13,5.2,'green','lime');for(const x of [-101,-94]){box(x,.75,z+4,4,1.5,4,'green',true);box(x,1.55,z+4,3,.12,3,'lime');}}
@@ -1891,13 +1898,34 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 // Four corner districts with varied building silhouettes and wide road connections.
                 for(const [x,z,c] of [[-88,-88,'lime'],[88,-88,'pink'],[-88,88,'amber'],[88,88,'cyan']]){
                     tower(x-12,z-12,10,10,10,c);shell(x+8,z+7,12,10,4.8,'steel',c);
-                    box(x,1.4,z-5,5,2.8,4,'dark',true);box(x,2.85,z-5,5,.08,4,c);
+                    box(x,1.4,z-5,5,2.8,4,'steel',true);box(x,2.85,z-5,5,.08,4,c);
                 }
                 for(const [key,items] of Object.entries(decorations)){
                     const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),mats[key],items.length),o=new THREE.Object3D();
                     items.forEach(([x,y,z,w,h,l],i)=>{o.position.set(x,y,z);o.scale.set(w,h,l);o.updateMatrix();batch.setMatrixAt(i,o.matrix);});
                     batch.instanceMatrix.needsUpdate=true;this.scene.add(batch);
                 }
+            }
+            // Everything except the outer walls, gate pylons, roads and traffic-island blocks belongs to the first zone's plan.
+            markZoneParts(){
+                const keep=o=>o===this.ground||o===this.cityMoon||o===this.cityMoonRing||o.userData.isWall||Object.values(this.cityArchitecture?.batches||{}).includes(o)||o.material?.userData?.kind==='road'||
+                    Math.max(Math.abs(o.position.x),Math.abs(o.position.z))>116.5||o.geometry?.parameters?.width===3&&o.geometry.parameters.depth===3&&o.position.x*o.position.z===0&&Math.abs(o.position.x+o.position.z)%30===0;
+                this.zoneParts=this.scene.children.filter(o=>o.isMesh&&!keep(o));for(const o of this.zoneParts)o.userData.zonePart=true;this.firstZoneParts=this.zoneParts;this.zonePlan=0;
+            }
+            // Swap the street plan. The first zone's own blocks are kept so a new game can put them back.
+            buildZone(index,theme){
+                const kit=typeof window!=='undefined'&&window.ArenaZones;if(!kit||!this.zoneParts||this.zonePlan===index)return;
+                for(const o of this.zoneParts){this.scene.remove(o);if(this.zoneParts!==this.firstZoneParts)o.geometry.dispose();}
+                this.zonePlan=index;const plan=kit.layout(index,theme);
+                if(!plan){this.zoneParts=this.firstZoneParts;for(const o of this.zoneParts)this.scene.add(o);}
+                else{const M=this.districtMats,lamps={};this.zoneParts=[];
+                    for(const [x,y,z,w,h,l,key,solid] of plan){
+                        if(!solid){(lamps[key]??=[]).push([x,y,z,w,h,l]);continue;}
+                        const kind=key==='dark'?'facade':key==='sand'?'ruin':key==='cover'?'cover':'wall',m=new THREE.Mesh(this.worldBox(w,h,l,kind),M[key]);
+                        m.position.set(x,y,z);m.userData.isCover=m.userData.zonePart=m.receiveShadow=m.castShadow=true;this.scene.add(m);this.zoneParts.push(m);}
+                    for(const key in lamps){const o=new THREE.Object3D(),b=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),M[key],lamps[key].length);lamps[key].forEach(([x,y,z,w,h,l],i)=>{o.position.set(x,y,z);o.scale.set(w,h,l);o.updateMatrix();b.setMatrixAt(i,o.matrix);});b.frustumCulled=false;b.raycast=()=>{};this.scene.add(b);this.zoneParts.push(b);}
+                }
+                this.zoneChanged=true;
             }
             cityDistrict(x,z){
                 if(Math.max(Math.abs(x),Math.abs(z))<51)return 'CENTRAL ARENA';
@@ -1988,6 +2016,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 ctx.fillStyle='#ffb45a';for(const {at,half} of CITY_ROADS)for(const q of [-1,1]){ctx.fillRect(X(at-half),Z(q*117)-1.5,half*2*k,3);ctx.fillRect(X(q*117)-1.5,Z(at-half),3,half*2*k);}
                 ctx.fillStyle='#65788e';for(const b of this.collisionBoxes)ctx.fillRect(X(b.min.x),Z(b.min.z),(b.max.x-b.min.x)*k,(b.max.z-b.min.z)*k);
                 for(const e of this.enemies){if(e.userData.health<=0)continue;ctx.fillStyle=e.userData.spec.boss?'#ffb74c':'#ff596b';ctx.beginPath();ctx.arc(X(e.position.x),Z(e.position.z),e.userData.spec.boss?4:2,0,Math.PI*2);ctx.fill();}
+                for(const b of this.aidBays||[]){ctx.fillStyle=b.locked?'#c9814f':'#4dffb0';ctx.fillRect(X(b.x)-3.5,Z(b.z)-1.2,7,2.4);ctx.fillRect(X(b.x)-1.2,Z(b.z)-3.5,2.4,7);}
+                if(this.journey?.guide){ctx.strokeStyle='#4dffb0';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(this.journey.x),Z(this.journey.z),5+2*Math.sin(performance.now()*.006),0,Math.PI*2);ctx.stroke();}
                 const p=this.camera.position,a=this.mouse.x;ctx.save();ctx.translate(X(p.x),Z(p.z));ctx.rotate(-a);ctx.fillStyle='#79f3ff';ctx.beginPath();ctx.moveTo(0,-6);ctx.lineTo(4,4);ctx.lineTo(-4,4);ctx.closePath();ctx.fill();ctx.restore();
                 document.getElementById('districtName').textContent=this.cityDistrict(p.x,p.z);
             }
@@ -4588,7 +4618,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.bullets = [];
                 
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
-                const peaceful=this.gameMode!=='bossMob';this.stopTutorial();this.peacefulOpening=23;
+                const peaceful=this.gameMode!=='bossMob';this.stopTutorial();this.endJourney();this.grenadeClock=0;for(const b of this.aidBays||[]){b.charge=1;b.locked=false;}this.peacefulOpening=23;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
                 // Every game opens with a skippable controls lesson; the story or the boss waits for it.
                 this.updateEnemyCount();
@@ -4920,7 +4950,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
-                this.stopTutorial();this.resetAssistant();this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
+                this.stopTutorial();this.endJourney();this.resetAssistant();this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
                 this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
                 this.weaponModel.visible = false;
                 if(this.saberTrail)this.saberTrail.visible=false;
@@ -5325,6 +5355,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             }
 
             reload() {
+                if(this.weaponKey==='grenade'){if(this.gameState.ammo<this.gameState.maxAmmo)this.heroFeedback('NEXT GRENADE IN '+Math.max(1,Math.ceil(WEAPONS.grenade.recharge-(this.grenadeClock||0)))+' s');return;}
                 if (this.hero.challenge || this.weaponKey==='saber' || !this.gameState.isPlaying || this.gameState.isReloading || this.gameState.ammo === this.gameState.maxAmmo) return;
                 const key = this.weaponKey, started = performance.now();
                 this.gameState.isReloading = true;
@@ -5358,8 +5389,21 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     if(dist>radius)continue;
                     const dir=to.normalize(),start=point.clone().addScaledVector(dir,.06);
                     if(dist>.06&&this.firstSolidHit(start,dir,dist-.06))continue;
-                    if(this.damageEnemy(e,Math.round(damage*(1-.65*dist/radius)))&&e.userData.health<=0)e.userData.explosiveDeath=true;
+                    // Full force on anything without a raised shield; bosses lose at most a fixed share of their health.
+                    const d=e.userData;if(d.shieldUp)this.heroFeedback?.('SHIELD UP · GRENADE BLOCKED');
+                    const hurt=Math.min(damage*(1-.65*dist/radius),d.spec.boss?Math.max(200,(d.maxHealth||1e9)*WEAPONS.grenade.bossCap):Infinity);
+                    if(this.damageEnemy(e,Math.round(hurt),false,d.spec.tier===6?'core':null)&&d.health<=0)d.explosiveDeath=true;
                 }
+            }
+            heroFeedback(text){if(this.hero){this.hero.feedback=text;this.hero.feedbackTime=1.4;}}
+            // Grenades come back one at a time, whichever weapon is in hand.
+            updateGrenadeSupply(dt){
+                if(!this.weaponAmmo||!this.availableWeapons().includes('grenade'))return;
+                const held=this.weaponKey==='grenade',max=WEAPONS.grenade.magazine,n=held?this.gameState.ammo:this.weaponAmmo.grenade??max;
+                if(n>=max){this.grenadeClock=0;return;}
+                this.grenadeClock=(this.grenadeClock||0)+dt;
+                if(this.grenadeClock>=WEAPONS.grenade.recharge){this.grenadeClock=0;this.weaponAmmo.grenade=n+1;if(held){this.gameState.ammo=n+1;this.updateUI();}}
+                const left=Math.ceil(WEAPONS.grenade.recharge-this.grenadeClock);if(held&&left!==this.grenadeLeft){this.grenadeLeft=left;this.updateUI();}
             }
             updateGrenade(g,dt){
                 const d=g.userData;d.age+=dt;d.velocity.y-=10*dt;const step=d.velocity.clone().multiplyScalar(dt),len=step.length();
@@ -6278,7 +6322,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
                 this.updateEscortRespawns(dt);
                 this.updateBossHUD();
-                if(this.enemies.length===0&&this.gameState.isPlaying&&!(this.peacefulOpening>0))this.nextWave();
+                if(this.enemies.length===0&&this.gameState.isPlaying&&!(this.peacefulOpening>0))this.waveCleared();
             }
 
             updateEnemyAttack(enemy,dt){
@@ -6478,7 +6522,63 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
             }
 
-            nextWave() {
+            zoneKit(){return typeof window!=='undefined'&&this.renderer&&!this.rlActive&&this.gameMode!=='bossMob'&&window.ArenaZones||null;}
+            // A cleared wave either leads straight on, to a new part of the zone, or, after a zone's boss, out through its gate.
+            waveCleared(){
+                const kit=this.zoneKit(),wave=this.gameState.wave;if(!kit||wave>=CAMPAIGN_WAVES){this.nextWave();return;}
+                const here=this.themeIndex(wave),next=this.themeIndex(wave+1),box=document.getElementById('gameContainer');
+                if(next!==here){
+                    const gate=kit.route(here).exit,to=CAMPAIGN_THEMES[next],n=kit.route(next).number;
+                    this.journey={kind:'gate',gate,open:0,x:gate.x-gate.nx*2,z:gate.z-gate.nz*2,portal:kit.portal(gate,to.name.toUpperCase(),to.accent),next,number:n};this.scene.add(this.journey.portal.group);
+                    this.journey.guide=kit.guide(this.scene,box,{x:this.journey.x,z:this.journey.z,title:'Gate '+gate.name+' is open',note:to.name});
+                    this.showOpeningMessage('ZONE CLEARED · GATE '+gate.name+' OPEN',4);this.combatSound('boss',null,.6);this.worldArt?.preload?.(next,wave+1);
+                }else{
+                    const a=kit.stop(wave),b=kit.stop(wave+1);if(a.index===b.index||Math.hypot(b.x-this.camera.position.x,b.z-this.camera.position.z)<16){this.nextWave();return;}
+                    this.journey={kind:'advance',x:b.x,z:b.z,time:0};this.journey.guide=kit.guide(this.scene,box,{x:b.x,z:b.z,title:'Advance to '+b.name.toLowerCase().replace(/(^|\s)\S/g,m=>m.toUpperCase()),note:'Wave '+(wave+1),light:true});
+                    this.showOpeningMessage('AREA CLEAR · ADVANCE',2.5);
+                }
+            }
+            endJourney(){const j=this.journey;if(!j)return;this.journey=null;j.guide?.dispose();j.portal?.dispose();j.curtain?.remove();if(j.gate)this.worldArt?.openGate?.(j.gate.id,0);}
+            // True while the player is travelling, so no wave runs.
+            updateJourney(dt){
+                const j=this.journey;if(!j)return false;const p=this.camera.position;
+                if(j.kind==='advance'){j.time+=dt;if(j.guide.update(dt,p,this.mouse.x)<11||j.time>40){this.endJourney();this.nextWave();}return true;}
+                if(j.kind==='gate'){
+                    j.open=Math.min(1,j.open+dt/2.6);const k=j.open*j.open*(3-2*j.open);if(k!==j.shown){j.shown=k;this.worldArt?.openGate?.(j.gate.id,k);}
+                    j.portal.update(dt,p,k);j.guide.update(dt,p,this.mouse.x);
+                    const g=j.gate,near=g.nx?Math.abs(g.x-p.x):Math.abs(g.z-p.z),side=Math.abs((g.nx?p.z:p.x)-g.at);
+                    if(j.open>.7&&near<4.2&&side<g.half){j.kind='cross';j.time=0;this.resetInput();j.curtain=this.zoneKit().curtain(document.getElementById('gameContainer'));void document.getElementById('gameContainer').offsetWidth;j.curtain.show('Zone '+j.number+' of 8',CAMPAIGN_THEMES[j.next].name,'Boss: '+BOSS_NAMES[BOSS_TIERS[BOSS_WAVES.findIndex(w=>w>this.gameState.wave)]-1]);}
+                    return true;
+                }
+                j.time+=dt;
+                if(j.kind==='cross'){if(j.time>.55){this.bullets.forEach(b=>this.disposeEffectObject(b));this.bullets=[];j.portal.dispose();j.guide.dispose();j.portal=j.guide=null;this.worldArt?.openGate?.(j.gate.id,0);j.gate=null;this.nextWave(this.zoneKit().route(j.next).enter);j.kind='arrive';j.time=0;}return true;}
+                if(j.time>1.8)j.curtain.hide();
+                if(j.time>3.4){this.endJourney();this.spawnModeWave();}
+                return true;
+            }
+            /* ---- aid bays ---- */
+            placeAidBays(){
+                const kit=typeof window!=='undefined'&&window.ArenaZones;for(const b of this.aidBays||[])b.dispose();this.aidBays=[];if(!kit||!this.renderer)return;
+                const free=(x,z)=>!this.collisionBoxes.some(b=>x+3>b.min.x&&x-3<b.max.x&&z+3>b.min.z&&z-3<b.max.z);
+                for(const [x,z] of kit.baySites(free)){const b=kit.bay(x,z);this.scene.add(b.group);this.aidBays.push(b);}
+            }
+            updateAidBays(dt){
+                const p=this.camera.position,feet=p.y-this.playerHeight,s=this.gameState;
+                for(const b of this.aidBays||[]){
+                    const on=Math.hypot(p.x-b.x,p.z-b.z)<AID.radius&&feet<1.2;b.active=false;
+                    if(on&&!b.locked&&s.health<100&&s.health>0){
+                        const give=Math.min(b.charge*AID.amount,dt*AID.amount/AID.seconds);b.charge-=give/AID.amount;b.active=true;this.aidPart=(this.aidPart||0)+give;
+                        const n=Math.floor(this.aidPart+1e-6);if(n>0){this.aidPart-=n;s.health=Math.min(100,s.health+n);this.updateUI();}
+                        if(b.charge<=1e-6){b.charge=0;b.locked=true;}
+                        this.heroFeedback(b.locked?'AID BAY EMPTY · RECHARGING':'AID BAY · HEALING');
+                    }else{
+                        if(on&&!b.told&&(b.locked||s.health>=100))this.heroFeedback(b.locked?'AID BAY RECHARGING · '+Math.ceil((1-b.charge)*AID.recharge)+' s':'HEALTH FULL');
+                        b.charge=Math.min(1,b.charge+dt/AID.recharge);if(b.charge>=1)b.locked=false;
+                    }
+                    b.told=on;b.update(dt);
+                }
+            }
+            nextWave(entry=null) {
                 const previousWave=this.gameState.wave;
                 if(this.gameMode==='bossMob'){
                     if(this.bossTest!=='all'||this.bossIndex>=BOSS_WAVES.length-1){if(this.bossTest==='all')this.gameState.score+=25000;this.gameOver(true);return;}
@@ -6513,9 +6613,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 
                 setTimeout(() => waveMsg.remove(), 2000);
                 
-                this.applyCampaignTheme(this.gameState.wave,this.themeIndex(previousWave)!==this.themeIndex(this.gameState.wave));
-                // Spawn new enemies
-                this.spawnModeWave();
+                this.applyCampaignTheme(this.gameState.wave,this.themeIndex(previousWave)!==this.themeIndex(this.gameState.wave),entry);
+                // Spawn new enemies; after a gate they wait until the player has arrived.
+                if(!entry)this.spawnModeWave();
                 
                 // Health bonus
                 this.gameState.health = Math.min(100, this.gameState.health + this.difficulty.heal);
@@ -6527,7 +6627,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 document.getElementById('ammo').textContent = this.weaponKey==='saber'?'∞':this.gameState.ammo;
                 document.getElementById('maxAmmo').textContent = this.weaponKey==='saber'?'∞':this.gameState.maxAmmo;
                 document.getElementById('shootButton').textContent=this.weaponKey==='saber'?'SLASH':'FIRE';
-                document.getElementById('weaponHUD').textContent=this.weaponKey==='saber'?(this.saberMode==='dual'?'Dual Sabers':this.saberMode==='staff'?'Double Saber':'Laser Saber'):WEAPONS[this.weaponKey].name+' · MK '+(this.arsenalTier()+1);
+                document.getElementById('weaponHUD').textContent=this.weaponKey==='saber'?(this.saberMode==='dual'?'Dual Sabers':this.saberMode==='staff'?'Double Saber':'Laser Saber'):WEAPONS[this.weaponKey].name+' · MK '+(this.arsenalTier()+1)+(this.weaponKey==='grenade'&&this.gameState.ammo<this.gameState.maxAmmo?' · +1 in '+Math.max(1,Math.ceil(WEAPONS.grenade.recharge-(this.grenadeClock||0)))+' s':'');
                 document.getElementById('difficultyHUD').textContent = this.difficulty.name;
                 document.getElementById('waveHUD').textContent=this.modeWaveLabel();
                 document.getElementById('score').textContent = this.gameState.score;
@@ -6753,7 +6853,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
-                    if(!this.updatePeacefulOpening(dt)){if(this.hero.ultimateFreeze<=0)this.updateEnemies(dt*hostileScale);}
+                    this.updateAidBays(dt);this.updateGrenadeSupply(dt);if(!this.updatePeacefulOpening(dt)&&!this.updateJourney(dt)){if(this.hero.ultimateFreeze<=0)this.updateEnemies(dt*hostileScale);}
                     if(this.gameState.isPlaying&&!this.cinematic)this.updateBullets(dt);
                     if(this.gameState.isPlaying&&!this.cinematic&&this.hero.ultimateFreeze>0)this.updateBossHUD();
                     this.updateParticles(dt);

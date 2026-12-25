@@ -576,3 +576,19 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  const src=fs.readFileSync(path.join(__dirname,'..','art','cast.js'),'utf8');assert(!/offset\(hq/.test(src));assert(src.split('gripAt(B').length>=6);
  console.log('Weapon grips use the measured fist.');
 }
+// v5.7 zones, aid bays and grenades.
+{
+ require('../art/zones.js');const Z=globalThis.ArenaZones;delete globalThis.ArenaZones;
+ assert.deepEqual([1,5,6,10,11,20,21,30,31,40,41,50,51,60,61].map(Z.themeIndex),[0,0,1,1,2,2,3,3,7,7,4,4,5,5,6]);
+ // each boss is fought on the last stop of its own zone, and every zone but the final one has a way in and out
+ for(const w of [10,20,30,40,50,60,61]){const r=Z.route(Z.themeIndex(w));assert.equal(r.last,w);assert.equal(Z.stop(w).index,r.stops.length-1);}
+ for(const i of Z.order){const r=Z.route(i);assert.equal(!!r.exit,i!==6);assert.equal(!!r.enter,i!==0);}
+ // plans differ and never build on a road
+ const seen=new Set();for(const i of Z.order.slice(1)){const l=Z.layout(i,null);seen.add(JSON.stringify(l));assert(l.length>60);for(const [x,,z,w,,d,,solid] of l)if(solid)for(const [at,h] of [[-56,4.5],[0,6],[56,4.5]])for(const [c,n] of [[x,w],[z,d]])assert(c+n/2<=at-h||c-n/2>=at+h);}assert.equal(seen.size,7);
+ // aid bay: 30 health in 5 s, then locked until recharged
+ const a=Object.create(FPSGame.prototype);Object.assign(a,{playerHeight:1.8,hero:{},camera:{position:{x:0,y:1.8,z:0}},gameState:{health:40},aidBays:[{x:0,z:0,charge:1,update(){}}],updateUI(){}});
+ for(let i=0;i<50;i++)a.updateAidBays(.05);assert(Math.abs(a.gameState.health-55)<=1);for(let i=0;i<60;i++)a.updateAidBays(.05);assert.equal(a.gameState.health,70);assert(a.aidBays[0].locked);
+ // grenades return one at a time
+ Object.assign(a,{weaponKey:'rifle',weaponAmmo:{grenade:0},availableWeapons:()=>['grenade']});for(let i=0;i<139;i++)a.updateGrenadeSupply(.1);assert.equal(a.weaponAmmo.grenade,0);for(let i=0;i<3;i++)a.updateGrenadeSupply(.1);assert.equal(a.weaponAmmo.grenade,1);
+ console.log('Zones, aid bays and grenade supply passed.');
+}
