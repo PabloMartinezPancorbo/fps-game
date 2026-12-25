@@ -10,7 +10,7 @@ def slab(p,n,up,pts,m,bone,lift=.012,t=.013,back=.022,bev=.005,rim=None):# hard 
   n=np.array(n,'f8');n/=np.linalg.norm(n);u=np.array(up,'f8');u-=n*(u@n);u/=np.linalg.norm(u);w=np.cross(u,n)
   if w[0]<0:w=-w
   h=surf_at(p,n)+lift;c=np.array(p)+n*h;q=[X-c[0],Y-c[1],Z-c[2]];lz=sum(q[i]*n[i] for i in range(3)).astype('f4');lx=sum(q[i]*w[i] for i in range(3)).astype('f4');ly=sum(q[i]*u[i] for i in range(3)).astype('f4')
-  e_=P2(pts,lx,ly);z_=np.maximum(lz-t,-lz-back);d_=np.maximum(np.maximum(e_,z_),(e_+np.maximum(lz-t,-9)+bev)*.7071);s.add(d_,m+T(bone));return lx,ly,lz-t,e_
+  e_=P2(pts,lx,ly);z_=np.maximum(lz-t,-lz-back);d_=np.maximum(np.maximum(e_,z_),(e_+np.maximum(lz-t,-9)+bev)*.7071);d_=np.maximum(d_,.016-X) if bone in('Thigh','Calf','Foot') else d_;s.add(d_,m+T(bone));return lx,ly,lz-t,e_
 def lamp(l,pts,m=4,dep=.007,bone='Spine2'):s.inlay(np.maximum(P2(pts,l[0],l[1]),-l[2]-.012),m+T(bone),dep)
 def seam(l,a,b,bone,w=.0036,dep=.008):# engraved line from a to b on a slab
   a=np.array(a);b=np.array(b);v=b-a;L_=np.linalg.norm(v);v/=L_;dx=l[0]-a[0];dy=l[1]-a[1];al=dx*v[0]+dy*v[1];s.groove(dx*v[1]-dy*v[0],w,dep,2+T(bone),np.maximum(np.maximum(-al,al-L_),-l[2]-.02))
