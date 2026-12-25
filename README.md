@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.9
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.9.1
 
 ## Game modes
 
