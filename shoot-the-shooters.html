@@ -429,6 +429,7 @@
         }
         #weakPointCanvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;z-index:120;pointer-events:auto;background:rgba(9,12,25,.13);} #weakPointCanvas[hidden]{display:none;} #ultimateButton:not(:disabled){border-color:#ffb058;color:#ffe4b6;box-shadow:0 0 10px #ff753b;} #gameContainer.ultimate-active #crosshair{filter:drop-shadow(0 0 8px #bda4ff);} #ultimateLabel{display:block;color:#ffd29b;font-size:10px;}
         #gameContainer.crimson-siege::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:82;box-shadow:inset 0 0 90px #a5002b66;background:rgba(155,0,22,.025)}
+        #gameContainer.hero-shot>*:not(canvas):not(.azf){opacity:0!important;pointer-events:none!important;transition:opacity .2s;}
         #chapterName{display:block;color:#ffce86;padding:2px 1px 4px;font-size:8px;} #bossCinematic{position:absolute;inset:0;pointer-events:none;z-index:100;box-shadow:inset 0 36px #080b12,inset 0 -42px #080b12;display:flex;align-items:flex-end;justify-content:center;padding-bottom:15px;color:#ffe1a6;font-size:clamp(13px,3.5vw,26px);font-weight:bold;letter-spacing:2px;text-shadow:0 2px 6px #000;} #bossCinematic[hidden]{display:none;} 
         #mapPanel{position:absolute;right:max(8px,env(safe-area-inset-right));top:max(8px,env(safe-area-inset-top));width:104px;pointer-events:none;background:rgba(10,20,35,.78);border:1px solid #527b9a;border-radius:7px;overflow:hidden;text-align:center;color:#bde9ff;font-size:8px;font-weight:bold;} #cityMap{display:block;width:100%;height:auto;} #districtName{display:block;padding:4px 2px;} @media(max-width:380px){#mapPanel{width:82px;}} @media(max-height:420px){#mapPanel{width:80px;}} 
         #heroHUD { position:absolute; top:calc(100% + 40px); left:0; padding:5px 8px; color:#c9f6ff; background:rgba(0,0,0,.65); border:1px solid #4f8495; border-radius:8px; font-size:10px; pointer-events:none; }
@@ -865,9 +866,12 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="art/cast.js?v=5.6"></script>
-    <script src="art/world.js?v=5.7"></script>
+    <script src="art/cast.js?v=5.8"></script>
+    <script src="art/neon.js?v=5.8"></script>
+    <script src="art/world.js?v=5.8"></script>
     <script src="art/zones.js?v=5.7"></script>
+    <script src="art/bosses.js?v=5.8"></script>
+    <script src="art/hero.js?v=5.8"></script>
     <script src="art/aura.js?v=5.4"></script>
     <script src="art/tutorial.js?v=5.5"></script>
     <script>
@@ -1739,6 +1743,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 ][index]||{ambient:0x7a8ab7,fill:.42,key:0x9bcaff,power:1.12,rim:0xe85cff,rimPower:.70,sun:[-19,29,11],near:43,far:210,exposure:1.02};
             }
             applyCampaignTheme(wave,relocate=false,entry=null){
+                if(this.renderer)this.sculptor?.preload(BOSS_TIERS[BOSS_WAVES.findIndex(w=>w>=wave)]);
                 const index=this.themeIndex(wave),theme=CAMPAIGN_THEMES[index],changed=this.activeTheme!==index;
                 if(changed){
                     for(const o of this.themeObjects||[])this.disposeEffectObject(o);
@@ -2236,7 +2241,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(spec.static){enemy.lookAt(this.camera.position.x,0,this.camera.position.z);enemy.rotateY(Math.PI);}
                 if(spec.spider)this.buildSpider(enemy);else if(spec.boss){this.buildBossDetails(enemy);if(spec.tier===4)this.buildReaperAnatomy(enemy);if(spec.tier===5)this.buildOmegaAnatomy(enemy);this.refineBossVisuals(enemy);}
                 this.polishEnemySurfaces(enemy);
-                this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy);if(enemy.userData.reaperAnatomy||enemy.userData.omegaAnatomy)this.requestReaperModel(enemy);this.cast?.dress(enemy,this.gameState.wave); this.updateEnemyCount();
+                this.scene.add(enemy); this.enemies.push(enemy); this.equipArmourSkin(enemy);if(enemy.userData.reaperAnatomy||enemy.userData.omegaAnatomy)this.requestReaperModel(enemy);this.cast?.dress(enemy,this.gameState.wave);this.sculptor?.dress(enemy,this); this.updateEnemyCount();
                 return enemy;
             }
 
@@ -3095,7 +3100,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                         if(!node)continue;
                         for(const o of node.children)if(o.isMesh){
                             const role=o.userData.armourRole;
-                            const keep=o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||o.userData.reaperLimb||o.userData.omegaPlate;
+                            const keep=o.userData.sculpt||o.material===d.reaperCapeMaterial||node===d.torso&&(o.material.isMeshBasicMaterial||o.userData.reaperOverlay)||o.userData.reaperLimb||o.userData.omegaPlate;
                             if(!d.omegaAnatomy&&keep&&node===d.torso&&o.material.isMeshBasicMaterial)o.scale.multiplyScalar(.60);
                             if(!keep){o.visible=false;d.reaperImported.hidden.push(o);}
                         }
@@ -3647,14 +3652,14 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
                 this.enemyVertical(enemy,dt);
             }
-            serpentHeadHeight(d,lunging=false){return 2.72-(d.biteOpen||0)*1.35-(lunging?.45:0);}
+            serpentHeadHeight(d,lunging=false){return 3.0-(d.biteOpen||0)*1.6-(lunging?.45:0);}
             poseSerpent(enemy,lunging=false){
                 const d=enemy.userData,p=enemy.position,headY=this.serpentHeadHeight(d,lunging);
                 if(d.head?.position){d.head.position.y=headY;d.head.rotation.x=-.13-.19*(d.biteOpen||0);}
                 // Arch the neck from the raised skull down to the ground-hugging tail, with each section following the local tangent.
                 let leader={x:p.x,y:headY-.16,z:p.z};
                 const heights=[];
-                for(let i=0;i<d.segments.length;i++){const a=Math.max(0,1-i/4.5);heights.push(.65+(headY-.65)*a*a+.08*Math.sin((d.snakePhase||0)*5-i*.8)*(1-a));}
+                for(let i=0;i<d.segments.length;i++){const a=Math.max(0,1-i/4.5);heights.push(.65+(headY-.65)*a*a+.08*Math.sin((d.snakePhase||0)*5-i*.8)*(1-a)+(this.sculptor?.9*Math.sin(Math.PI*Math.min(1,(i+.55)/4.2))*(1-.8*(d.biteOpen||0)):0));}
                 for(let i=0;i<d.segments.length;i++){
                     const seg=d.segments[i],y=heights[i],dx=seg.pos.x-leader.x,dz=seg.pos.z-leader.z,dy=y-leader.y;
                     seg.mesh.position.set(seg.pos.x-p.x,y-p.y,seg.pos.z-p.z);
@@ -4380,10 +4385,12 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             }
             // Shared art modules (art/*.js). Everything below keeps working without them.
             get worldArt(){return typeof window!=='undefined'&&window.ArenaWorld||null;}
+            get sculptor(){return typeof window!=='undefined'&&this.renderer&&window.ArenaBosses||null;}
+            updateSculpts(dt){const k=this.sculptor;if(!k)return;k.tick(dt);for(const e of this.enemies)if(e.userData.sculpt)k.animate(e,dt);if(this.cinematic?.enemy?.userData.sculpt&&!this.enemies.includes(this.cinematic.enemy))k.animate(this.cinematic.enemy,dt);}
             get cast(){const c=typeof window!=='undefined'&&window.ArenaCast;return c&&c.ready?c:null;}
             loadCast(){
                 if(!window.ArenaCast)return;
-                window.ArenaCast.load().then(()=>{this.makeWeapon();for(const e of this.enemies)if(e.userData.health>0)this.cast.dress(e,this.gameState.wave);}).catch(e=>console.warn('Cast models unavailable; using built-in robots',e));
+                window.ArenaCast.load().then(()=>{this.makeWeapon();for(const e of this.enemies)if(e.userData.health>0)this.cast.dress(e,this.gameState.wave);window.ArenaHero?.load().then(()=>this.makeWeapon()).catch(()=>{});this.worldArt?.preload?.(0,1);window.ArenaNeon?.load().catch(()=>{});}).catch(e=>console.warn('Cast models unavailable; using built-in robots',e));
             }
             disposeTree(o){if(o.geometry&&!o.geometry.userData?.shared)o.geometry.dispose();for(const m of [].concat(o.material||[]))if(!m.userData?.shared)m.dispose();}
             makeWeapon(){this.buildWeaponModel();if(this.cast){this.cast.dressWeapon(this);this.layoutWeapon();}}
@@ -4617,7 +4624,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.bullets.forEach(bullet => this.disposeEffectObject(bullet));
                 this.bullets = [];
                 
-                this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
+                this.cinematic=null;this.cancelHeroShot();document.getElementById('bossCinematic').hidden=true;
                 const peaceful=this.gameMode!=='bossMob';this.stopTutorial();this.endJourney();this.grenadeClock=0;for(const b of this.aidBays||[]){b.charge=1;b.locked=false;}this.peacefulOpening=23;
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
                 // Every game opens with a skippable controls lesson; the story or the boss waits for it.
@@ -4627,7 +4634,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     this.peacefulOpening=peaceful?23:0;
                     if(peaceful){this.showAuraHologram(false);this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.assistantSay('intro',true);}else this.spawnModeWave();
                 };
-                if(!this.beginTutorial(begin))begin();
+                const lesson=()=>{if(!this.beginTutorial(begin))begin();};
+                if(!peaceful||!this.playHeroShot(lesson))lesson();
                 
                 this.updateUI();
                 if(!this.tutorial)debug('Game started!');
@@ -4951,7 +4959,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 debug('Game Over!');
                 this.gameState.isPlaying = false;
                 this.stopTutorial();this.endJourney();this.resetAssistant();this.peacefulOpening=0;document.getElementById('openingTitle')?.remove();
-                this.cinematic=null;document.getElementById('bossCinematic').hidden=true;
+                this.cinematic=null;this.cancelHeroShot();document.getElementById('bossCinematic').hidden=true;
                 this.weaponModel.visible = false;
                 if(this.saberTrail)this.saberTrail.visible=false;
                 this.resetInput();
@@ -6539,6 +6547,13 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
             }
             endJourney(){const j=this.journey;if(!j)return;this.journey=null;j.guide?.dispose();j.portal?.dispose();j.curtain?.remove();if(j.gate)this.worldArt?.openGate?.(j.gate.id,0);}
+            cancelHeroShot(){const h=this.heroShot;if(!h)return;this.heroShot=null;h.cancel();document.getElementById('gameContainer').classList.remove('hero-shot');}
+            // A short look at the player's own character: once at the start of a campaign and on entering each zone.
+            playHeroShot(done){
+                const kit=typeof window!=='undefined'&&window.ArenaHero;if(!kit||!kit.ready||this.heroShot||this.rlActive||!this.renderer||this.cinematic||this.reducedMotion?.()){done?.();return false;}
+                this.resetInput();const box=document.getElementById('gameContainer');this.heroShot=kit.shot(this,{done:()=>{this.heroShot=null;box.classList.remove('hero-shot');done?.();}});
+                if(!this.heroShot){done?.();return false;}box.classList.add('hero-shot');return true;
+            }
             // True while the player is travelling, so no wave runs.
             updateJourney(dt){
                 const j=this.journey;if(!j)return false;const p=this.camera.position;
@@ -6552,7 +6567,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
                 j.time+=dt;
                 if(j.kind==='cross'){if(j.time>.55){this.bullets.forEach(b=>this.disposeEffectObject(b));this.bullets=[];j.portal.dispose();j.guide.dispose();j.portal=j.guide=null;this.worldArt?.openGate?.(j.gate.id,0);j.gate=null;this.nextWave(this.zoneKit().route(j.next).enter);j.kind='arrive';j.time=0;}return true;}
-                if(j.time>1.8)j.curtain.hide();
+                if(j.time>1.8&&!j.seen){j.seen=true;j.curtain.hide();this.playHeroShot();}
                 if(j.time>3.4){this.endJourney();this.spawnModeWave();}
                 return true;
             }
@@ -6725,8 +6740,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(this.rlRenderingThird){this.renderer.clear();this.renderer.render(this.scene,this.rlThirdCamera);return;}
                 this.camera.layers.set(0);
                 this.renderer.clear();
-                this.renderer.render(this.scene,this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
-                if (this.gameState.isPlaying && !this.cinematic && !this.hero.challenge && this.weaponModel.visible) {
+                this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
+                if (this.gameState.isPlaying && !this.heroShot && !this.cinematic && !this.hero.challenge && this.weaponModel.visible) {
                     const background = this.scene.background;
                     this.scene.background = null;
                     try{
@@ -6791,14 +6806,18 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             rlSpectator(dt){
                 const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;document.body.classList.toggle('rl-watching',active);if(this.gameState.isPlaying){const stats=document.getElementById('stats').getBoundingClientRect(),hero=document.getElementById('heroHUD').getBoundingClientRect(),fuel=document.getElementById('jetpackHUD').getBoundingClientRect(),map=document.getElementById('mapPanel'),brain=document.getElementById('rlBrain');document.body.style.setProperty('--rl-map-top',stats.top+'px');const mapBottom=map.getBoundingClientRect().bottom;document.body.style.setProperty('--rl-menu-top',(mapBottom+6)+'px');const top=Math.max(hero.bottom,fuel.bottom,mapBottom+44)+8;brain.style.top='auto';brain.style.bottom='8px';brain.style.width='min(340px,calc(100vw - 16px))';brain.style.maxHeight=Math.max(40,Math.min(innerHeight*.42,innerHeight-top-8))+'px';}
                 if(!active){if(this.rlBody)this.rlBody.root.visible=false;return;}
-                if(!this.reaperModelTemplate){this.requestReaperModel({userData:{}});return;}
-                if(!this.rlBody){try{this.rlBody=this.createHeroSkinnedBody();this.scene.add(this.rlBody.root);this.rlBody.root.traverse(o=>o.layers.set(2));this.rlThirdCamera=new THREE.PerspectiveCamera(60,16/9,.05,150);this.rlThirdCamera.layers.enable(2);this.rlThirdRenderer=new THREE.WebGLRenderer({canvas:document.getElementById('rlThirdCanvas'),antialias:true});this.rlThirdRenderer.setSize(480,270,false);this.rlThirdRenderer.setClearColor(0x101827);this.rlThirdRenderer.shadowMap.enabled=true;}catch(e){panel.querySelector('small').textContent=e.message;return;}}
-                let b=this.rlBody,root=b.root,p=this.camera.position,yaw=this.mouse.x;root.visible=true;root.position.set(p.x,p.y-this.playerHeight,p.z);root.rotation.y=yaw+Math.PI;
+                const heroKit=window.ArenaHero?.ready?window.ArenaHero:null;
+                if(!heroKit&&!this.reaperModelTemplate){this.requestReaperModel({userData:{}});return;}
+                if(!this.rlBody){try{const fig=heroKit?.figure(this.playerHeight/1.62);this.rlBody=fig?{root:fig.g,figure:fig}:this.createHeroSkinnedBody();this.scene.add(this.rlBody.root);this.rlBody.root.traverse(o=>o.layers.set(2));this.rlThirdCamera=new THREE.PerspectiveCamera(60,16/9,.05,150);this.rlThirdCamera.layers.enable(2);this.rlThirdRenderer=new THREE.WebGLRenderer({canvas:document.getElementById('rlThirdCanvas'),antialias:true});this.rlThirdRenderer.setSize(480,270,false);this.rlThirdRenderer.setClearColor(0x101827);this.rlThirdRenderer.shadowMap.enabled=true;}catch(e){panel.querySelector('small').textContent=e.message;return;}}
+                let b=this.rlBody,root=b.root,p=this.camera.position,yaw=this.mouse.x;root.visible=true;root.position.set(p.x,p.y-this.playerHeight,p.z);root.rotation.y=yaw+(b.figure?0:Math.PI);
                 let old=this.rlOld||p.clone(),speed=Math.hypot(p.x-old.x,p.z-old.z)/Math.max(.001,dt);this.rlOld=p.clone();this.rlPhase=(this.rlPhase||0)+Math.min(12,speed*2)*dt;
+                if(b.figure){b.figure.hold(this.weaponKey);b.figure.update(Math.max(dt,.001),Math.min(9,speed),{air:this.isGrounded===false,pitch:this.mouse.y,look:this.mouse.y*.6});}
+                else{
                 let swing=Math.sin(this.rlPhase)*Math.min(.65,speed*.12);
                 for(let [name,a] of [['thigh_l',swing],['thigh_r',-swing],['calf_l',Math.max(0,-swing)],['calf_r',Math.max(0,swing)]]){let bone=b.map.get(name);if(bone)bone.quaternion.copy(b.rest.get(name)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),a));}
                 let head=b.map.get('Head');if(head)head.quaternion.copy(b.rest.get('Head')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),this.mouse.y));
                 this.rlPoseWeapon(b);
+                }
                 let desired=p.clone().add(new THREE.Vector3(Math.sin(yaw)*4,1.3,Math.cos(yaw)*4)),ray=desired.clone().sub(p),len=ray.length(),hit=this.firstSolidHit(p,ray.clone().normalize(),len,.04);if(hit&&Number.isFinite(hit.distance))desired.copy(p).addScaledVector(ray.normalize(),Math.max(.4,hit.distance-.25));
                 this.rlThirdCamera.position.copy(desired);this.rlThirdCamera.lookAt(p.x,p.y-.35,p.z);const main=this.renderer,third=this.rlThirdRenderer,mainBloom=this.bloom,mainUnavailable=this.bloomUnavailable;
                 third.outputEncoding=main.outputEncoding;third.toneMapping=main.toneMapping;third.toneMappingExposure=main.toneMappingExposure;third.physicallyCorrectLights=main.physicallyCorrectLights;third.shadowMap.enabled=main.shadowMap.enabled;third.shadowMap.type=main.shadowMap.type;third.setClearColor(main.getClearColor(new THREE.Color()),main.getClearAlpha());
@@ -6844,7 +6863,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if (this.gameState.isPlaying) {
                     const count=this.rlActive?Number(document.getElementById('rlSpeed').value):1;for(let sub=0;sub<count&&this.gameState.isPlaying;sub++){const dt=Math.min(delta,.1);
                     if(!this.cinematic){const defeated=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);if(defeated)this.startBossCinematic(defeated);}
-                    if(this.cinematic){this.updateAssistant(dt);this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
+                    if(this.heroShot){this.updateAssistant(dt);this.heroShot.update(dt);this.updateParticles(dt);this.updateEffects(dt);}
+                    else if(this.cinematic){this.updateAssistant(dt);this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
                     else if(this.hero.challenge){this.updateAssistant(dt);this.updateWeakPointChallenge(dt);}
                     else{
                     this.updateAssistant(dt);this.updateHero(dt);this.updateEasyRecovery(dt);
@@ -6865,7 +6885,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
                 if(!this.gameState.isPlaying)this.updateCombatAtmosphere(Math.min(delta,.1));
                 this.updateMusic();this.updateAuraHologram(delta);
-                this.updateContactShadows();this.worldArt?.update(this,Math.min(delta,.1));
+                this.updateContactShadows();this.updateSculpts(Math.min(delta,.1));this.worldArt?.update(this,Math.min(delta,.1));
                 this.renderWithBloom();this.rlSpectator(delta);
             }
         }

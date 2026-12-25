@@ -11,6 +11,8 @@ Three plug-in scripts and their baked data. They only draw: collision, hit tests
 
 - Body mesh, skeleton and motion capture: Microsoft Rocketbox, MIT, licence below. Retextured; insignia removed or covered. AURA's head is adapted from the same library.
 - Armour, helmets, guns, skies, surfaces, skyline and signs are original. The brands on the billboards are invented.
+- `bosses.js` with `boss/`: sculpted boss models and worn-metal material. `hero.js`: the player's body, gear and hero shot. `neon.js` with `neon.webp`: signs and needle towers. Bake scripts are in `tools/bosses/`.
+- The hero's head and base hair are adapted from Rocketbox (MIT); armour, bosses, gear and signs are original. Sign lettering is drawn with Noto Sans CJK (SIL Open Font License 1.1).
 
 ## Microsoft Rocketbox licence
 

@@ -89,7 +89,7 @@ function handQuat(s,obj,f,a,out){obj.matrixWorld.decompose(t5,q2,t4);hf.fromArra
 C.gun=function(kind,tint,glow,mat){const o=new THREE.Mesh(C.guns[kind],mat||tintable(C.gunMat,tint,glow,2.4));o.castShadow=true;o.raycast=()=>{};return o;};
 
 C.dress=function(e,wave){
-    const d=e.userData,s=d.spec;if(!C.ready||d.cast||s.spider||(s.boss&&s.tier!==1&&s.tier!==3))return false;
+    const d=e.userData,s=d.spec;if(!C.ready||d.cast||s.spider||(s.boss&&s.tier!==3&&!(s.tier===1&&(!root.ArenaBosses||root.ArenaBosses.failed.walker))))return false;
     const [kit,tint,glow]=KIT[s.boss?'boss'+s.tier:wave===61&&!s.armored?'siege':d.archetype]||KIT.grunt;
     const mat=tintable(C.kits[kit].material,tint,glow),b=body(kit,mat),w=s.width,h=s.height,ww=(w+h)/2;
     // Existing meshes remain as invisible hit volumes, still animated by the game.
@@ -181,7 +181,7 @@ function hold(B,mesh,def,out,free){
 // Power-down collapse: knees give way, then the body drops backwards or forwards.
 C.fall=function(e,dt){
     const d=e.userData,c=d.cast;if(!c)return false;
-    if(!c.fallen){c.fallen=1;c.ft=0;c.back=Math.random()<.65;c.spin=(Math.random()-.5)*1.1;c.pose={};for(const n in c.B)c.pose[n]=c.B[n].quaternion.clone();c.y0=c.r.position.y;c.sl=Math.random()<.5?1:-1;c.mat.userData.hitk.value=0;c.glow0=c.mat.userData.glowc.value.clone();}
+    if(!c.fallen){c.fallen=1;c.ft=0;c.back=Math.random()<.65;c.spin=(Math.random()-.5)*1.1;c.pose={};for(const n in c.B)if(c.B[n].quaternion)c.pose[n]=c.B[n].quaternion.clone();c.y0=c.r.position.y;c.sl=Math.random()<.5?1:-1;c.mat.userData.hitk.value=0;c.glow0=c.mat.userData.glowc.value.clone();}
     if(c.ft>=1)return true;c.ft=Math.min(1,c.ft+dt/(.85*Math.sqrt(c.h)));
     const t=c.ft,k=smooth(0,.45,t)*(1-.55*smooth(.5,1,t)),drop=t<.92?Math.pow(t/.92,2.1):1+.03*Math.sin((t-.92)/.08*Math.PI),dir=c.back?1:-1;
     d.rig.rotation.set(0,0,0);d.rig.position.y=0;c.g.rotation.set(0,c.spin*t,0);c.r.rotation.set(0,Math.PI,0);
@@ -201,12 +201,39 @@ C.popHelmet=function(e,scene){
     const o=new THREE.Mesh(C.kits[c.kit].helmet,tintable(C.kits[c.kit].material,0,0));o.material.skinning=false;o.material.userData.tint.value.copy(c.mat.userData.tint.value);o.material.userData.glowc.value.copy(c.mat.userData.glowc.value);
     const g=new THREE.Group();o.position.y=-1.70;g.add(o);h.matrixWorld.decompose(g.position,q1,t1);g.scale.setScalar(c.h);g.position.y+=.1*c.h;h.scale.setScalar(.001);return g;
 };
+/* ---- free-standing actors on the shared skeleton (boss duelist, hero) ----
+   parts: [{geo,mat}] skinned to the trooper bones. The caller moves `g`; drive() plays the captured walk and run. */
+C.actor=function(parts,h){
+    if(!C.ready)return null;const src=[],dst=[],r=C.scene.clone(true);C.scene.traverse(o=>src.push(o));r.traverse(o=>dst.push(o));
+    const map=new Map(src.map((o,i)=>[o,dst[i]])),sk=C.suit.skeleton,bones=sk.bones.map(b=>map.get(b)),skeleton=new THREE.Skeleton(bones,sk.boneInverses),B={},meshes=[];bones.forEach(b=>B[b.name]=b);
+    for(const o of dst)if(o.isSkinnedMesh)o.parent.remove(o);
+    for(const p of parts){const o=new THREE.SkinnedMesh(p.geo,p.mat);o.bind(skeleton,C.suit.bindMatrix);o.frustumCulled=false;o.raycast=()=>{};o.castShadow=o.receiveShadow=true;o.userData.sculpt=true;r.add(o);meshes.push(o);}
+    const g=new THREE.Group();g.add(r);r.rotation.y=Math.PI;g.scale.setScalar(h);for(const s of ['L','R'])curl(B,s,.35);
+    const c={g,r,B,meshes,skeleton,h,wt:{idle:1,walk:0,run:0,sprint:0},speed:0,air:0,act:{},mx:new THREE.AnimationMixer(r)};
+    for(const k in c.wt){const a=c.act[k]=c.mx.clipAction(C.clips[k]);a.play();a.setEffectiveWeight(k==='idle'?1:0);}
+    // attach a rigid object given in bind-pose coordinates
+    c.fix=(bone,o,m)=>{o.matrixAutoUpdate=false;o.matrix.copy(sk.boneInverses[sk.bones.findIndex(q=>q.name===bone)]);if(m)o.matrix.multiply(m);B[bone].add(o);return o;};return c;
+};
+C.drive=function(c,dt,v,o={}){
+    c.speed+=(Math.min(v,16)-c.speed)*Math.min(1,dt*8);const sp=c.speed/c.h,mv=clamp(sp/.45),toRun=smooth(1.5,2.5,sp),toSprint=smooth(3.6,5,sp),T={idle:1-mv,walk:mv*(1-toRun),run:mv*toRun*(1-toSprint),sprint:mv*toRun*toSprint},k=Math.min(1,dt*10);
+    for(const n in T){c.wt[n]+=(T[n]-c.wt[n])*k;c.act[n].setEffectiveWeight(c.wt[n]);}
+    c.act.walk.timeScale=clamp(sp/1.02,.6,2);c.act.run.timeScale=clamp(sp/2.87,.7,1.6);c.act.sprint.timeScale=clamp(sp/5.86,.75,2);c.mx.update(dt);c.air+=((o.air?1:0)-c.air)*Math.min(1,dt*9);
+    c.g.updateWorldMatrix(true,true);c.g.matrixWorld.extractBasis(RIGHT,t1,FWD);RIGHT.normalize();FWD.normalize().negate();const B=c.B,run=c.wt.run+c.wt.sprint,cr=(1-run)*(o.crouch||0)*(1-c.air),fwd=-(o.lean||0)-.07*run;
+    lean(B.Bip01_Spine,fwd*.5);lean(B.Bip01_Spine1,fwd*.5);refresh(B.Bip01_Spine2);if(o.twist){turnWorld(B.Bip01_Spine2,rq.setFromAxisAngle(UP,o.twist));refresh(B.Bip01_Spine2);}
+    refresh(B.Bip01_Neck);refresh(B.Bip01_Head);turnWorld(B.Bip01_Head,rq.setFromAxisAngle(RIGHT,-fwd*.8+(o.look||0)));if(o.turn||o.twist)turnWorld(B.Bip01_Head,rq.setFromAxisAngle(UP,(o.turn||0)-(o.twist||0)*.85));
+    for(const s of ['L','R']){const th=B['Bip01_'+s+'_Thigh'],ca=B['Bip01_'+s+'_Calf'],ft=B['Bip01_'+s+'_Foot'],f=s==='L'?1:-.55,a=cr*(.30*f+.10)+c.air*(s==='L'?.95:.35),n=cr*.42+c.air*(s==='L'?1.35:.8);refresh(th);if(o.stance)turnWorld(th,rq.setFromAxisAngle(FWD,(s==='L'?1:-1)*o.stance*(1-mv)));refresh(th);lean(th,a);refresh(ca);lean(ca,-n);refresh(ft);lean(ft,(n-a)*(1-c.air)-c.air*.5);refreshTree(ft);}
+    c.r.position.y=-cr*.045-(o.stance||0)*(1-mv)*.045;for(const s of ['L','R'])refresh(B['Bip01_'+s+'_Clavicle']);
+};
+/* Put a hand round a handle that runs along -z of `obj`. */
+C.gripBlade=(c,side,obj,z=-.10,r=.040)=>{obj.updateWorldMatrix(true,false);c.g.matrixWorld.extractBasis(RIGHT,t2,FWD);RIGHT.normalize();FWD.normalize().negate();const x=side==='R'?1:-1;gripAt(c.B,side,obj,[0,0,z],[-.25*x,-1,-.1],[0,0,1],grasp(c.B,side,r,.6),pole.copy(RIGHT).multiplyScalar(x*.7).addScaledVector(FWD,-.8).addScaledVector(UP,-.2));};
+C.holdGun=(c,obj,key)=>{obj.updateWorldMatrix(true,false);hold(c.B,obj,GUN[key]||GUN.pistol,.75);};
+C.collapse=(c,dt,hit)=>{c.fake=c.fake||{userData:{cast:Object.assign(c,{kit:'medium',mat:{userData:{hitk:hit||{value:0},glowc:{value:new THREE.Color()}}}}),rig:new THREE.Group(),gunGroup:{visible:true}},updateMatrixWorld:()=>c.g.updateWorldMatrix(true,true)};return C.fall(c.fake,dt);};
 C.disposable=o=>!(o&&o.userData&&o.userData.shared);
 
 /* ---- first person ---- */
 let hands=null;
 function armsOnly(g,sk,name){
-    const ok=sk.bones.map(b=>(name==='suit'?/_(UpperArm|Forearm|Hand|Finger)/:/_(Forearm|Hand)/).test(b.name)),ix=g.index,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,keep=[],main=i=>{let b=0,w=-1;for(const [f,h] of [['getX','getX'],['getY','getY'],['getZ','getZ'],['getW','getW']]){const x=sw[h](i);if(x>w){w=x;b=si[f](i);}}return b;};
+    const ok=sk.bones.map(b=>(name==='suit'?/_(UpperArm|Forearm|Hand|Finger)/:name==='gauntlet'?/_(Forearm|Hand|Finger)/:/_(Forearm|Hand)/).test(b.name)),ix=g.index,si=g.attributes.skinIndex,sw=g.attributes.skinWeight,keep=[],main=i=>{let b=0,w=-1;for(const [f,h] of [['getX','getX'],['getY','getY'],['getZ','getZ'],['getW','getW']]){const x=sw[h](i);if(x>w){w=x;b=si[f](i);}}return b;};
     for(let i=0;i<ix.count;i+=3){const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2);if(ok[main(a)]&&ok[main(b)]&&ok[main(c)])keep.push(a,b,c);}
     const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(keep);return shared(o);
 }
@@ -214,9 +241,13 @@ C.dressWeapon=function(game){
     if(!C.ready||!game.weaponModel)return;const key=game.weaponKey,model=game.weaponModel;
     const hide=o=>o.traverse(m=>{if(m.isMesh&&!m.userData.saberEnergy)m.visible=false;});
     const col={pistol:[0x8a6a1e,0xffcf62],rifle:[0x8d2f16,0xffd24a],blaster:[0x1d5a80,0x4fd8ff],cannon:[0x4f2a78,0xd58cff],grenade:[0x8a4a14,0xff9a3a],saber:[0x26425c,0x42d9ff]}[key];
-    const add=(p,o)=>{o.castShadow=false;o.material.fog=false;o.traverse(m=>m.layers.set(1));p.add(o);return o;};
-    if(key==='saber'){for(const s of ['right','left']){const v=game.saberHands&&game.saberHands[s];if(!v)continue;hide(v);const staff=game.saberMode==='staff',h=add(v,C.gun('hilt',col[0],s==='left'?0x9c79ff:col[1]));h.scale.set(1.05,1,1.05);if(staff){const k=add(v,C.gun('hilt',col[0],col[1]));k.scale.set(1.05,1,1.05);k.rotation.z=Math.PI;}}}
-    else{hide(model);const o=add(model,C.gun(key,col[0],col[1]));o.scale.setScalar(key==='pistol'?.98:key==='grenade'?.78:1);model.gun=o;}
+    const add=(p,o)=>{o.castShadow=false;if(o.material)o.material.fog=false;o.traverse(m=>m.layers.set(1));p.add(o);return o;};
+    if(key==='saber'){for(const s of ['right','left']){const v=game.saberHands&&game.saberHands[s];if(!v)continue;hide(v);const staff=game.saberMode==='staff',own=!staff&&root.ArenaHero&&root.ArenaHero.gear('hilt'),h=add(v,own?Object.assign(new THREE.Group()).add(own):C.gun('hilt',col[0],s==='left'?0x9c79ff:col[1]));if(own)own.position.y=.075;if(root.ArenaHero&&root.ArenaHero.ready){const L=root.ArenaHero.arcs(.96,s==='left'?0xa884ff:0x4fc3ff,.24);L.layers.set(1);v.add(L);}h.scale.set(1.05,1,1.05);if(staff){const k=add(v,C.gun('hilt',col[0],col[1]));k.scale.set(1.05,1,1.05);k.rotation.z=Math.PI;}}}
+    else{hide(model);const own=key==='pistol'&&root.ArenaHero&&root.ArenaHero.gear('pistol'),o=add(model,own||C.gun(key,col[0],col[1]));o.scale.setScalar(key==='pistol'?.98:key==='grenade'?.78:1);model.gun=o;}
+    const H=root.ArenaHero;
+    if(H&&H.ready&&hands&&!hands.hero){hands.g.parent&&hands.g.parent.remove(hands.g);hands=null;}
+    if(!hands&&H&&H.ready){// the hero's own gauntlets over the shared suit
+        const k=H.hands(),suit=C.suit.material.clone();suit.userData={shared:true};suit.color.setRGB(.5,.5,.54);hands=C.actor([{geo:armsOnly(C.suit.geometry,C.suit.skeleton,'suit'),mat:suit},{geo:armsOnly(k.geo,C.suit.skeleton,'gauntlet'),mat:k.mat}],1);hands.hero=true;hands.meshes.forEach(m=>{m.layers.set(1);m.castShadow=false;m.material.fog=false;});game.camera.add(hands.g);}
     if(!hands){hands=body('medium',tintable(C.kits.medium.material,0x2b4a63,0x46d6ff,2),armsOnly);hands.meshes.forEach(m=>{m.layers.set(1);m.castShadow=false;if(m.name==='suit'){m.material=m.material.clone();m.material.userData={shared:true};}m.material.fog=false;});game.camera.add(hands.g);}
 };
 C.poseArms=function(game){
