@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.5
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.7
 
 ## Game modes
 
@@ -36,7 +36,7 @@ A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML 
 | Machine Gun | 30 | 30 | Rapid fire |
 | Heavy Blaster | 6 | 160 | Plasma bolt, 3.8-unit blast radius, up to 95 splash damage |
 | Laser Cannon (wave 21) | 4 | 310 base | Fast violet energy bolt and enhanced splash |
-| Energy Grenades (wave 6) | 3 | 210 base | Arcing explosive projectile, cover-aware area damage |
+| Energy Grenades (wave 6) | 3 | 900 base | Returns one every 14 s; arcing blast, blocked by cover and raised shields |
 | Laser Saber | Unlimited | Special | Four forward slash/spin/thrust animations; blocks and reflects hostile projectiles |
 
 Saber guard intercepts projectiles within 2.8 units in all directions. Slashes also intercept shots during the active swing. Reflected shots aim towards the crosshair, use a 36-degree aim-assist cone, or return to their original shooter when unobstructed. Reflected shots track their selected target, but collide with solid cover. Ordinary enemies die from melee or reflected hits; Juggernauts and Colossi take 240 damage, bosses take 300. Aegis immunity and serpent head-only rules override these attacks. Saber-equipped enemies can parry both normal and previously reflected bullets, shatter plasma without splash damage, and block player saber strikes. Guard or an active player swing produces a blade clash instead of taking enemy melee damage, provided guard energy remains.
@@ -140,7 +140,7 @@ Procedural neon metropolis: a connected 240 × 240-unit playable area (5.76× th
 | 40–49 | Reaper Sanctum: dark monoliths, elevated bridges and red-lit altar |
 | 50 | Omega Throne: monumental pillars, gold accents and grapple walls |
 
-The city foundation remains connected and explorable. Each chapter adds and replaces its own geometry, updates collisions and navigation, and changes ground, fog and lighting. At chapter transitions, the player starts in the appropriate themed district; within chapters, successive waves darken the atmosphere. Boss Mob and individual practice load the corresponding chapter directly.
+(Superseded by the zones in v5.7.) The city foundation remains connected and explorable. Each chapter adds and replaces its own geometry, updates collisions and navigation, and changes ground, fog and lighting. At chapter transitions, the player starts in the appropriate themed district; within chapters, successive waves darken the atmosphere. Boss Mob and individual practice load the corresponding chapter directly.
 
 Every boss defeat runs an in-engine 2.8-second focused camera sequence with distinct collapse/shutdown animations, mechanical explosions and particles. Combat pauses and incoming projectiles are cleared during the sequence. Surviving escorts disarm and retreat with raised arms for up to 4.5 seconds; they no longer attack, respawn, or require killing.
 
@@ -420,3 +420,18 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - An animated finger shows each swipe, yellow arrows point the way, and a green light marks where to look or walk. Desktop players get mouse and keyboard wording.
 - Enemies and AURA wait until the lesson ends. **Skip** starts the game at once. Agent (RL) watch mode has no lesson.
 - The lesson is a stand-alone module, `art/tutorial.js`; without it the game starts as before.
+
+## v5.6
+
+- Hands now close around every weapon. The grip is computed from the finger bones, so the handle runs through the middle of the fist instead of beside it.
+- Both hands wrap the pistol; the left hand supports the machine gun's handguard and holds the front grip of the blaster and rail cannon. The saber sits inside the fist in all three modes, and the grenade rests in the palm. Enemy troopers use the same grips.
+- Arms reach up from below the frame, so sleeves no longer end in view.
+
+## v5.7
+
+- **Zones.** The campaign is now a journey through eight zones, each with its own street plan. Solaris runs to wave 5 and the Foundry to wave 10; after that every zone ends with its boss. When a zone is cleared, one gate sinks into the ground. Walk through it to enter the next zone.
+- Inside a zone the fight moves on: every few waves an arrow, a green light and the map show the next place to go. The wave starts on arrival, or after 40 seconds.
+- **Aid bays.** Five per zone, marked with a green cross on the map. Standing on one restores up to 30 health in 5 seconds; an empty bay needs 40 seconds to recharge.
+- **Grenades** return one every 14 seconds, whichever weapon is in hand. They now hit for 900 at the centre (bosses lose at most 18% of their health per grenade). A raised shield blocks them.
+- **Buildings.** Towers inside the arena have glass fronts with visible rooms, lobbies, setbacks and roof plant, replacing the dark blocks with light bars.
+- New module `art/zones.js` holds the route, layouts, aid bays, gate portal and waypoint guide. Without it the game keeps the single-city campaign.
