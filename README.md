@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.8.1
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.9
 
 ## Game modes
 
@@ -442,3 +442,10 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - **The hero.** The player's character now appears in armour with a torn red cape, sword and heavy pistol: a short shot at the start of a campaign and on entering each zone (any press skips it), in the agent's third-person view, and as the first-person gauntlets.
 - **Neon city.** About a third of the skyline is dark needle towers with signs in Japanese, Chinese, Korean, English and Spanish, and most street buildings carry blade signs and lit shop fronts.
 - New optional modules: `art/bosses.js`, `art/hero.js`, `art/neon.js`. If one or its data is missing, the game keeps the earlier look.
+
+## v5.9
+
+- **Graphics setting** in the menu: Low, High (default) or Ultra, remembered on the device. It sets resolution, shadows, glow, reflections, sign lights, rain and soldier detail. High and Ultra still step down by themselves when the frame rate drops.
+- **Soldiers** have new sculpted armour in three kits (scout, trooper, heavy) with lit visors, squad colours and wear. Each has a close and a distant mesh.
+- **Wet streets.** Damp ground and puddles mirror the city and its neon; nearby signs light walls, soldiers and the ground. How wet it is depends on the zone, and it rains in Omega's. The wasteland stays dry.
+- New optional modules: `art/quality.js`, `art/wet.js`; soldier models are `art/boss/trooper_*.bin`.
