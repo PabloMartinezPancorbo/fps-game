@@ -562,6 +562,7 @@
         #startScreen>.menu-bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:transparent;opacity:0;transition:opacity .5s ease-out}
         #startScreen>.menu-bg-video.ready{opacity:1}
         #startScreen::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--menu-shade,none)}
+        #graphicsPicker{border:0}#startScreen .graphics-options{grid-template-columns:repeat(3,1fr)}#startScreen .graphics-options span{min-height:30px}
         /* AAA menu pass: chamfered HUD buttons, title in the sky band (tall portrait), open fade panel. */
         #startScreen{--hud:#6fe3ff;--hud-dim:rgba(111,227,255,.35);--warm:#ffb45e}
         #startScreen .compact-title h1{background:linear-gradient(180deg,#ffffff 30%,#bfefff 75%,#7fd6f5);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.06em;font-weight:900;filter:drop-shadow(0 2px 10px rgba(0,0,0,.85)) drop-shadow(0 0 18px rgba(111,227,255,.35))}
@@ -810,6 +811,14 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 </div>
             </fieldset>
             <div id="completionNotice" hidden>ALL DIFFICULTIES COMPLETED</div>
+            <fieldset id="graphicsPicker">
+                <legend>GRAPHICS</legend>
+                <div class="difficulty-options graphics-options">
+                    <label><input type="radio" name="graphics" value="low"><span>Low</span></label>
+                    <label><input type="radio" name="graphics" value="high" checked><span>High</span></label>
+                    <label><input type="radio" name="graphics" value="ultra"><span>Ultra</span></label>
+                </div>
+            </fieldset>
             <div class="menu-audio">
                 <label><input id="combatSoundToggle" type="checkbox" checked> SFX</label>
                 <label><input id="musicToggle" type="checkbox" checked> Music</label>
@@ -870,12 +879,14 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
 
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
-    <script src="art/cast.js?v=5.8"></script>
-    <script src="art/neon.js?v=5.8"></script>
-    <script src="art/world.js?v=5.8"></script>
+    <script src="art/quality.js?v=5.9"></script>
+    <script src="art/cast.js?v=5.9"></script>
+    <script src="art/wet.js?v=5.9"></script>
+    <script src="art/neon.js?v=5.9"></script>
+    <script src="art/world.js?v=5.9"></script>
     <script src="art/zones.js?v=5.7"></script>
-    <script src="art/bosses.js?v=5.8"></script>
-    <script src="art/hero.js?v=5.8"></script>
+    <script src="art/bosses.js?v=5.9"></script>
+    <script src="art/hero.js?v=5.9"></script>
     <script src="art/aura.js?v=5.4"></script>
     <script src="art/tutorial.js?v=5.5"></script>
     <script>
@@ -1089,6 +1100,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.setupControls();
                 this.setupMobileControls();
                 
+                if(window.ArenaQuality){window.ArenaQuality.bind(document);window.ArenaQuality.on(()=>this.applyGraphics());this.applyGraphics();}
                 // Window resize handler
                 window.addEventListener('resize', () => this.onWindowResize());
                 if (window.visualViewport) window.visualViewport.addEventListener('resize', () => this.onWindowResize());
@@ -4401,7 +4413,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             }
             loadCast(){
                 if(!window.ArenaCast)return;
-                window.ArenaCast.load().then(()=>{this.makeWeapon();for(const e of this.enemies)if(e.userData.health>0)this.cast.dress(e,this.gameState.wave);this.worldArt?.preload?.(0,1);this.menuArt('video').then(()=>{window.ArenaHero?.load().then(()=>this.makeWeapon()).catch(()=>{});window.ArenaNeon?.load().catch(()=>{});});}).catch(e=>console.warn('Cast models unavailable; using built-in robots',e));
+                window.ArenaCast.load().then(()=>{this.makeWeapon();for(const e of this.enemies)if(e.userData.health>0)this.cast.dress(e,this.gameState.wave);this.worldArt?.preload?.(0,1);this.menuArt('video').then(()=>{window.ArenaBosses&&window.ArenaCast.loadSquads?.();window.ArenaHero?.load().then(()=>this.makeWeapon()).catch(()=>{});window.ArenaNeon?.load().catch(()=>{});});}).catch(e=>console.warn('Cast models unavailable; using built-in robots',e));
             }
             disposeTree(o){if(o.geometry&&!o.geometry.userData?.shared)o.geometry.dispose();for(const m of [].concat(o.material||[]))if(!m.userData?.shared)m.dispose();}
             makeWeapon(){this.buildWeaponModel();if(this.cast){this.cast.dressWeapon(this);this.layoutWeapon();}}
@@ -6685,11 +6697,17 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.layoutWeapon();
             }
             
+            // The player's graphics setting (art/quality.js); the defaults match its High preset.
+            get graphics(){return typeof window!=='undefined'&&window.ArenaQuality?.now||{name:'high',budget:3000000,floor:.85,bloom:true,shadow:2048,reflect:0};}
+            applyGraphics(){
+                const q=this.graphics,s=this.worldSun?.shadow;if(s&&s.mapSize.x!==q.shadow){s.mapSize.set(q.shadow,q.shadow);if(s.map){s.map.dispose();s.map=null;}}
+                this.bloomPaused=!q.bloom;this.bloomRecovery=0;this.onWindowResize();const l=this.renderResolutionLimits(this.renderWidth,this.renderHeight,window.devicePixelRatio);this.renderer.setPixelRatio(l.max);
+            }
             renderResolutionLimits(w=1,h=1,dpr=1){
                 // Native screen density where feasible; cap framebuffer size, not phone DPR at 2.
-                const native=Math.max(1,Number(dpr)||1),budget=Math.sqrt(3000000/Math.max(1,w*h));
+                const native=Math.max(1,Number(dpr)||1),q=this.graphics,budget=Math.sqrt(q.budget/Math.max(1,w*h));
                 const max=Math.max(1,Math.min(native,3.5,budget));
-                const min=Math.min(max,Math.max(1,Math.min(2.25,native*.85)));
+                const min=Math.min(max,Math.max(q.name==='low'?.75:1,Math.min(2.25,native*q.floor)));
                 return {min,max};
             }
             renderQualityDecision(fps,ratio,limits){
@@ -6748,7 +6766,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }catch(error){for(const r of resources)r.dispose();this.bloomUnavailable=true;console.warn('Bloom initialization failed; using direct renderer',error);}
             }
             renderSceneLayers(){
-                if(this.rlRenderingThird){this.renderer.clear();this.renderer.render(this.scene,this.rlThirdCamera);return;}
+                if(this.rlRenderingThird){window.ArenaWet?.off();this.renderer.clear();this.renderer.render(this.scene,this.rlThirdCamera);return;}
                 this.camera.layers.set(0);
                 this.renderer.clear();
                 this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
@@ -6764,7 +6782,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             }
             renderWithBloom(){
                 const r=this.renderer;
-                if(!this.gameState.isPlaying||this.hero.challenge||this.bloomPaused||this.bloomUnavailable){this.renderSceneLayers();return;}
+                if(!this.gameState.isPlaying||this.hero.challenge||this.bloomPaused||this.bloomUnavailable){if(typeof window!=='undefined')window.ArenaWet?.off();this.renderSceneLayers();return;}
                 this.initBloom();const b=this.bloom;
                 if(!b){this.renderSceneLayers();return;}
                 try{
@@ -6772,6 +6790,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     const w=Math.max(1,Math.floor(b.size.x)),h=Math.max(1,Math.floor(b.size.y));
                     if(w!==b.w||h!==b.h){const d=this.bloomDimensions(w,h);b.w=w;b.h=h;b.world.setSize(w,h);b.a.setSize(d.width,d.height);b.b.setSize(d.width,d.height);}
                     const pass=(m,target)=>{b.quad.material=m;r.setRenderTarget(target);r.render(b.scene,b.camera);};
+                    window.ArenaWet?.render(r,this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.camera,this.graphics);
                     r.setRenderTarget(b.world);this.renderSceneLayers();
                     b.bright.uniforms.source.value=b.world.texture;b.bright.uniforms.texel.value.set(1/b.a.width,1/b.a.height);pass(b.bright,b.a);
                     b.blur.uniforms.source.value=b.a.texture;b.blur.uniforms.direction.value.set(1.65/b.a.width,0);pass(b.blur,b.b);
@@ -6789,7 +6808,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(this.qualityElapsed<4)return;
                 const fps=this.qualityFrames/this.qualityElapsed,ratio=this.renderer.getPixelRatio(),limits=this.renderResolutionLimits(this.renderWidth,this.renderHeight,window.devicePixelRatio);
                 if(fps<32&&this.bloom&&!this.bloomPaused){this.bloomPaused=true;this.bloomRecovery=0;}
-                else if(this.bloomPaused){this.bloomRecovery=fps>55?(this.bloomRecovery||0)+1:0;if(this.bloomRecovery>=3){this.bloomPaused=false;this.bloomRecovery=0;}}
+                else if(this.bloomPaused&&this.graphics.bloom){this.bloomRecovery=fps>55?(this.bloomRecovery||0)+1:0;if(this.bloomRecovery>=3){this.bloomPaused=false;this.bloomRecovery=0;}}
                 // Sacrifice bloom first. Never drop below the HD resolution floor.
                 const next=this.renderQualityDecision(fps,ratio,limits);if(Math.abs(next-ratio)>.001)this.renderer.setPixelRatio(next);
                 this.qualityElapsed=0;this.qualityFrames=0;

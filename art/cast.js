@@ -5,7 +5,7 @@
 'use strict';
 const V=()=>new THREE.Vector3(),Q=()=>new THREE.Quaternion(),clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),smooth=(a,b,x)=>{x=clamp((x-a)/(b-a));return x*x*(3-2*x);};
 const C={ready:false,failed:false,kits:{},guns:{},base:''};
-const KIT={grunt:['medium',0x7a2c1c,0xff4a30],scout:['light',0x4a5534,0xffb52e],heavy:['heavy',0x33455e,0x4fd2ff],jumper:['light',0x1c6f7c,0x74f4ff],dasher:['light',0x33264a,0xe77dff],juggernaut:['heavy',0x6a5230,0xffa03a],colossus:['heavy',0x4b2c5a,0xff5a74],
+const KIT={grunt:['medium',0x8a2a1a,0xff2a1a],scout:['light',0x4a5534,0xffb52e],heavy:['heavy',0x33455e,0x4fd2ff],jumper:['light',0x1c6f7c,0x74f4ff],dasher:['light',0x33264a,0xe77dff],juggernaut:['heavy',0x6a5230,0xffa03a],colossus:['heavy',0x4b2c5a,0xff5a74],
     boss1:['heavy',0x6d3310,0xff8a2a],boss3:['heavy',0x8f9fb4,0x3fd8ff],siege:['medium',0x5c0f12,0xff2424]};
 const GUN={pistol:{file:'pistol',tip:.38,left:[-.004,-.108,.006]},rifle:{file:'rifle',tip:.68,left:[0,.0,-.245],lf:[.65,.38,-.7],la:[0,.1,1],lr:.047},blaster:{file:'blaster',tip:.72,left:[0,-.122,-.387]},cannon:{file:'cannon',tip:.92,left:[0,-.137,-.413]}};
 const GRIP=[0,-.092,.018];
@@ -53,7 +53,7 @@ function restData(sk){
 function helmetOf(mesh){
     const g=mesh.geometry,ix=g.index,sk=g.attributes.skinIndex,head=mesh.skeleton.bones.findIndex(b=>b.name==='Bip01_Head'),keep=[];
     for(let i=0;i<ix.count;i+=3)if(sk.getX(ix.getX(i))===head)keep.push(ix.getX(i),ix.getX(i+1),ix.getX(i+2));
-    const o=new THREE.BufferGeometry();for(const k of ['position','normal','uv'])o.setAttribute(k,g.attributes[k]);o.setIndex(keep);o.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.7,0),.4);return shared(o);
+    const o=new THREE.BufferGeometry();for(const k of ['position','normal','uv','vc','va'])if(g.attributes[k])o.setAttribute(k,g.attributes[k]);o.setIndex(keep);o.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,1.7,0),.4);return shared(o);
 }
 function body(kit,mat,filter){
     const src=[],dst=[],r=C.scene.clone(true);C.scene.traverse(o=>src.push(o));r.traverse(o=>dst.push(o));
@@ -88,15 +88,27 @@ function handQuat(s,obj,f,a,out){obj.matrixWorld.decompose(t5,q2,t4);hf.fromArra
     return out.copy(q2).multiply(q3.setFromRotationMatrix(m1.makeBasis(hf,ha,hp))).multiply(C.rest[s].basis);}
 C.gun=function(kind,tint,glow,mat){const o=new THREE.Mesh(C.guns[kind],mat||tintable(C.gunMat,tint,glow,2.4));o.castShadow=true;o.raycast=()=>{};return o;};
 
+/* Sculpted soldier kits (art/boss/trooper_*.bin): a near and a far mesh per kit, on the same skeleton. Optional. */
+C.squads={};
+C.loadSquads=()=>C.squadLoad=C.squadLoad||Promise.all(['medium','light','heavy'].map(k=>root.ArenaBosses.load('trooper_'+k).then(d=>{for(const n in d)if(d[n].isBufferGeometry)shared(d[n]);d.helmet=helmetOf({geometry:d.near,skeleton:C.suit.skeleton});C.squads[k]=d;}))).catch(e=>console.warn('Sculpted soldiers unavailable; using the earlier kits',e.message));
+const paintOf=(tint,glow)=>root.ArenaBosses.material({scale:6,dirt:0x17120e,rim:new THREE.Color(glow).multiplyScalar(.50).getHex(),chip:.65,wear:.35,env:1.25,glow:2.3,skinning:true,tint,light:glow});
+function sculptKit(b,kit,mat){
+    const S=C.squads[kit],old=b.meshes.find(m=>m.name.startsWith('armour_'));if(!S||!old)return null;
+    const i=b.meshes.indexOf(old),make=geo=>{const o=new THREE.SkinnedMesh(geo,mat);o.bind(b.skeleton,C.suit.bindMatrix);o.frustumCulled=false;o.raycast=()=>{};o.castShadow=o.receiveShadow=true;o.name='squad';old.parent.add(o);return o;},near=make(S.near),far=make(S.far);
+    old.parent.remove(old);b.meshes.splice(i,1,near,far);near.visible=false;return {near,far};
+}
+const lodAt=V();
+function lod(e,c){if(!c.lod||!C.view)return;const q=root.ArenaQuality?root.ArenaQuality.now.near:0,d=lodAt.setFromMatrixPosition(C.view.matrixWorld).distanceTo(e.position)/c.h*1.8,on=c.lod.near.visible?d<q*1.12:d<q;c.lod.near.visible=on;c.lod.far.visible=!on;}
 C.dress=function(e,wave){
     const d=e.userData,s=d.spec;if(!C.ready||d.cast||s.spider||(s.boss&&s.tier!==3&&!(s.tier===1&&(!root.ArenaBosses||root.ArenaBosses.failed.walker))))return false;
     const [kit,tint,glow]=KIT[s.boss?'boss'+s.tier:wave===61&&!s.armored?'siege':d.archetype]||KIT.grunt;
-    const mat=tintable(C.kits[kit].material,tint,glow),b=body(kit,mat),w=s.width,h=s.height,ww=(w+h)/2;
+    const sculpted=!s.boss&&C.squads[kit],mat=sculpted?paintOf(tint,glow):tintable(C.kits[kit].material,tint,glow),b=body(kit,mat),w=s.width,h=s.height,ww=(w+h)/2;
     // Existing meshes remain as invisible hit volumes, still animated by the game.
     e.traverse(o=>{if(!o.isMesh||o===d.contactShadow||o.userData.saberEnergy)return;for(let p=o;p&&p!==e;p=p.parent)if(p===d.bossShield||p===d.rollBall)return;o.visible=false;});
     d.flash.scale.setScalar(.001);
     b.g.scale.set(ww/w,1,ww/w);d.rig.add(b.g);
-    const c=d.cast=Object.assign(b,{mat,kit,h,ww,w,wt:{idle:1,walk:0,run:0,sprint:0},last:e.position.clone(),speed:0,air:0,seed:Math.random()*6});
+    const pair=sculpted?sculptKit(b,kit,mat):null;
+    const c=d.cast=Object.assign(b,{lod:pair,mat,kit,h,ww,w,wt:{idle:1,walk:0,run:0,sprint:0},last:e.position.clone(),speed:0,air:0,seed:Math.random()*6});
     c.mx=new THREE.AnimationMixer(b.r);c.act={};for(const k of ['idle','walk','run','sprint']){const a=c.act[k]=c.mx.clipAction(C.clips[k]);a.play();a.setEffectiveWeight(k==='idle'?1:0);a.time=Math.random()*C.clips[k].duration;}
     const gs=h*(s.boss?.82:s.armored?.92:1);
     if(d.loadout==='saber'){
@@ -124,7 +136,7 @@ C.animate=function(e,dt,moving){
     c.air+=((airborne?1:0)-c.air)*Math.min(1,dt*9);
     d.gunGroup.position.x=c.gx*c.ww/c.w;d.gunGroup.position.y=c.gy;
     if(!c.saber){d.gunGroup.position.z=(-.27+d.recoil*.07)*c.ww/c.w;d.gunGroup.rotation.x=d.recoil*.09;}
-    c.mat.userData.hitk.value=d.hit||0;
+    c.mat.userData.hitk.value=(d.hit||0)*(c.lod?.5:1);lod(e,c);
     e.updateMatrixWorld(true);
     e.matrixWorld.extractBasis(RIGHT,t1,FWD);RIGHT.normalize();FWD.normalize().negate();
     const B=c.B,run=c.wt.run+c.wt.sprint,crouch=(1-run)*(c.saber?.9:.65)*(1-c.air);
@@ -198,7 +210,7 @@ C.fall=function(e,dt){
 };
 C.popHelmet=function(e,scene){
     const c=e.userData.cast;if(!c||c.headless)return null;c.headless=1;const h=c.B.Bip01_Head;h.updateWorldMatrix(true,false);
-    const o=new THREE.Mesh(C.kits[c.kit].helmet,tintable(C.kits[c.kit].material,0,0));o.material.skinning=false;o.material.userData.tint.value.copy(c.mat.userData.tint.value);o.material.userData.glowc.value.copy(c.mat.userData.glowc.value);
+    const o=new THREE.Mesh(c.lod?C.squads[c.kit].helmet:C.kits[c.kit].helmet,c.lod?root.ArenaBosses.material({scale:6,dirt:0x17120e,chip:.65,wear:.35,glow:1.55}):tintable(C.kits[c.kit].material,0,0));o.material.skinning=false;o.material.userData.tint.value.copy(c.mat.userData.tint.value);o.material.userData.glowc.value.copy(c.mat.userData.glowc.value);
     const g=new THREE.Group();o.position.y=-1.70;g.add(o);h.matrixWorld.decompose(g.position,q1,t1);g.scale.setScalar(c.h);g.position.y+=.1*c.h;h.scale.setScalar(.001);return g;
 };
 /* ---- free-standing actors on the shared skeleton (boss duelist, hero) ----
@@ -238,6 +250,7 @@ function armsOnly(g,sk,name){
     const o=new THREE.BufferGeometry();for(const k in g.attributes)o.setAttribute(k,g.attributes[k]);o.setIndex(keep);return shared(o);
 }
 C.dressWeapon=function(game){
+    C.view=game.camera;
     if(!C.ready||!game.weaponModel)return;const key=game.weaponKey,model=game.weaponModel;
     const hide=o=>o.traverse(m=>{if(m.isMesh&&!m.userData.saberEnergy)m.visible=false;});
     const col={pistol:[0x8a6a1e,0xffcf62],rifle:[0x8d2f16,0xffd24a],blaster:[0x1d5a80,0x4fd8ff],cannon:[0x4f2a78,0xd58cff],grenade:[0x8a4a14,0xff9a3a],saber:[0x26425c,0x42d9ff]}[key];

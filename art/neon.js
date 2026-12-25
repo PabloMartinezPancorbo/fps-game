@@ -21,6 +21,12 @@ N.signs=list=>{// {x,y,z,ry,w,h,d,c}
     const g=new THREE.BoxGeometry(1,1,1),r=new Float32Array(list.length*4),k=new Float32Array(list.length*2),m=new THREE.InstancedMesh(g,material(),list.length);
     list.forEach((s,i)=>{r.set(N.rect(s.c),i*4);k.set([i*1.37+.2,0],i*2);});g.setAttribute('r',new THREE.InstancedBufferAttribute(r,4));g.setAttribute('k',new THREE.InstancedBufferAttribute(k,2));m.frustumCulled=false;m.raycast=()=>{};m.userData.own=1;m.userData.signs=list;N.place(m,()=>1);return m;};
 N.place=(m,vis,hs=1)=>{m.userData.signs.forEach((s,i)=>{O.position.set(s.x,(s.y+3)*hs-3,s.z);O.rotation.set(0,s.ry||0,0);O.scale.set(s.w,s.h,s.d||.2);if(!vis(s))O.scale.setScalar(0);O.updateMatrix();m.setMatrixAt(i,O.matrix);});m.instanceMatrix.needsUpdate=true;};
+/* mean colour of a sign, read once from the atlas */
+let cols=null;const tone=c=>{if(!tex)return null;if(!cols){const k=document.createElement('canvas');k.width=k.height=128;const x=k.getContext('2d');x.drawImage(tex.image,0,0,128,128);cols=x.getImageData(0,0,128,128).data;}
+    const [X,Y,w,h]=cell(c),o=[0,0,0];for(let j=Y/16|0;j<(Y+h)/16;j++)for(let i=X/16|0;i<(X+w)/16;i++){const p=(j*128+i)*4;for(let q=0;q<3;q++)o[q]+=Math.pow(cols[p+q]/255,1.6);}const m=Math.max(...o,.001);return o.map(v=>v/m);};
+/* soft coloured patches on the pavement in front of low signs */
+let glowTex=null;const splashMat=()=>{const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.35,'rgba(255,255,255,.42)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);glowTex=new THREE.CanvasTexture(c);return new THREE.MeshBasicMaterial({map:glowTex,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-4});};
+let sMat=null;N.splashes=list=>{sMat=sMat||splashMat();const m=new THREE.InstancedMesh(new THREE.PlaneGeometry(1,1),sMat,list.length),c=new THREE.Color();list.forEach((s,i)=>{const f=[Math.sin(s.ry||0),Math.cos(s.ry||0)],k=s.w>s.h?2.4:1.3;O.position.set(s.x+f[0]*k,.085,s.z+f[1]*k);O.rotation.set(-Math.PI/2,0,s.ry||0);O.scale.set(Math.max(4.5,s.w*1.25),6.5,1);O.updateMatrix();m.setMatrixAt(i,O.matrix);});const paint=()=>{list.forEach((s,i)=>m.setColorAt(i,c.setRGB(...(tone(s.c)||[.6,.2,1]))));m.instanceColor.needsUpdate=true;};paint();if(!tex&&N.promise)N.promise.then(paint).catch(()=>{});m.frustumCulled=false;m.raycast=()=>{};m.userData.own=1;m.renderOrder=2;return m;};
 const TUBE=[0xff34b0,0xa448ff,0x2ce2ff,0xff3a5c];let tubeMat=null;
 N.tubes=list=>{// {x,y,z,w,h,l,c}
     tubeMat=tubeMat||new THREE.MeshBasicMaterial({toneMapped:false});const m=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),tubeMat,list.length),c=new THREE.Color();list.forEach((s,i)=>{O.position.set(s.x,s.y,s.z);O.rotation.set(0,0,0);O.scale.set(s.w,s.h,s.l);O.updateMatrix();m.setMatrixAt(i,O.matrix);m.setColorAt(i,c.setHex(TUBE[s.c%4]).convertSRGBToLinear());});m.frustumCulled=false;m.raycast=()=>{};m.userData.own=1;return m;};
@@ -34,7 +40,7 @@ N.walkup=(boxes,put,r)=>{
             if(H>12){const k=Math.min(3.6,H*.2);L.push({x:x-w*.18*b,y:H*.70,z:z+b*(l/2+(H>17?-1.0:.30)),ry:b>0?0:Math.PI,w:k,h:k,d:.2,c:i%4===1?'face':'p'+(p=(p+5)%12)});}}
         const y=lob+.36;for(const b of [-1,1]){T.push({x,y,z:z+b*(l/2+.30),w:w+.5,h:.07,l:.07,c},{x:x+b*(w/2+.30),y,z,w:.07,h:.07,l:l+.5,c});const top=H>17?H*.6:H-.1;T.push({x,y:top,z:z+b*(l/2+.10),w:w+.2,h:.09,l:.09,c:c+1},{x:x+b*(w/2+.10),y:top,z,w:.09,h:.09,l:l+.2,c:c+1});}
     });
-    if(L.length)g.add(N.signs(L));if(T.length)g.add(N.tubes(T));return g;};
+    N.near=L;if(L.length){g.add(N.signs(L));const low=L.filter(s=>s.y-s.h/2<7.5&&s.c[0]!=='p'&&s.c!=='face');if(low.length)g.add(N.splashes(low));}if(T.length)g.add(N.tubes(T));return g;};
 /* A stepped needle tower: shaft, buttresses, collars and masts. add() takes boxes, spire() cones; signs collects its boards. */
 N.spire=(x,z,h,w,ring,s,r,add,spire,tip,signs)=>{
     const ry=ring?Math.atan2(-x,-z):Math.abs(x)>Math.abs(z)?(x>0?-Math.PI/2:Math.PI/2):(z>0?Math.PI:0),co=Math.cos(ry),si=Math.sin(ry),at=(a,b)=>[x+a*co+b*si,z-a*si+b*co],b0=-3,box=(a,y,b,ww,hh,dd,sd)=>{const q=at(a,b);add(q[0],b0+y,q[1],ww,hh,dd,1+sd,ry);};
@@ -44,6 +50,14 @@ N.spire=(x,z,h,w,ring,s,r,add,spire,tip,signs)=>{
     const sg=(a,y,b,ww,hh,c,t)=>{const q=at(a,b);signs.push({x:q[0],y:b0+y,z:q[1],ry:ry+(t||0),w:ww,h:hh,d:.5,c});};
     const H=h*(.26+.10*r()),W=H/4;sg((r()<.5?-1:1)*w*.02,h*.43,w*.34,Math.min(W,w*.5),Math.min(H,w*2),'v'+(r()*32|0));if(r()<.75)sg(w*.40,h*.40,w*.56,H*.16,H*.64,'v'+(r()*32|0));if(r()<.6)sg(-w*.40,h*.24,w*.56,H*.14,H*.56,'v'+(r()*32|0));
     if(r()<.55){const k=w*.44;sg(0,h*.69,w*.34,k,k,'p'+(r()*12|0));}if(r()<.5)sg(0,h*.17,w*.46,w*.8,w*.2,'h'+(r()*16|0));};
-N.update=(t,night,haze,far)=>{U.t.value=t;U.n.value=night;U.h.value=haze;U.d.value=far;if(N.failed&&mat)mat.visible=false;if(tubeMat)tubeMat.color.setScalar(.75+1.5*night);};
+/* Two real lights sit at the signs nearest the player, so walls, soldiers and weapons pick up the colour. */
+let lamps=null;
+function follow(g,night,dt){
+    if(!g||!g.scene||!g.camera)return;const n=root.ArenaQuality?root.ArenaQuality.now.lights:0;
+    if(!lamps&&n){lamps=[0,1].map(()=>{const l=new THREE.PointLight(0xffffff,0,17,1.6);l.layers.enable(3);l.userData.to=null;g.scene.add(l);return l;});}
+    if(!lamps)return;const p=g.camera.position,near=n?(N.near||[]).filter(s=>Math.hypot(s.x-p.x,s.z-p.z)<30).sort((a,b)=>Math.hypot(a.x-p.x,a.z-p.z)-Math.hypot(b.x-p.x,b.z-p.z)):[],pick=[near[0],near.find(s=>near[0]&&Math.hypot(s.x-near[0].x,s.z-near[0].z)>6)];
+    lamps.forEach((l,i)=>{const s=l.userData.to,w=pick[i],taken=lamps[1-i].userData.to;if(w!==s&&w!==taken||!w){l.intensity=Math.max(0,l.intensity-dt*5);if(l.intensity<=.01){l.userData.to=w||null;if(w){const f=[Math.sin(w.ry||0),Math.cos(w.ry||0)];l.position.set(w.x+f[0]*1.4,Math.min(w.y,5.2),w.z+f[1]*1.4);const t=tone(w.c)||[.6,.3,1];l.color.setRGB(...t);}}}else if(s)l.intensity+=((.35+2.1*night)-l.intensity)*Math.min(1,dt*3);});
+}
+N.update=(t,night,haze,far,game,dt)=>{follow(game,night,dt||0);if(sMat)sMat.color.setScalar(.03+.34*night);U.t.value=t;U.n.value=night;U.h.value=haze;U.d.value=far;if(N.failed&&mat)mat.visible=false;if(tubeMat)tubeMat.color.setScalar(.75+1.5*night);};
 root.ArenaNeon=N;
 })(typeof window==='undefined'?globalThis:window);

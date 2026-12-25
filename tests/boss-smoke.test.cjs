@@ -605,3 +605,13 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  const a=Object.create(FPSGame.prototype);let ran=0;a.heroShot=null;assert.equal(a.playHeroShot(()=>ran++),false);assert.equal(ran,1);a.cancelHeroShot();
  console.log('Artwork models, neon and hero shot fallback passed.');
 }
+// v5.9 graphics setting, sculpted soldiers and wet streets.
+{
+ const vm=require('node:vm'),art=n=>fs.readFileSync(path.join(__dirname,'..','art',n)),Q=require('../art/quality.js');delete globalThis.ArenaQuality;
+ for(const f of ['quality.js','wet.js']){new vm.Script(art(f).toString());assert(html.includes('art/'+f));}
+ assert.equal(Q.now.name,'high');let told=0;Q.on(()=>told++);Q.set('low');Q.set('low');Q.set('nonsense');assert.equal(Q.now.name,'low');assert.equal(told,1);assert.equal(Q.now.reflect,0);
+ assert(Q.presets.low.budget<Q.presets.high.budget&&Q.presets.high.budget<Q.presets.ultra.budget);
+ for(const v of ['low','high','ultra'])assert(html.includes('name="graphics" value="'+v+'"'));
+ for(const k of ['medium','light','heavy']){const b=art('boss/trooper_'+k+'.bin'),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n)),p=Object.fromEntries(h.parts.map(p=>[p.n,p]));assert(p.near.t>p.far.t*2&&p.far.t<10000&&p.near.j!==undefined,k);}
+ console.log('Graphics setting and soldier kits passed.');
+}
