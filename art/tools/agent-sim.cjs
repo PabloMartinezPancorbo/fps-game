@@ -1,6 +1,6 @@
 // usage: node shot.cjs outprefix W H script.js
 const {chromium}=require('playwright-core'),http=require('http'),fs=require('fs'),path=require('path');
-const ROOT=process.env.ROOT||'/home/claude/fps-game',NM='/home/claude/work/node_modules/three/';
+const ROOT=process.env.ROOT||require('path').join(__dirname,'../..'),NM=process.env.THREE_DIR||'node_modules/three/';
 const mime={html:'text/html',js:'text/javascript',mjs:'text/javascript',glb:'model/gltf-binary',png:'image/png',webp:'image/webp',jpg:'image/jpeg',json:'application/json',mp3:'audio/mpeg',mp4:'video/mp4'};
 (async()=>{
  const srv=http.createServer((q,s)=>{let p=decodeURIComponent(q.url.split('?')[0]);const f=path.join(ROOT,p);if(!fs.existsSync(f)||fs.statSync(f).isDirectory()){s.writeHead(404);return s.end()}let b=fs.readFileSync(f);if(f.endsWith('.html'))b=b.toString().replace('const game = new FPSGame','const game = window.game = new FPSGame').replace(/^/,'<script>window.__raf=window.requestAnimationFrame;window.requestAnimationFrame=f=>{window.__f=f;return 1}</script>');s.writeHead(200,{'content-type':mime[f.split('.').pop()]||'application/octet-stream'});s.end(b)}).listen(0);

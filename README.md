@@ -2,7 +2,7 @@
 
 A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML file using Three.js and procedural geometry; no downloaded character art is required.
 
-**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=5.9.1
+**Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=6.0
 
 ## Game modes
 
@@ -449,3 +449,11 @@ Final boss victory in Campaign, full Boss Mob or individual final boss practice 
 - **Soldiers** have new sculpted armour in three kits (scout, trooper, heavy) with lit visors, squad colours and wear. Each has a close and a distant mesh.
 - **Wet streets.** Damp ground and puddles mirror the city and its neon; nearby signs light walls, soldiers and the ground. How wet it is depends on the zone, and it rains in Omega's. The wasteland stays dry.
 - New optional modules: `art/quality.js`, `art/wet.js`; soldier models are `art/boss/trooper_*.bin`.
+
+## v6.0
+
+- **Watch an agent play.** Pick a pilot in the menu: NOVA (Double DQN), ECHO (DQN) or VEGA (PPO). Each is a small neural network (60 senses, 32 hidden units, 22 actions) that chooses a combat action four times a second. They ship with starting weights trained offline on demonstrations from a hand-written tactician, and keep learning in the browser. Aiming, route-finding, aid-bay visits and gates are planned by code, not learned.
+- The agent view has chase, cinema and first-person cameras, 1x/2x/4x speed, target brackets, incoming-shot lines and a live brain diagram. **Take control** at any moment and hand back. Agent runs are not ranked.
+- **The lesson covers combat too:** shoot, reload, jetpack, dash, powers, laser saber, slash and guard, with practice drones. Skip a step or skip it all.
+- Path-finding, for agents and enemies, now sees thin walls between grid cells. A force pulse beside a grouped projectile no longer stops the game.
+- New optional module: `art/agent.js` with `agent-brains.json`; training scripts are `art/tools/agent-*` and `train-agent.py`.
