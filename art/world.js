@@ -189,17 +189,23 @@ function towerMaterial(){
 function skyline(){
     const NE=root.ArenaNeon&&!root.ArenaNeon.failed?root.ArenaNeon:null,boards=[];if(NE)NE.load().catch(()=>{});const r=rng(9147),r2=rng(331),B=[],spire=[],tips=[],ads=[],sector=a=>.55+.45*Math.sin(a*2+1.1)*Math.sin(a*3.1+.4);
     const add=(x,y,z,w,h,d,s,ry)=>B.push([x,y,z,w,h,d,s,ry,id,ax]);let id=0,ax=0;
+    // Every tower keeps its own plot: footprints are tested as turned rectangles, and a tower that does not fit is made slimmer or left out.
+    const plots=W.plots=[],corners=p=>{const c=Math.cos(p.ry),s=Math.sin(p.ry);return [[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b])=>[p.x+a*p.hw*c+b*p.hd*s,p.z-a*p.hw*s+b*p.hd*c]);},
+        apart=(p,q)=>{const A=corners(p),B2=corners(q);for(const t of [p.ry,p.ry+Math.PI/2,q.ry,q.ry+Math.PI/2]){const u=Math.cos(t),v=-Math.sin(t),f=l=>l.map(k=>k[0]*u+k[1]*v),a=f(A),b=f(B2);if(Math.max(...a)<Math.min(...b)||Math.max(...b)<Math.min(...a))return true;}return false;},
+        claim=(x,z,hw,hd,ry)=>{for(const f of [1,.86,.74,.64]){const p={x,z,hw:hw*f+1.2,hd:hd*f+1.2,ry};if(plots.every(q=>Math.hypot(q.x-x,q.z-z)>q.hw+q.hd+p.hw+p.hd||apart(p,q))){plots.push(p);return f;}}return 0;};
+    if(NE)for(const [x,z,ry] of [[-129,-62,Math.PI/2],[66,-129,0],[129,58,Math.PI/2]])plots.push({x,z,hw:12.5,hd:1.6,ry});// room for the three hologram faces
     const tower=(x,z,h,w,ring)=>{
-        id=r();ax=Math.atan2(x,z)*180/Math.PI;const s=r(),ry=ring?(r()-.5)*.9:0,d=w*(.7+r()*.5),k=r(),base=-3;
+        id=r();ax=Math.atan2(x,z)*180/Math.PI;const s=r(),ry=ring?(r()-.5)*.9:0;let d=w*(.7+r()*.5),k=r(),base=-3;
         // about one tower in three is a dark needle tower hung with neon
-        if(NE&&r2()<(ring?.27:.40)){NE.spire(x,z,h*1.05,w*1.12,ring,s,r2,add,(a,b,c,ww,hh)=>spire.push([a,b,c,ww,hh,id,ax]),(a,b,c)=>tips.push([a,b,c]),{push:o=>boards.push(Object.assign(o,{id,ax,near:x*x+z*z<42000}))});return;}
+        if(NE&&r2()<(ring?.27:.40)){const a=ring?Math.atan2(-x,-z):Math.abs(x)>Math.abs(z)?Math.PI/2:0,f=claim(x,z,w*.95,w*.72,a);if(!f)return;w*=f;NE.spire(x,z,h*1.05,w*1.12,ring,s,r2,add,(a,b,c,ww,hh)=>spire.push([a,b,c,ww,hh,id,ax]),(a,b,c)=>tips.push([a,b,c]),{push:o=>boards.push(Object.assign(o,{id,ax,near:x*x+z*z<42000}))});return;}
+        const f=claim(x,z,(k>=.60&&k<.80?w*1.02:w*.70),Math.max(d*.70,k>=.60&&k<.80?d*.42:0),ry);if(!f)return;w*=f;d*=f;
         if(k<.34){let y=base,ww=w,dd=d;for(let i=0;i<4;i++){const hh=h*[.46,.27,.17,.10][i];add(x,y+hh/2,z,ww,hh,dd,s,ry);y+=hh;ww*=.80;dd*=.80;}spire.push([x,y,z,w*.05,h*.16,id,ax]);tips.push([x,y+h*.16,z]);}
         else if(k<.60){add(x,base+h/2,z,w,h,d*.62,s,ry);add(x+Math.cos(ry)*w*.32,base+h*.40,z-Math.sin(ry)*w*.32,w*.62,h*.80,d,r(),ry);add(x,base+h+1.2,z,w*.5,3,d*.3,.3,ry);}
         else if(k<.80){const g=w*.62;for(const q of [-1,1])add(x+Math.cos(ry)*g*q,base+h*(q>0?.5:.46),z-Math.sin(ry)*g*q,w*.72,h*(q>0?1:.92),d*.8,s,ry);for(const yy of [.45,.74])add(x,base+h*yy,z,g*1.6,4.4,d*.42,.61,ry);tips.push([x+Math.cos(ry)*g,base+h+1,z-Math.sin(ry)*g]);}
-        else{add(x,base+h*.5,z,w*.8,h,d*.8,s,ry);add(x,base+h*.5,z,w*.8,h*.94,d*.8,s,ry+Math.PI/4);add(x,base+h*.86,z,w*1.25,h*.035,d*1.25,.72,ry+.4);spire.push([x,base+h,z,w*.09,h*.2,id,ax]);tips.push([x,base+h*1.2,z]);}
+        else{add(x,base+h*.44,z,w*.92,h*.88,d*.92,s,ry);add(x,base+h*.89,z,w*1.22,h*.035,d*1.22,.72,ry);add(x,base+h*.95,z,w*.62,h*.10,d*.62,s,ry);spire.push([x,base+h,z,w*.09,h*.2,id,ax]);tips.push([x,base+h*1.2,z]);}
         add(x,base+5,z,w*1.35,10+r()*6,d*1.35,r(),ry);
     };
-    for(let side=0;side<4;side++)for(let i=0;i<11;i++){const u=-168+i*33+r()*14,o=140+r()*34,x=side<2?u:side===2?-o:o,z=side<2?(side?o:-o):u,k=sector(Math.atan2(x,z));if(r()>.42+.6*k)continue;const h=26+k*58+r()*26,w=12+r()*11;tower(x,z,h,w,0);
+    for(let side=0;side<4;side++)for(let i=0;i<11;i++){const u=-168+i*33+r()*14,o=140+r()*34,x=side<2?u:side===2?-o:o,z=side<2?(side?o:-o):u,k=sector(Math.atan2(x,z));if(r()>.42+.6*k)continue;const h=26+k*58+r()*26,w=12+r()*11,built=plots.length;tower(x,z,h,w,0);if(plots.length===built)continue;
         if(ads.length<16&&h>46&&r()<.8)ads.push(side<2?[x,h*.42,z+(side?-1:1)*(w*.72),side?Math.PI:0,8+r()*5]:[x+(side===2?1:-1)*(w*.72),h*.42,z,side===2?Math.PI/2:-Math.PI/2,8+r()*5]);}
     for(let i=0;i<74;i++){const a=i/74*Math.PI*2+r()*.07,R=225+r()*90,k=sector(a);if(r()>.35+.7*k)continue;tower(Math.sin(a)*R,Math.cos(a)*R,60+k*110+r()*46,17+r()*16,1);}
     for(let i=0;i<96;i++){const a=i/96*Math.PI*2+r()*.05,R=370+r()*150,k=sector(a);if(r()>.30+.75*k)continue;tower(Math.sin(a)*R,Math.cos(a)*R,80+k*190+r()*70,24+r()*22,1);}

@@ -881,9 +881,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
     <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
     <script src="art/quality.js?v=5.9"></script>
     <script src="art/cast.js?v=5.9"></script>
-    <script src="art/wet.js?v=5.9"></script>
+    <script src="art/wet.js?v=5.9.1"></script>
     <script src="art/neon.js?v=5.9"></script>
-    <script src="art/world.js?v=5.9"></script>
+    <script src="art/world.js?v=5.9.1"></script>
     <script src="art/zones.js?v=5.7"></script>
     <script src="art/bosses.js?v=5.9"></script>
     <script src="art/hero.js?v=5.9"></script>
@@ -6721,7 +6721,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(!this.renderer.capabilities.isWebGL2){this.bloomUnavailable=true;return;}
                 const resources=[];
                 try{
-                    const target=(depth=false)=>{const opts={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:depth,stencilBuffer:false};const msaa=depth&&typeof THREE.WebGLMultisampleRenderTarget==='function'&&(this.renderer.capabilities.maxSamples||0)>=2;const t=msaa?new THREE.WebGLMultisampleRenderTarget(1,1,opts):new THREE.WebGLRenderTarget(1,1,opts);if(msaa)t.samples=Math.min(2,this.renderer.capabilities.maxSamples);t.texture.generateMipmaps=false;resources.push(t);return t;};
+                    const target=(depth=false)=>{const opts={minFilter:THREE.LinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType,depthBuffer:depth,stencilBuffer:depth/* gives a 24-bit depth buffer; 16 bits made far towers flicker through each other */};const msaa=depth&&typeof THREE.WebGLMultisampleRenderTarget==='function'&&(this.renderer.capabilities.maxSamples||0)>=2;const t=msaa?new THREE.WebGLMultisampleRenderTarget(1,1,opts):new THREE.WebGLRenderTarget(1,1,opts);if(msaa)t.samples=Math.min(2,this.renderer.capabilities.maxSamples);t.texture.generateMipmaps=false;resources.push(t);return t;};
                     const vertex='varying vec2 vUv; void main(){vUv=uv;gl_Position=vec4(position.xy,0.0,1.0);}';
                     const material=(uniforms,fragment)=>{const m=new THREE.ShaderMaterial({uniforms,vertexShader:vertex,fragmentShader:fragment,depthTest:false,depthWrite:false,toneMapped:false,blending:THREE.NoBlending});resources.push(m);return m;};
                     const bright=material({source:{value:null},texel:{value:new THREE.Vector2(1,1)}},`
