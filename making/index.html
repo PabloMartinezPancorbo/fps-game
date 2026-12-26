@@ -12,20 +12,27 @@
 <meta property="og:url" content="https://pablomartinezpancorbo.github.io/fps-game/making/">
 <meta property="og:image" content="https://pablomartinezpancorbo.github.io/fps-game/making/img/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#c3c8d8">
+<meta name="theme-color" content="#070a18">
 <link rel="icon" href="data:,">
 <link rel="preload" as="font" type="font/woff2" href="fonts/saira-condensed.woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 <script type="module" src="page.js"></script>
 </head>
 <body>
 <header><a href="https://pablomartinezpancorbo.github.io/">Pablo Martinez Pancorbo</a><a class="go" href="../shoot-the-shooters.html">Play the game</a></header>
 <main>
-<section class="line" id="line">
-  <canvas id="scene" role="img" aria-label="The player’s character and seven bosses standing side by side, with height marks at 10, 20 and 30 metres."></canvas>
-  <div class="title"><h1>You’re the small one on the left</h1><p>FPS Arena is a shooter that runs in a phone’s browser. These are its seven bosses, at the size you meet them.</p></div>
-  <div class="card" id="card" hidden aria-live="polite"><h2 id="bn"></h2><p id="bs"></p><p id="bt"></p></div>
+<section class="film" aria-label="The bosses, to scale">
+  <div class="stage" id="line">
+    <canvas id="scene" role="img" aria-label="The player’s character and seven bosses in an arena at dusk, with height marks at 10, 20 and 30 metres."></canvas>
+    <div class="hud" id="hud"><div class="foe"><b id="foe"></b><span class="hpn" id="hpn"></span><i><u id="hp"></u></i></div><div class="sight" id="sight" aria-hidden="true"><i></i><i></i><i></i><i></i></div><p class="tell" id="tell" role="status"></p><button type="button" class="fire" id="fire">Fire</button></div>
+    <div class="lid" aria-hidden="true"></div>
+    <p class="loading" role="status">Loading the bosses</p>
+  </div>
+  <div class="chapters" id="steps-film">
+    <article class="hero"><div><h1>You’re the small one on the left</h1><p>FPS Arena is a shooter that runs in a phone’s browser. These are its seven bosses, at the size you meet them.</p><p class="hint">Scroll to see them from down there.</p></div></article>
+    <article class="dive"><div><h2>This is you</h2><p>Now see the bosses through these eyes, 1.7 metres off the ground. They’re life-size, and you can shoot.</p></div></article>
+  </div>
   <nav class="who" id="who" aria-label="Choose a boss"></nav>
 </section>
 
@@ -33,7 +40,7 @@
   <div class="wide">
     <h2>From grey boxes to a city</h2>
     <p class="lead">It began in July 2025 as one small file. In December 2026 I rebuilt it with AI coding agents, in a little over two weeks.</p>
-    <figure><img id="shot" src="img/v3.webp" width="1440" height="810" alt=""><figcaption id="cap"></figcaption></figure>
+    <figure class="swap"><img id="shot" src="img/v3.webp" width="1440" height="810" alt=""><figcaption id="cap"></figcaption></figure>
     <div class="steps" id="steps" role="group" aria-label="Choose a version"></div>
   </div>
 </section>
