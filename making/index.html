@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How FPS Arena was built | Pablo Martinez Pancorbo</title>
+<meta name="description" content="Meet FPS Arena’s seven bosses at true scale, see the game grow from grey boxes to a neon city, and find out how good its AI pilots really are.">
+<link rel="canonical" href="https://pablomartinezpancorbo.github.io/fps-game/making/">
+<meta property="og:title" content="How FPS Arena was built">
+<meta property="og:description" content="Seven bosses at true scale, and AI pilots put to an honest test.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://pablomartinezpancorbo.github.io/fps-game/making/">
+<meta property="og:image" content="https://pablomartinezpancorbo.github.io/fps-game/making/img/share.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#c3c8d8">
+<link rel="icon" href="data:,">
+<link rel="preload" as="font" type="font/woff2" href="fonts/saira-condensed.woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"}}</script>
+<script type="module" src="page.js"></script>
+</head>
+<body>
+<header><a href="https://pablomartinezpancorbo.github.io/">Pablo Martinez Pancorbo</a><a class="go" href="../shoot-the-shooters.html">Play the game</a></header>
+<main>
+<section class="line" id="line">
+  <canvas id="scene" role="img" aria-label="The player’s character and seven bosses standing side by side, with height marks at 10, 20 and 30 metres."></canvas>
+  <div class="title"><h1>You’re the small one on the left</h1><p>FPS Arena is a shooter that runs in a phone’s browser. These are its seven bosses, at the size you meet them.</p></div>
+  <div class="card" id="card" hidden aria-live="polite"><h2 id="bn"></h2><p id="bs"></p><p id="bt"></p></div>
+  <nav class="who" id="who" aria-label="Choose a boss"></nav>
+</section>
+
+<section class="ages">
+  <div class="wide">
+    <h2>From grey boxes to a city</h2>
+    <p class="lead">It began in July 2025 as one small file. In December 2026 I rebuilt it with AI coding agents, in a little over two weeks.</p>
+    <figure><img id="shot" src="img/v3.webp" width="1440" height="810" alt=""><figcaption id="cap"></figcaption></figure>
+    <div class="steps" id="steps" role="group" aria-label="Choose a version"></div>
+  </div>
+</section>
+
+<section class="pilots">
+  <div class="wide">
+    <h2>It can play itself</h2>
+    <div class="two"><p>You can hand the controls to one of three pilots: Nova, Echo or Vega. Each is a small neural network. Four times a second it reads 60 facts about the fight, such as its health, the nearest enemy and any shot on its way. Then it picks one of 22 actions.</p><p>They learned by watching a set of rules I call the tactician play, and they keep learning as they go. Aiming and finding the way are ordinary code. The network decides what to do, and when.</p></div>
+    <figure><img src="img/v3.webp" loading="lazy" width="1440" height="810" alt="Echo, one of the pilots, playing in a daylight city. A panel shows its network and the action it is choosing."><figcaption>Echo at work. The panel shows its network as it decides to back off.</figcaption></figure>
+  </div>
+</section>
+
+<section class="test">
+  <div class="wide">
+    <h2>The pupils outran their teacher</h2>
+    <div class="two"><p>For this page I let each one play ten games, against the tactician that taught them and against pure chance. All three pilots got further than their teacher, on average. They’re bolder, though: they died in 8 of their 30 games, and the tactician in one of its ten.</p><p>Look at the random player too. It still reaches wave 8, because the ordinary code does its aiming and walking. That’s the honest measure of a pilot: not how far it gets, but how much further than chance.</p></div>
+    <h3>Wave reached within ten minutes of play</h3>
+    <div id="chart"></div>
+    <p class="small">Each dot is one game on Normal difficulty, and the red bar is the average. Games were stopped after ten minutes, or when the pilot died: the random player died every time. Ten games each is a small sample, so don’t read much into the gaps between the three pilots.</p>
+  </div>
+</section>
+
+<section class="care">
+  <div class="wide">
+    <h2>Built to survive a phone</h2>
+    <div class="three">
+      <div><h3>It slows down gracefully</h3><p>There are three graphics settings. On the two higher ones, the game lowers its own detail when the frame rate drops.</p></div>
+      <div><h3>It copes with missing parts</h3><p>Armour, bosses, city signs and the talking guide are separate pieces. If one fails to load, the game carries on with an earlier, simpler version.</p></div>
+      <div><h3>Looks never change the rules</h3><p>The sculpted bosses are worn over simple hidden shapes that take the hits. New artwork can’t make a boss easier to hit by accident.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="not">
+  <div class="wide two">
+    <h2>What still needs work</h2>
+    <p>A full run of all 61 waves hasn’t been properly tested yet, so the balance late in the game is a best guess. The pilots only decide tactics. They can’t yet learn to aim or explore. And most testing happens in a simulated browser, which can’t tell me how it feels on a warm phone with 20% battery.</p>
+  </div>
+</section>
+
+<section class="end"><h2>Your turn on the left</h2><p>It’s free, and there’s nothing to install.</p><p><a class="go big" href="../shoot-the-shooters.html">Play FPS Arena</a></p><p class="links"><a href="https://github.com/PabloMartinezPancorbo/fps-game">Read the source</a><a href="https://pablomartinezpancorbo.github.io/#projects">More of my projects</a></p></section>
+</main>
+<footer><p>The hero’s head and base hair are adapted from Microsoft Rocketbox (MIT). Models on this page are simplified copies of the ones in the game. Health values are for Normal difficulty. Figures are for version 6.0, tested on 26 December 2026.</p></footer>
+</body>
+</html>
