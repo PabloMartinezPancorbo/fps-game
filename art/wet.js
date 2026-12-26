@@ -35,7 +35,7 @@ W.off=()=>{U.wK.value=0;};
 W.render=(r,scene,camera,preset,dt,encoding)=>{
     U.wT.value+=dt||0;if(!preset||!preset.reflect||W.level<.05){W.off();return false;}
     r.getDrawingBufferSize(sz);const w=Math.max(2,Math.min(preset.full?1024:640,Math.round(sz.x*preset.reflect))),h=Math.max(2,Math.round(w*sz.y/sz.x));
-    if(!T){T=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,format:THREE.RGBAFormat});U.wR.value=T.texture;cam=new THREE.PerspectiveCamera();}
+    if(!T){T=new THREE.WebGLRenderTarget(w,h,{minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,generateMipmaps:true,format:THREE.RGBAFormat,stencilBuffer:true/* 24-bit depth */});U.wR.value=T.texture;cam=new THREE.PerspectiveCamera();}
     if(T.width!==w||T.height!==h)T.setSize(w,h);
     camera.updateMatrixWorld();a.setFromMatrixPosition(camera.matrixWorld);if(a.y<Y+.02){W.off();return false;}
     rot.extractRotation(camera.matrixWorld);look.set(0,0,-1).applyMatrix4(rot).add(a);v.copy(a);v.y=2*Y-a.y;look.y=2*Y-look.y;

@@ -50,16 +50,16 @@ H.figure=h=>{
     const hilt=new THREE.Mesh(G.hilt,metal()),blade=new THREE.Mesh(G.blade,new THREE.MeshBasicMaterial({color:0x9fe8ff,toneMapped:false}));hilt.castShadow=true;const bladeG=new THREE.Group();bladeG.add(blade,Object.assign(halo(0x1e8dff,.34,1.62)));bladeG.children[1].position.y=.74;bladeG.add(H.arcs(1.18,0x4fc3ff,.15));
     const s1=new THREE.Group();s1.add(hilt,bladeG);s1.rotation.x=-Math.PI/2;sword.add(s1);const gm=new THREE.Mesh(G.pistol,metal());gm.castShadow=true;gun.add(gm);g.add(sword,gun);sword.scale.setScalar(k*1.02);gun.scale.setScalar(k*.94);
     const gripG=new THREE.Object3D();gripG.position.set(0,-.10,.020);gripG.rotation.x=Math.PI/2+.16;gm.add(gripG);// -z runs up the pistol grip
-    const lamp=new THREE.PointLight(0x4db8ff,1.1,4.5,2);lamp.position.y=.6;bladeG.add(lamp);
+    const lamp=new THREE.PointLight(0x4db8ff,1.1,4.5,2);lamp.position.set(.4,.6,-.4);g.add(lamp);// stays in the scene so the light count never changes
     const last=V(),inv=V(),q=V();let first=true,held=null;const two=new THREE.Group();g.add(two);
     // any of the game's weapons, held the way the game holds it: hold('rifle'), or hold(null) for sword and pistol
-    const hold=key=>{if(key===held)return;held=key;two.children.slice().forEach(o=>two.remove(o));sword.visible=!key||key==='saber';gun.visible=!key;if(key&&key!=='saber'){const o=key==='pistol'?H.gear('pistol'):C().guns[key]?C().gun(key,0x2a4a60,0x4fd8ff):null;if(o){o.scale.setScalar(k);two.add(o);g.traverse(m=>m.layers.mask=g.layers.mask);}}};
+    const hold=key=>{if(key===held)return;held=key;two.children.slice().forEach(o=>two.remove(o));sword.visible=!key||key==='saber';lamp.intensity=sword.visible?1.1:0;gun.visible=!key;if(key&&key!=='saber'){const o=key==='pistol'?H.gear('pistol'):C().guns[key]?C().gun(key,0x2a4a60,0x4fd8ff):null;if(o){o.scale.setScalar(k);two.add(o);g.traverse(m=>m.layers.mask=g.layers.mask);}}};
     return {g,c,sword,gun,blade:bladeG,cloth,hold,wind:V(0,.0,0),update(dt,v,o={}){
         if(first){last.copy(g.position);first=false;}
         const co=Math.cos(g.rotation.y),si=Math.sin(g.rotation.y),vx=(g.position.x-last.x)/Math.max(dt,.001),vz=(g.position.z-last.z)/Math.max(dt,.001);last.copy(g.position);
         q.set(clamp((co*vx-si*vz)*.03,-.4,.4),0,clamp((si*vx+co*vz)*-.045,-.6,.3)).add(this.wind);inv.lerp(q,Math.min(1,dt*4));for(const m of cloth)m.material.userData.u.sway.value.copy(inv);
         C().drive(c,dt,v,o);
-        if(held&&held!=='saber'){const p=o.pitch||0;two.position.set(.13,1.36+.45*Math.sin(p),-.44*Math.cos(p));two.rotation.set(p,0,0);}else if(held==='saber'){sword.position.set(.34,1.02,-.34);sword.rotation.set(.75,-.25,0,'YXZ');}
+        if(held&&held!=='saber'){const p=o.pitch||0;two.position.set(.13,1.36+.45*Math.sin(p),-.44*Math.cos(p));two.rotation.set(p,0,0);}else if(held==='saber'){const c=o.slash||0,w=Math.sin(c*Math.PI),q=1-c;sword.position.set(.34-.42*w*q-.1*w,1.02+.22*w,-.34-.26*w);sword.rotation.set(.75-1.1*w,-.25+(c?1.9*q-.6:0)*w,.5*w,'YXZ');}
         g.updateMatrixWorld(true);if(held&&two.children[0]&&held!=='grenade'){C().holdGun(c,two.children[0],held);return;}
         // hands: sword low on the right, pistol levelled on the left, unless the caller moved them
         if(sword.visible)C().gripBlade(c,'R',sword,.02,.034);if(gun.visible){gripG.updateWorldMatrix(true,false);C().gripBlade(c,'L',gripG,0,.036);}
