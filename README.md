@@ -4,6 +4,8 @@ A mobile-first, browser-based 3D sci-fi arena game. The game runs from one HTML 
 
 **Play:** https://pablomartinezpancorbo.github.io/fps-game/shoot-the-shooters.html?v=6.0
 
+**How it was built:** https://pablomartinezpancorbo.github.io/fps-game/making/ (`making/`; the boss line-up is a light copy of the models in `art/boss`, and `pilots.json` holds the ten test games of each pilot)
+
 ## Game modes
 
 - **Campaign:** 50 waves, increasing enemy diversity, bosses at waves 10, 20, 30, 40 and 50.
