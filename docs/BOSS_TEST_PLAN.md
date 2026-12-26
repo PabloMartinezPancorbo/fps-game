@@ -7,7 +7,7 @@ Use the hosted game and select **Boss Mob → Wave N only (practice)**. Each enc
 | Wave 10 — Titan Mecha | Large armoured body, visible cannon, aim at current player location across the entire arena with line of sight, plasma impact, shockwave telegraph, multiple hits required. |
 | Wave 20 — Serpent Colossus | Distinct head plus 13 segments, movement chain follows head, rapid pursuit, 1.2-second 15-unit/s charge followed by 10 seconds of slower 3.2-unit/s pursuit, visible opening and snapping jaw with metallic teeth, 32 HP Normal bite damage only on closure within range, dodge/shield counterplay, body collision hurts player, gunfire and reflected projectile impacts on body do not lower HP; head impacts do. Test melee, force and splash only when head is in their effective range. |
 | Wave 30 — Aegis Warden | Vulnerable for 5 seconds, shielded for 3.2 seconds, visible sphere and HUD state, no damage from bullets, saber, reflected projectiles, splash, force or knockback impacts while shielded; damage resumes when vulnerable. |
-| Wave 40 — Sith Reaper | Two visible red sabers, melee windup and dual animation, high jumps and dashes, force charge then push, no push through cover or active player shield. |
+| Wave 40 — Reaper | Two visible red sabers, melee windup and dual animation, high jumps and dashes, force charge then push, no push through cover or active player shield. |
 | Wave 50 — Omega Godframe | Four separate weapon arms, cannon projectiles, independent rapid machine-gun and plasma fire even during other actions, saber attack, visible tether on wall and player, wall traversal/hang, player pull, shield and dash counterplay, collision-safe movement, faster attack cadence under 35% HP. |
 
 ## Cross-cutting tests
@@ -24,14 +24,14 @@ Use the hosted game and select **Boss Mob → Wave N only (practice)**. Each enc
 
 ## Saber duel acceptance checks (v1.6)
 
-Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
+Run against ordinary saber enemies, Reaper and Omega Godframe:
 
 - Fire pistol and machine gun: enemy guard should frequently return projectiles towards the player. Dodge, use cover or parry again. Returned projectiles must not be permanently invulnerable to further parries.
 - Fire Heavy Blaster: successful enemy parries shatter the bolt, without splash damage or a returned projectile.
 - Approach with player saber unguarded: enemy attacks should inflict damage at melee range.
 - Hold GUARD or time a slash as the enemy attacks: verify clash sparks, flash, feedback, guard-energy cost and no damage to the player.
 - Strike when the enemy is recovering from repeated blocks: verify the enemy can take damage; no permanent immunity.
-- Check all four attack poses on a normal duelist and both boss rigs, including both Sith blades and Omega's saber arm.
+- Check all four attack poses on a normal duelist and both boss rigs, including both Reaper blades and Omega's saber arm.
 - Verify cover blocks melee; player spherical shield also protects against melee.
 - Test prolonged return-shot volleys and confirm they end at the configured cap.
 
@@ -69,7 +69,7 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Enter each boss practice encounter: verify its distinct themed district, buildings, ground, lighting and fog. Explore surrounding city and check collision/navigation in new structures.
 - Clear chapter transitions and confirm themed geometry is replaced, player relocates safely, and regular waves subtly change atmosphere.
 - Observe the serpent charging for 1.2 seconds, then moving slowly for approximately 10 seconds. Test the timing without Berserk or bullet time, which slow enemies.
-- Check Normal Sith/Omega health (3,000/3,500), slower chase and attack cycles, longer saber windup and weaker force effects.
+- Check Normal Reaper/Omega health (3,000/3,500), slower chase and attack cycles, longer saber windup and weaker force effects.
 - Defeat each boss: camera focuses on mechanical shutdown for 2.8 seconds, combat pauses, projectiles disappear, player position remains intact, and the boss is scored once.
 - Watch surviving escorts drop weapons, raise arms and flee; no further attacks or reinforcements, no need to kill them. Verify automatic progression after their retreat.
 - Test quitting during cinematic, new game restart, boss practice completion, Boss Mob next encounter and wave 50 victory.
@@ -83,9 +83,9 @@ Run against ordinary saber enemies, Sith Reaper and Omega Godframe:
 - Verify strengthened Force Push, wall collision damage and smaller displacement for large robots.
 - Test on a real mobile device; the mock suite does not validate WebGL rendering, touch gesture quality, performance or balance.
 
-## Sith reflection rate (v2.2)
+## Reaper reflection rate (v2.2)
 
-- In wave 40 practice, test pistol and machine gun against Sith Reaper. Approximately 35% of eligible conventional impacts should be redirected towards the player; the automated test checks exactly 70 out of 200.
+- In wave 40 practice, test pistol and machine gun against Reaper. Approximately 35% of eligible conventional impacts should be redirected towards the player; the automated test checks exactly 70 out of 200.
 - Check that heavy plasma is destroyed rather than returned, and that ultimate stasis, Force Grab and saber-clash openings still prevent reflection.
 
 ## Automated logic smoke checks

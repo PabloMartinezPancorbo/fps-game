@@ -781,7 +781,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                         <option value="20">Wave 20 only (practice)</option>
                         <option value="30">Wave 30 only (practice)</option>
                         <option value="40">Wave 40 — Arachnid Overlord</option>
-                        <option value="50">Wave 50 — Sith Reaper</option>
+                        <option value="50">Wave 50 — Reaper</option>
                         <option value="60">Wave 60 — Omega Godframe</option>
                         <option value="61">Wave 61 · Final boss</option>
                     </select>
@@ -937,7 +937,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
         const TECHNIQUES={pistol:'PRECISION STASIS',rifle:'HYPER VOLLEY',blaster:'PLASMA NOVA',cannon:'LASER OVERDRIVE',grenade:'GRAVITY BOMB',saber:'SABER STASIS'};
         const RAGE=Object.freeze({threshold:400,duration:7,damage:1.5,defense:.6,speed:1.35,hostile:.65});
         const SABER_UPGRADE=Object.freeze({dualGuard:3.7,staffGuard:3.4,throwSpeed:30,returnSpeed:37,throwRange:24,throwDamage:180,climbSpeed:5.2});
-        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.23,sithReturnNumerator:7,sithReturnDenominator:20,maxReturns:6,returnSpeed:42,clashDuration:.22});
+        const DUEL=Object.freeze({guardCost:.035,parryNormal:.18,parryBoss:.23,reaperReturnNumerator:7,reaperReturnDenominator:20,maxReturns:6,returnSpeed:42,clashDuration:.22});
         const SABER_MOVES=['Forward cleave','Reverse slash','Spinning flourish','Lunging thrust'];
         const SABER=Object.freeze({swingTime:.39,guardRadius:2.8,slashRadius:2.35,assistCone:Math.cos(36*Math.PI/180),assistRange:65,reflectSpeed:80});
         const JETPACK = Object.freeze({gravity:12, thrust:30, maxRiseSpeed:6, maxFallSpeed:12, fuelSeconds:1.65, rechargeSeconds:2.5, maxFeetHeight:7.5, step:1/120});
@@ -989,7 +989,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
         const BOSS_COLORS=['','#ffae59','#9bf44f','#54dfff','#ff527c','#ffce74','#ff354d','#b98aff'];
         const SIEGE=Object.freeze({escorts:24,coreRadius:1.2,shieldOpen:7,shieldClosed:3.5,bladeRange:170,bladeSpeed:34,bladeInterval:2.1,burstInterval:.19,plasmaInterval:.72,missileInterval:1.3});
         const REAPER=Object.freeze({throwRange:35,throwSpeed:26,returnSpeed:34,throwInterval:7.5,forceInterval:9,forceWindup:.65,forceSpeed:20});
-        const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator','Arachnid Overlord'];
+        const BOSS_NAMES=['Titan Mecha','Serpent Colossus','Aegis Warden','Reaper','Omega Godframe','Crimson Annihilator','Arachnid Overlord'];
         const BOSS_LOADOUTS=['blaster','pistol','blaster','pistol','saber','blaster','blaster'];
         const BOSS_COMBAT=Object.freeze({respawnDelay:2.5,snakeSpeed:3.2,snakeDashSpeed:15,snakeDashInterval:10,snakeDashDuration:1.2,biteRange:3.6,biteDamage:32,biteWindup:.28,biteSnap:.16,biteRecovery:.35});
         const ENEMY_TYPES = Object.freeze({
@@ -6420,29 +6420,29 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.smokePuff(muzzle,heavy?.40:.14,.6);if(heavy)this.battleFlash(muzzle,0xff8440,2.5,6,.14);
                 d.recoil=1;d.flash.visible=true;
             }
-            sithReturnShot(enemy){
+            reaperReturnShot(enemy){
                 // Fixed quota across eligible impacts: exactly seven of every twenty.
                 // Carry remainder across frames, so fast weapons do not lose their quota to a cooldown.
                 const d=enemy.userData;
-                const quota=this.bossBalance().reflect;d.sithReturnCredit=(d.sithReturnCredit??(DUEL.sithReturnDenominator-quota))+quota;
-                if(d.sithReturnCredit<DUEL.sithReturnDenominator)return false;
-                d.sithReturnCredit-=DUEL.sithReturnDenominator;return true;
+                const quota=this.bossBalance().reflect;d.reaperReturnCredit=(d.reaperReturnCredit??(DUEL.reaperReturnDenominator-quota))+quota;
+                if(d.reaperReturnCredit<DUEL.reaperReturnDenominator)return false;
+                d.reaperReturnCredit-=DUEL.reaperReturnDenominator;return true;
             }
             enemyParry(enemy,bullet,point){
                 const d=enemy.userData,b=bullet.userData;
                 if(this.hero?.ultimateFreeze>0)return null;
-                const sithReturn=d.spec.tier===4&&!b.plasma;
-                if(!this.hasSaber(enemy)||d.health<=0||d.forceHeld||d.reaperBlades||d.saberStagger>0||(!sithReturn&&(d.parryCd>0||d.saberRecovery>0)))return null;
-                // Sith conventional fire uses a 35% quota instead of the general parry cooldown.
+                const reaperReturn=d.spec.tier===4&&!b.plasma;
+                if(!this.hasSaber(enemy)||d.health<=0||d.forceHeld||d.reaperBlades||d.saberStagger>0||(!reaperReturn&&(d.parryCd>0||d.saberRecovery>0)))return null;
+                // Reaper conventional fire uses a 35% quota instead of the general parry cooldown.
                 const to=this.camera.position.clone().sub(point);
                 if(to.length()<.01)return null;
                 const incoming=b.velocity.clone().normalize(),facing=this.camera.position.clone().sub(enemy.position).normalize();
                 if(incoming.dot(facing)>-.2)return null;
                 if(d.saberWindup>0&&d.saberGuard<=0)return null;
-                if(sithReturn&&!this.sithReturnShot(enemy))return null;
+                if(reaperReturn&&!this.reaperReturnShot(enemy))return null;
                 d.parryCd=d.spec.boss?DUEL.parryBoss:DUEL.parryNormal;
                 d.saberGuard=.30;
-                if(!sithReturn){d.saberParries=(d.saberParries||0)+1;
+                if(!reaperReturn){d.saberParries=(d.saberParries||0)+1;
                 if(d.saberParries>=(d.spec.boss?8:5)){d.saberParries=0;d.saberRecovery=d.spec.boss?.75:.55;}}
                 this.energyBurst(point,.72,0xffe6a1,.18);this.createParticles(point,0xffbd62,5);
                 // Plasma is shattered, never returned or allowed to trigger splash damage.
