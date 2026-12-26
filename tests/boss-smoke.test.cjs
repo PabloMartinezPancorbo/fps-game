@@ -25,7 +25,7 @@ for(let i=1;i<=6;i++){
  g.gameState.wave=i*10;g.spawns=[];g.enemies=[];g.spawnModeWave();
  assert.equal(g.spawns[0][0],'boss');assert.equal(g.spawns.length,1+Math.min(8,2+i));
 }
-assert.deepEqual(BOSS_NAMES,['Titan Mecha','Serpent Colossus','Aegis Warden','Sith Reaper','Omega Godframe','Crimson Annihilator','Arachnid Overlord']);
+assert.deepEqual(BOSS_NAMES,['Titan Mecha','Serpent Colossus','Aegis Warden','Reaper','Omega Godframe','Crimson Annihilator','Arachnid Overlord']);
 let e={userData:{spec:g.bossSpec(20),health:2400}};
 assert.equal(g.damageEnemy(e,160,false,'body'),false);assert.equal(e.userData.health,2400);
 assert.equal(g.damageEnemy(e,160,false,'head'),true);assert.equal(e.userData.health,2240);
@@ -52,7 +52,7 @@ g.updateSerpentBite(e,.15);assert.equal(e.userData.biteState,'snapping');g.updat
 g.updateSerpentBite(e,.1);assert.equal(g.damage,32);
 e.userData.biteState='idle';g.hero.shield=1;g.updateSerpentBite(e,.29);g.updateSerpentBite(e,.17);assert.equal(g.damage,32);
 g.hero.shield=0;e.userData.biteState='idle';g.camera.position.z=10;g.updateSerpentBite(e,.4);assert.equal(e.userData.biteState,'idle');
-// Shared saber combat: ordinary duelists, Sith Reaper, Omega.
+// Shared saber combat: ordinary duelists, Reaper, Omega.
 Object.assign(g,{weaponKey:'saber',guardHeld:false,hero:{energy:1,shield:0,slash:0},createParticles(){},recoil:0,damage:0});
 g.camera.position.set(0,1.13,0);
 function duelist(tier=0){return {position:new V(0,0,-2),userData:{spec:{tier,boss:tier>0,height:1,armored:tier>0},loadout:tier===5?'blaster':'saber',health:1000,damage:20,parryCd:0,saberGuard:0,saberRecovery:0,saberStagger:0,saberParries:0,saberWindup:0,saberSwing:0,saberCombo:-1,meleeClock:1}}}
@@ -151,7 +151,7 @@ g.hero.ultimateFreeze=0;g.hero.berserk=0;g.hero.cooldowns=[0,0,0,0,0];g.hero.for
 g.aimRay=()=>({ray:{direction:new V(1,0,0)}});g.releaseForceGrab();assert(!small.userData.forceHeld);assert.equal(g.hero.forceGrab,null);assert.equal(g.hero.cooldowns[4],6);assert(small.userData.knockback.x>20);
 assert(script.includes('if(this.hero.ultimateFreeze>0&&!bullet.userData.isPlayerBullet)continue;'));
 assert(script.includes('if(this.hero.ultimateFreeze<=0)this.updateEnemies'));
-// Sith Reaper reflects 35% of eligible conventional shots, including rapid volleys.
+// Reaper reflects 35% of eligible conventional shots, including rapid volleys.
 g.hero.ultimateFreeze=0;g.camera.position.set(0,1.13,0);
 const reaper=duelist(4);let reflected=0;
 for(let i=0;i<200;i++){const b=shot();if(g.enemyParry(reaper,b,b.position.clone())==='reflected')reflected++;}
@@ -162,7 +162,7 @@ g.hero.ultimateFreeze=4;const frozen=duelist(4),frozenShot=shot();
 assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
 g.hero.ultimateFreeze=0;frozen.userData.forceHeld=true;
 assert.equal(g.enemyParry(frozen,frozenShot,frozenShot.position.clone()),null);
-console.log('All boss, arsenal, campaign, ultimate, force and Sith reflection checks passed.');
+console.log('All boss, arsenal, campaign, ultimate, force and Reaper reflection checks passed.');
 
 // Wave 51 and Reaper specials.
 assert.equal(CAMPAIGN_WAVES,61);assert.deepEqual(BOSS_WAVES,[10,20,30,40,50,60,61]);assert.equal(g.themeIndex(61),6);
@@ -491,7 +491,7 @@ assert(script.includes('this.beginAuraFinale()'));assert(script.includes('this.u
 // Every tier is scaled, including fixed boss damage, escort pressure and shields.
 const bal=Object.create(FPSGame.prototype);bal.gameState={wave:61};bal.hero={};bal.difficulty={health:65,enemies:3,growth:1};bal.difficultyKey='easy';
 assert.equal(bal.encounterPopulation(1),3);assert.equal(bal.encounterPopulation(60),3);assert.equal(bal.encounterPopulation(61),6);assert.equal(bal.encounterPopulation(59),12);assert.equal(bal.enemyMaxHealth(bal.bossSpec(61),61),3705);assert.equal(bal.damageReceived(30),18);assert.equal(bal.damageReceived(1),1);assert.equal(bal.shieldWindow(6,false),10.5);assert(Math.abs(bal.shieldWindow(6,true)-1.925)<1e-6);
-let eRef={userData:{}};let n=0;for(let i=0;i<100;i++)if(bal.sithReturnShot(eRef))n++;assert.equal(n,20);
+let eRef={userData:{}};let n=0;for(let i=0;i<100;i++)if(bal.reaperReturnShot(eRef))n++;assert.equal(n,20);
 bal.escortRespawns=[];bal.livingBoss=()=>({});bal.queueEscort({userData:{escortSlot:0}});assert.equal(bal.escortRespawns.length,0);
 bal.gameState={health:50,isPlaying:true};bal.updateUI=()=>{};bal.updateEasyRecovery(5);assert.equal(bal.gameState.health,50);bal.updateEasyRecovery(1);assert.equal(bal.gameState.health,53);bal.updateEasyRecovery(10);assert.equal(bal.gameState.health,75);
 bal.difficultyKey='expert';bal.difficulty={health:175,enemies:10,growth:3};assert.equal(bal.encounterPopulation(1),10);assert.equal(bal.encounterPopulation(61),24);assert.equal(bal.enemyMaxHealth(bal.bossSpec(61),61),18620);assert.equal(bal.damageReceived(30),35);assert(bal.shieldWindow(6,false)<7);assert(bal.shieldWindow(6,true)>3.5);assert.equal(bal.bossBalance().tempo,1.3);bal.queueEscort({userData:{escortSlot:0}});assert.equal(bal.escortRespawns.length,1);

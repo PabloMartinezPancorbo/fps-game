@@ -69,14 +69,14 @@ Normal difficulty HP shown below; Easy, Hard and Expert scale base health.
 | 10 | Titan Mecha | 1,800 | Bulky mecha, rapid plasma cannon, charged shockwave |
 | 20 | Serpent Colossus | 2,400 | Articulated head and 13 following body segments, 3.2-unit/s recovery pursuit; 15-unit/s charge for 1.2 seconds, followed by 10 seconds of recovery before another charge, articulated jaw with metallic teeth, 32 HP bite on Normal, damage on body contact. Only the head accepts direct projectile damage. Melee, splash and force damage target the head. |
 | 30 | Aegis Warden | 3,000 | Visible spherical shield, 5 seconds vulnerable / 3.2 seconds invulnerable. All damage routes respect immunity. |
-| 40 | Sith Reaper | 3,000 | Dual red sabers, high jumps, dashes, melee windup, occasional parry, charged Force Push that displaces the player |
+| 40 | Reaper | 3,000 | Dual red sabers, high jumps, dashes, melee windup, occasional parry, charged Force Push that displaces the player |
 | 50 | Omega Godframe | 3,500 | Four arms: mega blaster, saber, machine gun and hook. Independent plasma and machine-gun attack clocks, saber and grapple cycle; grapples towards walls, briefly hangs, pulls the player, attacks more frequently below 35% HP. |
 
 Ranged boss attacks aim at the player's current position without random spread, not the player's future position. Ranged bosses fire from any distance within the arena with an unobstructed line of sight; no artificial weapon-range cap. Boss plasma travels at 32 units/s and machine-gun shots at 52 units/s. Normal boss plasma cooldown is approximately 0.64 seconds (minimum 0.44 seconds); Omega fires plasma every 1.8 seconds and machine-gun shots every 0.48 seconds, accelerating to 1.25 and 0.30 seconds below 35% HP. Projectiles remain dodgeable and reflectable. Solid cover blocks muzzle paths, projectile travel and hook/push paths. The player shield protects against boss force and pull effects; dash cancels player displacement.
 
 ## Saber duels (v1.6)
 
-Applies to ordinary saber holders, Sith Reaper and Omega Godframe. Enemy blades cycle through four slash, reverse sweep, spin and thrust animations, with visible guard poses. Incoming pistol and machine-gun shots can be redirected at the player's current position at 42 units/s; heavy plasma is destroyed, not returned. Returned shots can be parried again, with a six-return cap. Enemy parries have 0.18 s (ordinary) / 0.23 s (boss) minimum cooldowns and short recovery openings after repeated blocks. Guarding or actively slashing with the player saber can block a close-range enemy swing; blade clashes produce bright sparks, energy rings, a brief stagger and consume 3.5% guard energy. A player strike during an enemy recovery window can damage the enemy. The player energy shield also blocks melee. The duel logic uses distance, line of sight and combat timing, not exact mesh-on-mesh blade physics.
+Applies to ordinary saber holders, Reaper and Omega Godframe. Enemy blades cycle through four slash, reverse sweep, spin and thrust animations, with visible guard poses. Incoming pistol and machine-gun shots can be redirected at the player's current position at 42 units/s; heavy plasma is destroyed, not returned. Returned shots can be parried again, with a six-return cap. Enemy parries have 0.18 s (ordinary) / 0.23 s (boss) minimum cooldowns and short recovery openings after repeated blocks. Guarding or actively slashing with the player saber can block a close-range enemy swing; blade clashes produce bright sparks, energy rings, a brief stagger and consume 3.5% guard energy. A player strike during an enemy recovery window can damage the enemy. The player energy shield also blocks melee. The duel logic uses distance, line of sight and combat timing, not exact mesh-on-mesh blade physics.
 
 ## Saber progression and Berserk (v1.7)
 
@@ -119,7 +119,7 @@ Procedural neon metropolis: a connected 240 × 240-unit playable area (5.76× th
 - v1.2: 50-wave campaign, mobile specialists and five boss slots.
 - v1.3: Boss Mob and individual practice.
 - v1.4: five bespoke boss mechanics, escorts in both modes, capped accurate ranged targeting.
-- v1.5: aggressive bosses, arena-wide ranged targeting, serpent dash and animated bite, independent Omega firing, faster Sith/Omega pursuit, and continuously respawning escorts until boss death.
+- v1.5: aggressive bosses, arena-wide ranged targeting, serpent dash and animated bite, independent Omega firing, faster Reaper/Omega pursuit, and continuously respawning escorts until boss death.
 
 - v1.6: shared saber duels, enemy return shots, plasma shattering, four attack animations and clash effects.
 
@@ -129,7 +129,7 @@ Procedural neon metropolis: a connected 240 × 240-unit playable area (5.76× th
 
 - v1.9: connected neon metropolis, larger map, five named areas, diverse cover, local enemy spawning, navigation and minimap.
 
-- v2.0: bespoke themed boss arenas, evolving chapter atmosphere, boss death cinematics, surrendering escorts, and reduced Sith/Omega difficulty.
+- v2.0: bespoke themed boss arenas, evolving chapter atmosphere, boss death cinematics, surrendering escorts, and reduced Reaper/Omega difficulty.
 
 ## Evolving campaign (v2.0)
 
@@ -149,7 +149,7 @@ Every boss defeat runs an in-engine 2.8-second focused camera sequence with dist
 ### Balance changes
 
 - Serpent: base speed 3.2 units/s, charge speed 15 units/s for 1.2 seconds, followed by 10 seconds of recovery. Bite retains its danger.
-- Sith Reaper: 3,000 HP on Normal, pursuit speed 4.6, slower dash/jump cadence, longer saber attack windup and force push cooldown.
+- Reaper: 3,000 HP on Normal, pursuit speed 4.6, slower dash/jump cadence, longer saber attack windup and force push cooldown.
 - Omega: 3,500 HP on Normal, pursuit speed 5.2, slower independent firing clocks, weaker/shorter pull and longer attack intervals.
 - Both late bosses deal 20% less base damage. Boss melee attacks and parries have longer recovery opportunities.
 
@@ -174,11 +174,11 @@ Otherwise the ultimate freezes enemies and hostile projectiles for four seconds 
 
 Cycle powers to GRAB, aim at a visible robot within 18 units and press USE/Q to suspend it. Aim and press THROW/Q again, or wait for automatic release (up to 2.5 seconds). Cooldown is six seconds. Lift, hold duration, throw speed and damage scale with robot volume and boss resistance; collision with solid geometry deals additional damage. Shielded Aegis cannot be grabbed. Serpent cannot be lifted. Force Push is also substantially stronger, using the same mass-based resistance.
 
-## Sith Reaper reflection balance (v2.2)
+## Reaper reflection balance (v2.2)
 
-Wave 40 Sith Reaper returns seven of every twenty eligible conventional projectile impacts (35%). Rapid machine-gun fire uses the same quota as pistol shots; its ordinary parry cooldown does not reduce this quota. Heavy plasma still uses its separate destruction-only rules. Attacks during ultimate stasis, a Force Grab, saber-clash stagger or an exposed windup cannot be reflected. Returned projectiles travel towards the player and can be dodged or parried again. The 35% target applies to eligible hits, not missed or obstructed shots.
+Wave 40 Reaper returns seven of every twenty eligible conventional projectile impacts (35%). Rapid machine-gun fire uses the same quota as pistol shots; its ordinary parry cooldown does not reduce this quota. Heavy plasma still uses its separate destruction-only rules. Attacks during ultimate stasis, a Force Grab, saber-clash stagger or an exposed windup cannot be reflected. Returned projectiles travel towards the player and can be dodged or parried again. The 35% target applies to eligible hits, not missed or obstructed shots.
 
-- v2.2: Sith Reaper's conventional projectile return rate tuned to 35%.
+- v2.2: Reaper's conventional projectile return rate tuned to 35%.
 
 ## Current limitations
 
@@ -200,7 +200,7 @@ A stationary 12-unit-wide fortress superweapon, 9,500 HP on Normal (2.71 times O
 
 Independent attack clocks on Normal: rapid shots every 0.19 seconds; plasma every 0.72 seconds; homing missiles every 1.3 seconds; two Swords of Destruction every 2.1 seconds. Below 30% HP, intervals shorten by 25%. The swords spin and travel up to 170 units without returning, stop at cover or map limits, and can be guarded against or destroyed with Force Push. Heavy plasma and missiles cannot be reflected. All hostile attacks respect cover and stasis; the existing projectile cap protects performance.
 
-### Sith Reaper upgrades (wave 40)
+### Reaper upgrades (wave 40)
 
 - Throws both spinning sabers at visible targets 5–35 units away, on a 7.5-second cooldown. They return towards the Reaper, can hit on both legs and can be guarded against. The Reaper has no saber melee or parry while the blades are away; both weapons reappear when the projectiles have returned or been removed.
 - Every nine seconds, the Reaper can grab a nearby supporting robot, visibly lift it for 0.65 seconds, then throw it towards the player at 20 units/s if the path is clear. The robot is a real enemy object, collides with the player and solid cover, and takes damage on impact. Player shield protects against thrown robots. Boss death releases held escorts and cancels their attack states.
@@ -223,7 +223,7 @@ The six in-game procedural 3D boss models now have layered hard-surface armour, 
 | Titan Mecha | 49 meshes: twin shoulder cannon housings, animated rear walker legs, hydraulic pistons, armour plating |
 | Serpent Colossus | 99 meshes: horned head, red optics, moving jaw plating, segmented scales and violet dorsal spines |
 | Aegis Warden | 36 meshes: silver/blue helmet, shoulder shield emitters, luminous reactor |
-| Sith Reaper | 41 meshes: masked dark armour, helmet horns, animated split cape and brighter saber cores |
+| Reaper | 41 meshes: masked dark armour, helmet horns, animated split cape and brighter saber cores |
 | Omega Godframe | 50 meshes: golden crown and halos, blue-lit face, core, detailed four-weapon armour |
 | Crimson Annihilator | 46 meshes: fortress spires, armoured turret housings, glowing core frame and crimson halos |
 
@@ -261,7 +261,7 @@ The boss tracker is now a dedicated top-centred encounter HUD, with rank, title,
 | Titan Mecha | Concussive damage: actual unblocked hits from Titan (including plasma splash and shockwave) darken and blur the game view, add a red vignette and reduce horizontal movement to 55% for 1–3 seconds. New hits refresh the longer remaining duration, not stack it. |
 | Serpent Colossus | Venom spit: green projectile after a 0.85-second warning, seven-second cooldown after each attempt. An unblocked hit deals one HP per second for ten seconds, with no upfront damage. Re-exposure refreshes rather than stacks the ten ticks. Cover, shield and saber intercepts can stop the projectile; active poison is not blocked by a later shield. |
 | Aegis Warden | Rolling weapon: one-second warning, three seconds in a rotating armoured sphere, shield down and vulnerable to normal damage; 11-unit/s pursuit, contact damage 1.15 times difficulty damage at most once per 0.8 seconds. Twelve-second recovery after rolling. The sphere respects cover and restores normal collision radius afterward. |
-| Sith Reaper | One shadow clone per encounter at 120 seconds of active gameplay, 30-second lifespan, 28% of boss max HP, 55% damage and 85% movement speed. Its translucent purple body uses the Reaper rig and melee; no additional clone summons, boss cinematic, escort reinforcements or kill reward. It disappears when killed, timed out or when the real boss dies. |
+| Reaper | One shadow clone per encounter at 120 seconds of active gameplay, 30-second lifespan, 28% of boss max HP, 55% damage and 85% movement speed. Its translucent purple body uses the Reaper rig and melee; no additional clone summons, boss cinematic, escort reinforcements or kill reward. It disappears when killed, timed out or when the real boss dies. |
 | Omega Godframe | Orbital strike: fixed five-unit ground warning zone for 1.6 hostile simulation seconds, then 1.7 times difficulty damage if the player remains exposed within the radius. Overhead solid cover and shield protect the player. Fifteen-second recovery. |
 | Crimson Annihilator | A nine-projectile fan from the central turret following a 1.2-second warning, then twelve-second recovery. Existing cover, projectile cap and damage rules apply. |
 
@@ -289,7 +289,7 @@ Seven original uploaded PNG files are now integrated directly, without renaming 
 |---|---|
 | Titan Mecha | `file_0000000035b881f48aca744d181c1230.png` |
 | Aegis Warden, including rolling shell | `file_00000000cee881f4a574537ff219299c.png` |
-| Sith Reaper and shadow clone | `file_000000009eec8243a850a3ecfc007e1d.png` |
+| Reaper and shadow clone | `file_000000009eec8243a850a3ecfc007e1d.png` |
 | Omega Godframe | `file_00000000c71081f4bcc52a4cab8a2dc6.png` |
 | Crimson Annihilator | `file_00000000f2a48210a028654056390832.png` |
 | Wave 51 supporting robots | `file_00000000f1e481f489a05126b84a2149.png` |
