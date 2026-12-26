@@ -133,7 +133,7 @@ assert(snake.userData.snakeDashTime<1e-8);assert(Math.abs(snake.userData.snakeDa
 const prior=snake.position.x;g.updateSerpent(snake,.05,new V(1,0,0),80);assert(Math.abs(snake.position.x-prior-.16)<1e-8);
 const surrendered={userData:{health:100,spec:{}}};g.panicEscort(surrendered);
 assert(surrendered.userData.panicked);assert.equal(g.damageEnemy(surrendered,100),false);assert.equal(surrendered.userData.health,100);
-assert(script.includes('this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera)'));
+assert(script.includes('this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.agent?.view||this.camera)'));
 assert(script.includes('this.applyCampaignTheme(this.gameState.wave'));
 // Ultimate charges, weapon-specific stasis, weak-point swipe and size-scaled force throw.
 Object.assign(g,{gameState:{wave:1,isPlaying:true,ammo:1,maxAmmo:12},hero:{rage:0,berserk:0,berserkCount:0},enemies:[],weaponKey:'pistol',weaponAmmo:{},camera:{position:new V()},energyBurst(){},updateUI(){},updateHeroHUD(){},cancelReload(){},resetInput(){},collisionBoxes:[]});
@@ -614,4 +614,15 @@ const glowProfile=Array.from({length:101},(_,i)=>anatomy.energyGlowProfile(i/100
  for(const v of ['low','high','ultra'])assert(html.includes('name="graphics" value="'+v+'"'));
  for(const k of ['medium','light','heavy']){const b=art('boss/trooper_'+k+'.bin'),n=b.readUInt32LE(0),h=JSON.parse(b.subarray(4,4+n)),p=Object.fromEntries(h.parts.map(p=>[p.n,p]));assert(p.near.t>p.far.t*2&&p.far.t<10000&&p.near.j!==undefined,k);}
  console.log('Graphics setting and soldier kits passed.');
+}
+// v6.0 agents and the longer lesson.
+{
+ const src=fs.readFileSync(path.join(__dirname,'..','art','agent.js'),'utf8');globalThis.THREE={Vector3:class{constructor(x,y,z){Object.assign(this,{x,y,z});}}};require('node:vm').runInThisContext(src);delete globalThis.THREE;const A=globalThis.ArenaAgent,B=JSON.parse(fs.readFileSync(path.join(__dirname,'..','art','agent-brains.json'),'utf8'));delete globalThis.ArenaAgent;
+ for(const k of Object.keys(A.PILOTS)){assert(A.net.sane(B[k]),k);assert(html.includes('name="pilot" value="'+k+'"'));}
+ const x=Array(A.NX).fill(0);x[18]=1;x[2]=1;x[19]=1;const ok=A.net.valid(x);assert(ok.includes(0)&&!ok.includes(7)&&!ok.includes(17)&&!ok.includes(15));x[54]=1;x[10]=1;assert(A.net.valid(x).includes(17)&&A.net.valid(x).includes(15));
+ const p=A.net.softmax(A.net.forward(B.PPO,x).q,ok);assert(Math.abs(p.reduce((a,b)=>a+b,0)-1)<1e-6&&p[7]===0);
+ const t=fs.readFileSync(path.join(__dirname,'..','art','tutorial.js'),'utf8');for(const id of ['shoot','reload','boost','dash','power','saber','slash','guard'])assert.equal(t.split("{id:'"+id+"'").length,3,id);
+ // a thin wall between two cell centres is a wall for path-finding too
+ const n=Object.create(FPSGame.prototype),V3=V;n.collisionBoxes=[{min:new V(-119,0,7.6),max:new V(100,4,8.4)}];n.camera={position:new V3(18,1.8,6)};n.buildNavigation();n.updateNavigation();const a=n.navIndex(18,6),b=n.navIndex(18,10);assert.equal(n.navigation[0].blocked[a]+n.navigation[0].blocked[b],0);assert(n.navigation[0].dist[b]>10);
+ console.log('Agents, lesson and thin-wall navigation passed.');
 }

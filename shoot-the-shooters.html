@@ -562,7 +562,8 @@
         #startScreen>.menu-bg-video{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 45%;z-index:-1;pointer-events:none;background:transparent;opacity:0;transition:opacity .5s ease-out}
         #startScreen>.menu-bg-video.ready{opacity:1}
         #startScreen::after{content:'';position:fixed;inset:0;z-index:-1;pointer-events:none;background-image:var(--menu-shade,none)}
-        #graphicsPicker{border:0}#startScreen .graphics-options{grid-template-columns:repeat(3,1fr)}#startScreen .graphics-options span{min-height:30px}
+        #graphicsPicker,#pilotPicker{border:0}#startScreen .pilot-options span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}#startScreen .pilot-options b{font-size:12.5px}#startScreen .pilot-options small{font-size:9.5px;letter-spacing:.04em;text-transform:none;font-weight:600;opacity:.85}#pilotNote{margin:5px 0 0;font-size:12px;color:#ffd9a0;text-align:center}
+        #startScreen .graphics-options{grid-template-columns:repeat(3,1fr)}#startScreen .graphics-options span{min-height:30px}
         /* AAA menu pass: chamfered HUD buttons, title in the sky band (tall portrait), open fade panel. */
         #startScreen{--hud:#6fe3ff;--hud-dim:rgba(111,227,255,.35);--warm:#ffb45e}
         #startScreen .compact-title h1{background:linear-gradient(180deg,#ffffff 30%,#bfefff 75%,#7fd6f5);-webkit-background-clip:text;background-clip:text;color:transparent;letter-spacing:.06em;font-weight:900;filter:drop-shadow(0 2px 10px rgba(0,0,0,.85)) drop-shadow(0 0 18px rgba(111,227,255,.35))}
@@ -720,18 +721,12 @@
         @media(max-height:450px) and (orientation:landscape){#bossHUD{width:min(64%,500px);padding:3px 8px}#bossSubtitle{display:none}#bossTrack{height:7px}#ui.boss-active #stats{top:59px;right:8px;left:8px}#ui.boss-active #stats .stat-item{font-size:10px;padding:4px 6px}#ui.boss-active #mapPanel{top:112px;width:65px}#afflictionHUD{top:72%}}
     </style>
 <style>
-body.rl-watching .mobile-controls{display:none!important}
 body #stats{right:10px!important;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;align-items:center}
 body #stats .stat-item{min-width:0;padding:5px 4px;font-size:clamp(10px,2.8vw,14px);text-align:center;white-space:nowrap}
 body #stats .stat-item:nth-child(5){grid-column:1/4;white-space:normal}
 body #quitButton{grid-column:4;grid-row:2;justify-self:stretch}
 body #buildVersion{display:none}
 body #mapPanel{top:var(--rl-map-top,150px)!important;right:8px!important;width:clamp(68px,23vw,104px)}
-#rlBrain{box-sizing:border-box;font-size:12px;overflow:auto;max-height:42vh;z-index:161!important}
-#rlBrain strong{font-size:12px}
-#rlBrain #rlCanvas{max-height:140px;object-fit:contain}
-#rlBrain #rlThirdCanvas{max-height:120px;object-fit:contain}
-#rlBrain #rlInfo{font-size:11px;overflow-wrap:anywhere}
 </style><style>
 body #stats{left:8px!important;right:auto!important;width:calc(100% - clamp(68px,23vw,104px) - 24px);max-width:390px;grid-template-columns:repeat(2,minmax(0,1fr));justify-content:start;gap:4px}
 body #stats .stat-item{text-align:left;padding:5px 8px;overflow:hidden;text-overflow:ellipsis}
@@ -811,6 +806,16 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 </div>
             </fieldset>
             <div id="completionNotice" hidden>ALL DIFFICULTIES COMPLETED</div>
+            <fieldset id="pilotPicker">
+                <legend>PILOT</legend>
+                <div class="difficulty-options pilot-options">
+                    <label><input type="radio" name="pilot" value="you" checked><span><b>YOU</b><small>Your hands</small></span></label>
+                    <label><input type="radio" name="pilot" value="Double DQN"><span><b>NOVA</b><small>Double DQN</small></span></label>
+                    <label><input type="radio" name="pilot" value="DQN"><span><b>ECHO</b><small>DQN</small></span></label>
+                    <label><input type="radio" name="pilot" value="PPO"><span><b>VEGA</b><small>PPO</small></span></label>
+                </div>
+                <p id="pilotNote" hidden>An AI plays and keeps learning. You can take control at any moment. Not ranked.</p>
+            </fieldset>
             <fieldset id="graphicsPicker">
                 <legend>GRAPHICS</legend>
                 <div class="difficulty-options graphics-options">
@@ -824,7 +829,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 <label><input id="musicToggle" type="checkbox" checked> Music</label>
                 <input id="musicVolume" aria-label="Music volume" type="range" min="0" max="100" value="35">
             </div>
-            <button id="startButton" type="button">START GAME</button><label style="display:block;margin:10px;color:white"><input id="rlMode" type="checkbox"> Watch reinforcement learning agent (unranked)</label><label style="display:block;color:white">Agent model <select id="rlAlgorithm"><option>Double DQN</option><option>DQN</option><option>PPO</option></select></label>
+            <button id="startButton" type="button">START GAME</button>
             <div class="menu-extras">
                 <details id="missionDetails"><summary>Details &amp; controls</summary>
                     <div class="details-sheet"><div class="bs-backdrop" data-close-details></div><div class="ds-panel" role="dialog" aria-modal="true" aria-labelledby="detailsSheetTitle"><div class="bs-head ds-head"><span id="detailsSheetTitle">MISSION INTEL</span><button type="button" class="bs-close" data-close-details aria-label="Close">&#x2715;</button></div><div class="ds-body">
@@ -886,9 +891,10 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
     <script src="art/world.js?v=5.9.1"></script>
     <script src="art/zones.js?v=5.7"></script>
     <script src="art/bosses.js?v=5.9"></script>
-    <script src="art/hero.js?v=5.9"></script>
+    <script src="art/hero.js?v=6.0"></script>
     <script src="art/aura.js?v=5.4"></script>
-    <script src="art/tutorial.js?v=5.5"></script>
+    <script src="art/tutorial.js?v=6.0"></script>
+    <script src="art/agent.js?v=6.0"></script>
     <script>
         // Debug helper
         const debug = (msg) => {
@@ -1100,6 +1106,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.setupControls();
                 this.setupMobileControls();
                 
+                if(window.ArenaAgent){window.ArenaAgent.bind(this);for(const i of document.querySelectorAll('input[name="pilot"]'))i.addEventListener('change',()=>{document.getElementById('pilotNote').hidden=i.value==='you';if(i.value!=='you')window.ArenaAgent.load();this.updateMenu();});}else document.getElementById('pilotPicker').hidden=true;
                 if(window.ArenaQuality){window.ArenaQuality.bind(document);window.ArenaQuality.on(()=>this.applyGraphics());this.applyGraphics();}
                 // Window resize handler
                 window.addEventListener('resize', () => this.onWindowResize());
@@ -1112,8 +1119,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     if(this.gameState.isPlaying||this.campaignDifficultyFloor()===0)return;
                     this.resetAssistant();this.initMusic();document.getElementById('startScreen').style.display='none';this.beginAuraFinale(true);
                 });
-                document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) this.gameOver(); this.resetAssistant(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
+                document.getElementById('quitButton').addEventListener('click', () => { if (this.gameState.isPlaying) this.gameOver(); this.agent?.stop(); this.resetAssistant(); document.getElementById('gameOverScreen').style.display = 'none'; document.getElementById('startScreen').style.display = 'flex'; this.updateMenu(); });
                 document.getElementById('menuButton').addEventListener('click', () => {
+                    this.agent?.stop();
                     this.resetAssistant();document.getElementById('gameOverScreen').style.display = 'none';
                     document.getElementById('startScreen').style.display = 'flex';
                     this.updateMenu();
@@ -1964,14 +1972,18 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             buildNavigation(){
                 const n=CITY.grid;
                 this.navigation=[{r:.8,h:2.6},{r:1.65,h:6.2},{r:3.52,h:17.85}].map(profile=>{
-                    const blocked=new Uint8Array(n*n);
+                    const blocked=new Uint8Array(n*n),shut=new Uint8Array(n*n);// shut: a wall between this cell and the next one, 1 east, 2 south
+                    const hit=(x0,x1,z0,z1)=>Number(this.collisionBoxes.some(b=>x1>b.min.x&&x0<b.max.x&&z1>b.min.z&&z0<b.max.z&&b.min.y<profile.h&&b.max.y>0));
                     for(let i=0;i<blocked.length;i++){
                         const p=this.navCenter(i),r=profile.r;
                         blocked[i]=Number(Math.abs(p.x)>CITY.bound-r||Math.abs(p.z)>CITY.bound-r||this.collisionBoxes.some(b=>p.x+r>b.min.x&&p.x-r<b.max.x&&p.z+r>b.min.z&&p.z-r<b.max.z&&b.min.y<profile.h&&b.max.y>0));
                     }
-                    return {...profile,blocked,dist:new Int32Array(n*n),target:-1};
+                    for(let i=0;i<blocked.length;i++)if(!blocked[i]){const p=this.navCenter(i),r=profile.r*.8,c=CITY.cell;if(i%n<n-1&&!blocked[i+1]&&hit(p.x-r,p.x+c+r,p.z-r,p.z+r))shut[i]|=1;if(i+n<blocked.length&&!blocked[i+n]&&hit(p.x-r,p.x+r,p.z-r,p.z+c+r))shut[i]|=2;}
+                    return {...profile,blocked,shut,dist:new Int32Array(n*n),target:-1};
                 });
             }
+            // Whether a walker of this profile fits between two neighbouring cells.
+            navOpen(nav,i,j){const a=Math.min(i,j);return !nav.shut||!(nav.shut[a]&(Math.abs(i-j)===1?1:2));}
             updateNavigation(){
                 if(!this.navigation)return;
                 const n=CITY.grid,p=this.camera.position,target=this.navIndex(p.x,p.z);
@@ -1987,7 +1999,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     while(head<tail){
                         const i=q[head++],x=i%n,z=Math.floor(i/n);
                         for(const j of [x>0?i-1:-1,x<n-1?i+1:-1,z>0?i-n:-1,z<n-1?i+n:-1]){
-                            if(j<0||nav.blocked[j]||nav.dist[j]>=0)continue;
+                            if(j<0||nav.blocked[j]||nav.dist[j]>=0||!this.navOpen(nav,i,j))continue;
                             nav.dist[j]=nav.dist[i]+1;q[tail++]=j;
                         }
                     }
@@ -2001,7 +2013,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 const i=this.navIndex(p.x,p.z),n=CITY.grid,x=i%n,z=Math.floor(i/n);
                 let best=-1,cost=nav.dist[i]<0?Infinity:nav.dist[i];
                 for(const j of [x>0?i-1:-1,x<n-1?i+1:-1,z>0?i-n:-1,z<n-1?i+n:-1]){
-                    if(j<0||nav.dist[j]<0||nav.dist[j]>=cost)continue;
+                    if(j<0||nav.dist[j]<0||nav.dist[j]>=cost||!nav.blocked[i]&&!this.navOpen(nav,i,j))continue;
                     const c=this.navCenter(j);if(!this.canEnemyMove(enemy,c.x,c.z))continue;
                     const dir=new THREE.Vector3(c.x-p.x,0,c.z-p.z),len=dir.length();
                     if(len>.01&&this.firstSolidHit(origin,dir.normalize(),len,d.radius))continue;
@@ -4381,7 +4393,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 document.getElementById('bestScore').textContent=practice?'—':scores[key];
                 document.getElementById('bestDifficulty').textContent=d.name+(practice?' · Practice (unranked)':mob?' · Boss Mob':' · Campaign');
                 document.getElementById('allTimeBest').textContent=Math.max(...Object.values(scores));
-                document.getElementById('startButton').textContent=mob?(practice?'TEST BOSS':'START BOSS MOB'):'START GAME';
+                const ai=document.querySelector('input[name="pilot"]:checked')?.value;document.getElementById('startButton').textContent=ai&&ai!=='you'&&this.agent?'WATCH '+this.agent.PILOTS[ai].call+' PLAY':mob?(practice?'TEST BOSS':'START BOSS MOB'):'START GAME';
             }
 
             arsenalTier(wave=this.gameState?.wave||1){return Math.max(0,Math.min(4,Math.floor((wave-1)/ARSENAL.tierWaves)));}
@@ -4406,6 +4418,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             get sculptor(){return typeof window!=='undefined'&&this.renderer&&window.ArenaBosses||null;}
             updateSculpts(dt){const k=this.sculptor;if(!k)return;k.tick(dt);for(const e of this.enemies)if(e.userData.sculpt)k.animate(e,dt);if(this.cinematic?.enemy?.userData.sculpt&&!this.enemies.includes(this.cinematic.enemy))k.animate(this.cinematic.enemy,dt);}
             get cast(){const c=typeof window!=='undefined'&&window.ArenaCast;return c&&c.ready?c:null;}
+            get agent(){return typeof window!=='undefined'&&window.ArenaAgent||null;}
+            // Combat timing follows game time while an agent plays, so faster playback stays fair.
+            now(){return this.rlActive?(this.agent?.clock||0)*1000:performance.now();}
             // Settles once the menu picture ('still') or its loop ('video') is showing, after a short limit, or when a game starts.
             menuArt(stage){
                 if(stage==='still'){const im=document.getElementById('menuStill');return new Promise(ok=>{if(!im||im.complete){ok();return;}im.addEventListener('load',ok,{once:true});im.addEventListener('error',ok,{once:true});setTimeout(ok,2500);});}
@@ -4505,7 +4520,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.guardHeld=false;this.hero.slash=0;this.hero.combo=-1;this.hero.comboClock=0;
                 this.gameState.maxAmmo = WEAPONS[key].magazine;
                 this.gameState.ammo = this.weaponAmmo[key];
-                this.nextShotAt = Math.max(this.nextShotAt, performance.now()+180);
+                this.nextShotAt = Math.max(this.nextShotAt, this.now()+180);
                 this.recoil = 0;
                 this.makeWeapon();
                 this.updateUI();
@@ -4603,7 +4618,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.initCombatAudio();this.initMusic();
                 debug('Starting game...');
                 document.getElementById('startScreen').style.display = 'none';
-                this.gameState.isPlaying = true;this.rlInit();
+                this.gameState.isPlaying = true;this.pilot=document.querySelector('input[name="pilot"]:checked')?.value||'you';this.rlActive=this.pilot!=='you'&&!!this.agent;if(!this.rlActive)this.agent?.stop();
                 
                 // Reset game state
                 this.difficultyKey = document.querySelector('input[name="difficulty"]:checked').value;
@@ -4652,7 +4667,10 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.applyCampaignTheme(peaceful?0:this.gameState.wave,true);
                 // Every game opens with a skippable controls lesson; the story or the boss waits for it.
                 this.updateEnemyCount();
+                const startWeapon=this.weaponKey;
                 const begin=()=>{
+                    if(this.rlActive){this.agent.start(this,this.pilot);this.peacefulOpening=peaceful?2:0;if(peaceful)this.showOpeningMessage(this.agent.PILOTS[this.pilot].call+' TAKES THE CONTROLS',3);else this.spawnModeWave();return;}
+                    if(this.tutorial){this.cancelReload();this.resetHero();if(this.weaponKey!==startWeapon)this.switchWeapon(startWeapon);this.updateHeroHUD();}
                     this.tutorial=null;this.resetInput();this.gameState.ammo=this.gameState.maxAmmo;this.weaponAmmo[this.weaponKey]=this.gameState.ammo;this.updateUI();
                     this.peacefulOpening=peaceful?23:0;
                     if(peaceful){this.showAuraHologram(false);this.showOpeningMessage('SOLARIS · THE LAST PEACE',5);this.assistantSay('intro',true);}else this.spawnModeWave();
@@ -4955,7 +4973,10 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     this.tutorial=kit.start({scene:this.scene,camera:this.camera,container:by('gameContainer'),touch:window.matchMedia?.('(pointer: coarse)').matches||navigator.maxTouchPoints>0&&innerWidth<900,
                         view:()=>({yaw:this.mouse.x,pitch:this.mouse.y}),floorY:0,shots:()=>this.shotCount||0,
                         stand:(x,z)=>this.checkPlayerCollision(new THREE.Vector3(x,this.playerHeight,z)),
-                        zones:{look:by('lookZone'),move:by('moveJoystick'),fire:by('shootButton'),status:by('stats'),map:by('mapPanel')},quiet:[document.querySelector('.hero-controls'),by('reloadButton'),by('weaponButton'),by('boostButton')],onDone});
+                        state:()=>({weapon:this.weaponKey,ammo:this.gameState.ammo,full:this.gameState.maxAmmo,progress:this.gameState.isReloading?this.gameState.reloadProgress:0,height:this.camera.position.y-this.playerHeight,dash:this.hero.dash>0,power:this.hero.slow>0||this.hero.shield>0||(this.hero.cooldowns||[]).some(c=>c>0),guard:this.guardHeld}),
+                        prepare:id=>{const h=this.hero;if(id==='shoot'||id==='reload'){if(this.weaponKey==='saber'||this.weaponKey==='grenade')this.switchWeapon('rifle');this.cancelReload();if(id==='shoot')this.gameState.ammo=this.gameState.maxAmmo;else this.gameState.ammo=Math.min(this.gameState.ammo,Math.ceil(this.gameState.maxAmmo*.4));this.updateUI();}
+                            if(id==='boost'){this.jetpack.fuel=1;}if(id==='dash')h.dashCd=0;if(id==='power'){h.cooldowns.fill(0);h.ability=0;h.slow=h.shield=0;this.updateHeroHUD();}if(id==='saber'&&this.weaponKey==='saber')this.switchWeapon('rifle');if((id==='slash'||id==='guard')&&this.weaponKey!=='saber')this.switchWeapon('saber');},
+                        zones:{look:by('lookZone'),move:by('moveJoystick'),fire:by('shootButton'),reload:by('reloadButton'),boost:by('boostButton'),dash:by('dashButton'),power:by('abilityButton'),weapon:by('weaponButton'),status:by('stats'),map:by('mapPanel')},quiet:[document.querySelector('.hero-controls'),by('reloadButton'),by('weaponButton'),by('boostButton')],onDone});
                     return true;
                 }catch(e){console.warn('Tutorial unavailable',e);this.tutorial=null;return false;}
             }
@@ -4976,7 +4997,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             defeatVoice(wave){return BOSS_WAVES.includes(wave)?'defeat_boss':'defeat_standard';}
             gameOver(victory=false) {
                 if (!this.gameState.isPlaying) return;
-                if(this.rlActive){this.rlLearn(this.rlLast?.x||Array(54).fill(0),victory?10:-10,true);this.rlLast=null;document.getElementById('rlBrain').hidden=true;}this.lastCampaignVictory=!this.rlActive&&this.finalBossRevealEligible(victory,this.gameState.wave);
+                if(this.rlActive)this.agent.over(victory);this.lastCampaignVictory=!this.rlActive&&this.finalBossRevealEligible(victory,this.gameState.wave);
                 if(this.lastCampaignVictory)this.advanceCampaignDifficulty(this.difficultyKey);
                 
                 debug('Game Over!');
@@ -5011,7 +5032,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 document.querySelector('#gameOverScreen h2').textContent=victory?(this.gameMode==='bossMob'?(this.bossTest==='all'?'BOSS MOB COMPLETE!':'BOSS TEST COMPLETE!'):'CAMPAIGN COMPLETE!'):'GAME OVER';
                 document.getElementById('bossHUD').hidden=true;document.getElementById('ui').classList.remove('boss-active');
                 document.getElementById('finalScore').textContent = 'Final Score: ' + this.gameState.score+' · '+this.modeWaveLabel();
-                document.getElementById('finalRecord').textContent=this.gameMode==='bossMob'&&this.bossTest!=='all'?'Practice · score not recorded':(this.gameState.score>this.runStartBest?'New personal best! · ':'Personal best: ')+this.activeScores()[this.difficultyKey]+' ('+this.difficulty.name+')';
+                document.getElementById('finalRecord').textContent=this.rlActive?'Agent run · not ranked':this.gameMode==='bossMob'&&this.bossTest!=='all'?'Practice · score not recorded':(this.gameState.score>this.runStartBest?'New personal best! · ':'Personal best: ')+this.activeScores()[this.difficultyKey]+' ('+this.difficulty.name+')';
                 document.getElementById('restartButton').textContent=this.lastCampaignVictory?'NEXT CHALLENGE':'PLAY AGAIN';
                 if(this.lastCampaignVictory){this.beginAuraFinale();}else{
                     document.getElementById('gameOverScreen').style.display = 'flex';
@@ -5351,7 +5372,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             shoot() {
                 if(this.cinematic||this.hero.challenge)return;
                 if(this.weaponKey==='saber'){this.saberSlash();return;}
-                const w = this.weaponStats(this.weaponKey), now = performance.now();
+                const w = this.weaponStats(this.weaponKey), now = this.now();
                 if (!this.gameState.isPlaying || this.gameState.ammo <= 0 || this.gameState.isReloading || now < this.nextShotAt) return;
                 this.nextShotAt = now + w.interval;this.shotCount=(this.shotCount||0)+1;
                 this.gameState.ammo--;
@@ -5388,12 +5409,12 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
             reload() {
                 if(this.weaponKey==='grenade'){if(this.gameState.ammo<this.gameState.maxAmmo)this.heroFeedback('NEXT GRENADE IN '+Math.max(1,Math.ceil(WEAPONS.grenade.recharge-(this.grenadeClock||0)))+' s');return;}
                 if (this.hero.challenge || this.weaponKey==='saber' || !this.gameState.isPlaying || this.gameState.isReloading || this.gameState.ammo === this.gameState.maxAmmo) return;
-                const key = this.weaponKey, started = performance.now();
+                const key = this.weaponKey, started = this.now();
                 this.gameState.isReloading = true;
                 this.gameState.reloadProgress = 0;
                 this.reloadInterval = setInterval(() => {
                     if (!this.gameState.isPlaying || this.weaponKey !== key) { this.cancelReload(); return; }
-                    this.gameState.reloadProgress = Math.min(1, (performance.now()-started)/(this.weaponStats(key).reload*1000));
+                    this.gameState.reloadProgress = Math.min(1, (this.now()-started)/(this.weaponStats(key).reload*1000));
                     if (this.gameState.reloadProgress >= 1) {
                         this.gameState.ammo = this.gameState.maxAmmo;
                         this.weaponAmmo[key] = this.gameState.ammo;
@@ -5933,9 +5954,9 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 attr.needsUpdate=true;trail.geometry.setDrawRange(0,count);trail.visible=count>0;
             }
             saberSlash(){
-                if(!this.gameState.isPlaying||this.guardHeld||this.hero.thrown||this.hero.challenge||performance.now()<this.nextShotAt)return;
+                if(!this.gameState.isPlaying||this.guardHeld||this.hero.thrown||this.hero.challenge||this.now()<this.nextShotAt)return;
                 this.combatSound('saber',null,.9);
-                const h=this.hero;this.shotCount=(this.shotCount||0)+1;this.nextShotAt=performance.now()+this.weaponStats('saber').interval;
+                const h=this.hero;this.shotCount=(this.shotCount||0)+1;this.nextShotAt=this.now()+this.weaponStats('saber').interval;
                 h.combo=h.comboClock>0?(h.combo+1)%SABER_MOVES.length:0;
                 h.comboClock=1.15;h.slash=1;h.feedback=this.saberMode==='dual'&&h.combo===3?'SCISSOR STRIKE':this.saberMode==='staff'?'STAFF '+SABER_MOVES[h.combo].toUpperCase():SABER_MOVES[h.combo].toUpperCase();h.feedbackTime=.55;
                 const aim=this.aimRay(),origin=aim.ray.origin,forward=aim.ray.direction;
@@ -6001,8 +6022,8 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 dir.normalize();
                 bullet.position.copy(point);bullet.userData.isPlayerBullet=true;bullet.userData.instantKill=instant;
                 bullet.userData.reflectionTarget=locked;bullet.userData.velocity.copy(dir.multiplyScalar(SABER.reflectSpeed));
-                bullet.userData.damage=100;bullet.material.color.setHex(0x6cecff);
-                if(bullet.userData.plasma)bullet.children.forEach(c=>c.material.color.setHex(0x6cecff));
+                bullet.userData.damage=100;bullet.material?.color?.setHex(0x6cecff);// some shots are groups without a material of their own
+                if(bullet.userData.plasma||!bullet.material)bullet.children.forEach(c=>c.material?.color?.setHex(0x6cecff));
                 this.createParticles(point,0x6cecff,4);
                 this.hero.reflections++;this.hero.reflectFlash=.18;this.hero.feedbackTime=.85;
                 this.hero.feedback=locked?'REFLECTED · '+locked.userData.spec.name.toUpperCase():'REFLECTED · AIM';
@@ -6553,7 +6574,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }
             }
 
-            zoneKit(){return typeof window!=='undefined'&&this.renderer&&!this.rlActive&&this.gameMode!=='bossMob'&&window.ArenaZones||null;}
+            zoneKit(){return typeof window!=='undefined'&&this.renderer&&this.gameMode!=='bossMob'&&window.ArenaZones||null;}
             // A cleared wave either leads straight on, to a new part of the zone, or, after a zone's boss, out through its gate.
             waveCleared(){
                 const kit=this.zoneKit(),wave=this.gameState.wave;if(!kit||wave>=CAMPAIGN_WAVES){this.nextWave();return;}
@@ -6766,11 +6787,10 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 }catch(error){for(const r of resources)r.dispose();this.bloomUnavailable=true;console.warn('Bloom initialization failed; using direct renderer',error);}
             }
             renderSceneLayers(){
-                if(this.rlRenderingThird){window.ArenaWet?.off();this.renderer.clear();this.renderer.render(this.scene,this.rlThirdCamera);return;}
                 this.camera.layers.set(0);
                 this.renderer.clear();
-                this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.camera);
-                if (this.gameState.isPlaying && !this.heroShot && !this.cinematic && !this.hero.challenge && this.weaponModel.visible) {
+                this.renderer.render(this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.hero.challenge?this.hero.challenge.camera:this.agent?.view||this.camera);
+                if (this.gameState.isPlaying && !this.agent?.view && !this.heroShot && !this.cinematic && !this.hero.challenge && this.weaponModel.visible) {
                     const background = this.scene.background;
                     this.scene.background = null;
                     try{
@@ -6790,7 +6810,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     const w=Math.max(1,Math.floor(b.size.x)),h=Math.max(1,Math.floor(b.size.y));
                     if(w!==b.w||h!==b.h){const d=this.bloomDimensions(w,h);b.w=w;b.h=h;b.world.setSize(w,h);b.a.setSize(d.width,d.height);b.b.setSize(d.width,d.height);}
                     const pass=(m,target)=>{b.quad.material=m;r.setRenderTarget(target);r.render(b.scene,b.camera);};
-                    window.ArenaWet?.render(r,this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.camera,this.graphics);
+                    window.ArenaWet?.render(r,this.scene,this.heroShot?this.heroShot.camera:this.cinematic?this.cinematic.camera:this.agent?.view||this.camera,this.graphics);
                     r.setRenderTarget(b.world);this.renderSceneLayers();
                     b.bright.uniforms.source.value=b.world.texture;b.bright.uniforms.texel.value.set(1/b.a.width,1/b.a.height);pass(b.bright,b.a);
                     b.blur.uniforms.source.value=b.a.texture;b.blur.uniforms.direction.value.set(1.65/b.a.width,0);pass(b.blur,b.b);
@@ -6813,77 +6833,11 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 const next=this.renderQualityDecision(fps,ratio,limits);if(Math.abs(next-ratio)>.001)this.renderer.setPixelRatio(next);
                 this.qualityElapsed=0;this.qualityFrames=0;
             }
-            rlPoseWeapon(b){
-                const root=b.root,key=this.weaponKey,signature=key+':'+(this.saberMode||'single');
-                if(b.weaponSignature!==signature||b.weaponSource!==this.weaponModel){
-                    if(b.heldWeapon){root.remove(b.heldWeapon);b.heldWeapon.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.material){for(const m of [].concat(o.material))m.dispose();}});}
-                    b.heldWeapon=this.weaponModel.clone(true);b.weaponSource=this.weaponModel;b.weaponSignature=signature;
-                    b.heldWeapon.traverse(o=>{o.layers.set(2);if(o.geometry)o.geometry=o.geometry.clone();if(o.material)o.material=Array.isArray(o.material)?o.material.map(m=>m.clone()):o.material.clone();});
-                    root.add(b.heldWeapon);b.heldWeapon.scale.setScalar(1);b.heldWeapon.visible=true;
-                }
-                const held=b.heldWeapon,melee=key==='saber',grenade=key==='grenade',pitch=this.mouse.y;
-                held.position.set(0,1.35,.48);held.rotation.set(pitch,Math.PI,0,'YXZ');
-                if(melee){held.children.forEach(o=>{if(o===held.children[0]){o.position.set(-.08,0,0);o.rotation.set(-.8,0,0);}else if(o.isGroup){o.position.set(.19,0,0);o.rotation.set(-.8,0,0);}});}
-                root.updateWorldMatrix(true,true);
-                for(const side of ['l','r']){
-                    const upper=b.map.get('upperarm_'+side),lower=b.map.get('lowerarm_'+side),hand=b.map.get('hand_'+side);if(!upper||!lower||!hand)continue;
-                    const sign=side==='l'?1:-1,grip=held.localToWorld(new THREE.Vector3(sign*(melee?.08:.055),-.055,side==='l'&&!melee&&!grenade?-.20:.035));
-                    const shoulder=upper.getWorldPosition(new THREE.Vector3()),elbow=root.localToWorld(new THREE.Vector3(sign*.23,1.20,.22));
-                    this.aimReaperBone(b,'upperarm_'+side,'lowerarm_'+side,shoulder,elbow);
-                    this.aimReaperBone(b,'lowerarm_'+side,'hand_'+side,lower.getWorldPosition(new THREE.Vector3()),grip);
-                }
+            // The map and menu button follow the status panel, which moves down for the boss bar.
+            layoutHud(){
+                if(!this.gameState.isPlaying||(this.hudTick=(this.hudTick||0)+1)%12)return;
+                const top=document.getElementById('stats').getBoundingClientRect().top;document.body.style.setProperty('--rl-map-top',top+'px');document.body.style.setProperty('--rl-menu-top',(document.getElementById('mapPanel').getBoundingClientRect().bottom+6)+'px');
             }
-            rlSpectator(dt){
-                const panel=document.getElementById('rlThird'),active=this.rlActive&&this.gameState.isPlaying;panel.hidden=!active;document.body.classList.toggle('rl-watching',active);if(this.gameState.isPlaying){const stats=document.getElementById('stats').getBoundingClientRect(),hero=document.getElementById('heroHUD').getBoundingClientRect(),fuel=document.getElementById('jetpackHUD').getBoundingClientRect(),map=document.getElementById('mapPanel'),brain=document.getElementById('rlBrain');document.body.style.setProperty('--rl-map-top',stats.top+'px');const mapBottom=map.getBoundingClientRect().bottom;document.body.style.setProperty('--rl-menu-top',(mapBottom+6)+'px');const top=Math.max(hero.bottom,fuel.bottom,mapBottom+44)+8;brain.style.top='auto';brain.style.bottom='8px';brain.style.width='min(340px,calc(100vw - 16px))';brain.style.maxHeight=Math.max(40,Math.min(innerHeight*.42,innerHeight-top-8))+'px';}
-                if(!active){if(this.rlBody)this.rlBody.root.visible=false;return;}
-                const heroKit=window.ArenaHero?.ready?window.ArenaHero:null;
-                if(!heroKit&&!this.reaperModelTemplate){this.requestReaperModel({userData:{}});return;}
-                if(!this.rlBody){try{const fig=heroKit?.figure(this.playerHeight/1.62);this.rlBody=fig?{root:fig.g,figure:fig}:this.createHeroSkinnedBody();this.scene.add(this.rlBody.root);this.rlBody.root.traverse(o=>o.layers.set(2));this.rlThirdCamera=new THREE.PerspectiveCamera(60,16/9,.05,150);this.rlThirdCamera.layers.enable(2);this.rlThirdRenderer=new THREE.WebGLRenderer({canvas:document.getElementById('rlThirdCanvas'),antialias:true});this.rlThirdRenderer.setSize(480,270,false);this.rlThirdRenderer.setClearColor(0x101827);this.rlThirdRenderer.shadowMap.enabled=true;}catch(e){panel.querySelector('small').textContent=e.message;return;}}
-                let b=this.rlBody,root=b.root,p=this.camera.position,yaw=this.mouse.x;root.visible=true;root.position.set(p.x,p.y-this.playerHeight,p.z);root.rotation.y=yaw+(b.figure?0:Math.PI);
-                let old=this.rlOld||p.clone(),speed=Math.hypot(p.x-old.x,p.z-old.z)/Math.max(.001,dt);this.rlOld=p.clone();this.rlPhase=(this.rlPhase||0)+Math.min(12,speed*2)*dt;
-                if(b.figure){b.figure.hold(this.weaponKey);b.figure.update(Math.max(dt,.001),Math.min(9,speed),{air:this.isGrounded===false,pitch:this.mouse.y,look:this.mouse.y*.6});}
-                else{
-                let swing=Math.sin(this.rlPhase)*Math.min(.65,speed*.12);
-                for(let [name,a] of [['thigh_l',swing],['thigh_r',-swing],['calf_l',Math.max(0,-swing)],['calf_r',Math.max(0,swing)]]){let bone=b.map.get(name);if(bone)bone.quaternion.copy(b.rest.get(name)).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),a));}
-                let head=b.map.get('Head');if(head)head.quaternion.copy(b.rest.get('Head')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),this.mouse.y));
-                this.rlPoseWeapon(b);
-                }
-                let desired=p.clone().add(new THREE.Vector3(Math.sin(yaw)*4,1.3,Math.cos(yaw)*4)),ray=desired.clone().sub(p),len=ray.length(),hit=this.firstSolidHit(p,ray.clone().normalize(),len,.04);if(hit&&Number.isFinite(hit.distance))desired.copy(p).addScaledVector(ray.normalize(),Math.max(.4,hit.distance-.25));
-                this.rlThirdCamera.position.copy(desired);this.rlThirdCamera.lookAt(p.x,p.y-.35,p.z);const main=this.renderer,third=this.rlThirdRenderer,mainBloom=this.bloom,mainUnavailable=this.bloomUnavailable;
-                third.outputEncoding=main.outputEncoding;third.toneMapping=main.toneMapping;third.toneMappingExposure=main.toneMappingExposure;third.physicallyCorrectLights=main.physicallyCorrectLights;third.shadowMap.enabled=main.shadowMap.enabled;third.shadowMap.type=main.shadowMap.type;third.setClearColor(main.getClearColor(new THREE.Color()),main.getClearAlpha());
-                this.renderer=third;this.bloom=this.rlThirdBloom||null;this.bloomUnavailable=!!this.rlThirdBloomUnavailable;this.rlRenderingThird=true;
-                try{this.renderWithBloom();}finally{this.rlThirdBloom=this.bloom;this.rlThirdBloomUnavailable=this.bloomUnavailable;this.renderer=main;this.bloom=mainBloom;this.bloomUnavailable=mainUnavailable;this.rlRenderingThird=false;}
-            }
-            rlInit(){this.rlActive=document.getElementById('rlMode').checked;document.body.classList.toggle('rl-watching',this.rlActive);let mode=document.getElementById('rlAlgorithm').value;if(this.rlAlgorithm!==mode){this.rlNet=null;this.rlReplay=[];this.rlTrajectory=[]}this.rlAlgorithm=mode;document.querySelector('#rlBrain strong').textContent='Live '+mode+' brain';this.rlClock=0;this.rlLast=null;this.rlWantsFire=false;this.rlReplay=this.rlReplay||[];if(!this.rlNet){try{this.rlNet=JSON.parse(localStorage.getItem('fps-rl-v5-'+this.rlAlgorithm))}catch{}if(!this.rlNet)this.rlNet={a:Array.from({length:32},()=>Array.from({length:54},()=>Math.random()*.4-.2)),b:Array(32).fill(0),c:Array.from({length:17},()=>Array.from({length:32},()=>Math.random()*.2-.1)),d:Array(17).fill(0),updates:0};this.rlTarget=JSON.parse(JSON.stringify(this.rlNet))}document.getElementById('rlBrain').hidden=!this.rlActive;}
-            rlForward(n,x){let h=n.a.map((w,i)=>Math.tanh(n.b[i]+w.reduce((a,v,j)=>a+v*x[j],0)));return {h,q:n.c.map((w,i)=>n.d[i]+w.reduce((a,v,j)=>a+v*h[j],0))}}
-            rlLearn(x,reward,done=false){if(!this.rlLast)return;if(this.rlAlgorithm==='PPO'){this.rlPPO(x,reward,done);return}let n=this.rlNet;this.rlReplay.push({...this.rlLast,r:reward,y:x,done});if(this.rlReplay.length>2048)this.rlReplay.shift();for(let i=0;i<8;i++){let e=this.rlReplay[Math.floor(Math.random()*this.rlReplay.length)],p=this.rlForward(n,e.x),q=this.rlForward(n,e.y).q,a=this.rlValid(e.y).reduce((best,k)=>q[k]>q[best]?k:best,this.rlValid(e.y)[0]),err=Math.max(-1,Math.min(1,p.q[e.a]-e.r-(e.done?0:.97*(this.rlAlgorithm==='DQN'?Math.max(...this.rlValid(e.y).map(k=>this.rlForward(this.rlTarget,e.y).q[k])):this.rlForward(this.rlTarget,e.y).q[a]))));for(let j=0;j<32;j++){let g=err*n.c[e.a][j]*(1-p.h[j]**2);for(let k=0;k<54;k++)n.a[j][k]-=.003*g*e.x[k];n.b[j]-=.003*g;n.c[e.a][j]-=.003*err*p.h[j]}n.d[e.a]-=.003*err;if(++n.updates%100===0)this.rlTarget=JSON.parse(JSON.stringify(n))}if(done||n.updates%200===0)try{localStorage.setItem('fps-rl-v5-'+this.rlAlgorithm,JSON.stringify(n))}catch{}}
-            rlValid(x){return Array.from({length:17},(_,i)=>i).filter(i=>i<9||i===16||i===15&&x[10]===1||i>=9&&i<15&&x[18+(i-9)*4+1]===1&&x[18+(i-9)*4]===0)}
-            rlProb(q,valid=q.map((_,i)=>i)){let m=Math.max(...valid.map(i=>q[i])),p=q.map((v,i)=>valid.includes(i)?Math.exp(v-m):0),sum=p.reduce((a,b)=>a+b,0);return p.map(v=>v/sum)}
-            rlSample(p){let r=Math.random();for(let i=0;i<p.length;i++){r-=p[i];if(r<=0)return i}return p.length-1}
-            rlPPO(x,reward,done){let n=this.rlNet;n.critic=n.critic||Array(54).fill(0);let value=z=>n.critic.reduce((a,v,i)=>a+v*z[i],0),batch=this.rlTrajectory||(this.rlTrajectory=[]);batch.push({...this.rlLast,r:reward,done,next:done?0:value(x),v:value(this.rlLast.x)});if(batch.length<64&&!done)return;let gae=0;for(let i=batch.length-1;i>=0;i--){let e=batch[i];gae=e.r+.97*e.next-e.v+(e.done?0:.97*.95*gae);e.adv=gae;e.ret=gae+e.v}let mean=batch.reduce((a,e)=>a+e.adv,0)/batch.length,sd=Math.sqrt(batch.reduce((a,e)=>a+(e.adv-mean)**2,0)/batch.length+1e-6);for(let epoch=0;epoch<4;epoch++)for(let e of batch){let {h,q}=this.rlForward(n,e.x),p=this.rlProb(q,this.rlValid(e.x)),ratio=p[e.a]/Math.max(1e-8,e.prob),adv=(e.adv-mean)/sd,active=!(adv>0&&ratio>1.2||adv<0&&ratio<.8),g=p.map((v,j)=>active?-adv*ratio*((j===e.a?1:0)-v):0),hg=h.map((v,i)=>(1-v*v)*g.reduce((a,k,j)=>a+k*n.c[j][i],0));for(let j=0;j<17;j++){for(let i=0;i<32;i++)n.c[j][i]-=.002*g[j]*h[i];n.d[j]-=.002*g[j]}for(let i=0;i<32;i++){for(let j=0;j<54;j++)n.a[i][j]-=.002*hg[i]*e.x[j];n.b[i]-=.002*hg[i]}let err=Math.max(-5,Math.min(5,value(e.x)-e.ret));for(let j=0;j<54;j++)n.critic[j]-=.005*err*e.x[j];n.updates++}this.rlTrajectory=[];try{localStorage.setItem('fps-rl-v5-'+this.rlAlgorithm,JSON.stringify(n))}catch{}}
-            rlThreats(origin){
-                let nearest=null,count=0;
-                for(const bullet of this.bullets){let d=bullet.userData,v=d.velocity;if(d.isPlayerBullet||!v||v.lengthSq()<.001)continue;let rel=origin.clone().sub(bullet.position),time=rel.dot(v)/v.lengthSq();if(time<0||time>2.5)continue;let miss=rel.clone().addScaledVector(v,-time).length();if(miss>3.5)continue;let distance=v.length()*time;if(this.firstSolidHit(bullet.position,v.clone().normalize(),distance,d.radius||0))continue;count++;let risk=(1-time/2.5)*(1-miss/3.5);if(!nearest||risk>nearest.risk)nearest={time,miss,risk,rel,v,damage:d.damage||0};}
-                return {nearest,count};
-            }
-            rlStep(dt){
-                if(!this.rlActive)return;
-                const origin=this.camera.position,g=this.gameState;
-                const enemies=this.enemies.filter(e=>e.userData.health>0&&!e.userData.panicked).map(e=>{let d=this.enemyAimPoint(e).sub(origin),range=d.length();return {e,d,range,visible:range>.001&&!this.firstSolidHit(origin,d.clone().normalize(),range,.025)}}).sort((a,b)=>Number(b.visible)-Number(a.visible)||a.range-b.range);
-                const t=enemies[0],visible=!!t?.visible,d=t?.d,range=t?.range||100,yaw=d?Math.atan2(-d.x,-d.z):this.mouse.x,pitch=d?Math.atan2(d.y,Math.hypot(d.x,d.z)):this.mouse.y,angle=Math.atan2(Math.sin(yaw-this.mouse.x),Math.cos(yaw-this.mouse.x));
-                this.mouse.x+=Math.max(-dt*3,Math.min(dt*3,angle));this.mouse.y+=Math.max(-dt*2,Math.min(dt*2,pitch-this.mouse.y));this.camera.rotation.set(this.mouse.y,this.mouse.x,0,'YXZ');
-                const clearAim=visible&&Math.abs(angle)<.15&&Math.abs(pitch-this.mouse.y)<.15;
-                if(!clearAim)this.fireHeld=false;else this.fireHeld=!!this.rlWantsFire;
-                this.rlClock+=dt;if(this.rlClock<.25)return;this.rlClock=0;
-                const clearance=offset=>{let a=this.mouse.x+offset,dir=new THREE.Vector3(-Math.sin(a),0,-Math.cos(a));return Math.min(1,(this.firstSolidHit(origin,dir,12,.45)?.distance??12)/12)};
-                const threat=this.rlThreats(origin),q=threat.nearest,near=enemies.reduce((m,e)=>Math.min(m,e.range),100),safe=this.weaponKey==='saber'?2.5:this.weaponKey==='grenade'?16:this.weaponKey==='blaster'?14:12,forward=new THREE.Vector3(-Math.sin(this.mouse.x),0,-Math.cos(this.mouse.x)),right=new THREE.Vector3(Math.cos(this.mouse.x),0,-Math.sin(this.mouse.x));
-                const x=[1,g.health/100,g.ammo/Math.max(1,g.maxAmmo),Math.min(1,range/50),Math.sin(angle),Math.cos(angle),Math.min(1,enemies.length/20),Math.min(1,g.wave/61),Math.min(1,Math.abs(pitch-this.mouse.y)),Number(g.isReloading),Number(this.weaponKey==='saber'),Math.min(1,origin.y/20),Number(visible),clearance(0),clearance(Math.PI/2),clearance(-Math.PI/2),clearance(Math.PI),Number(this.jetpack.grounded),...WEAPON_KEYS.flatMap(k=>[Number(k===this.weaponKey),Number(this.availableWeapons().includes(k)),(k===this.weaponKey?g.ammo:(this.weaponAmmo[k]??0))/WEAPONS[k].magazine,Math.min(1,WEAPONS[k].speed?range/WEAPONS[k].speed/3:range/HERO.slashRange)]),Math.min(1,near/30),Math.min(1,safe/30),Math.min(1,threat.count/8),q?1-q.time/2.5:0,q?1-q.miss/3.5:0,q?q.v.clone().normalize().dot(forward):0,q?q.v.clone().normalize().dot(right):0,q?Math.min(1,q.damage/40):0,Math.min(1,enemies.filter(e=>e.range<12).length/5),Math.min(1,enemies.filter(e=>e.visible).length/8),q?Math.min(1,q.v.length()/150):0,Number(near<safe)];
-                let last=this.rlLast,reward=0;if(last){let moved=Math.hypot(origin.x-last.px,origin.z-last.pz),moving=[1,2,3,4,5,6].includes(last.a);reward=(g.score-last.score)/200+(g.health-last.hp)/8-.015-(last.blockedFire?.25:0)-(moving&&moved<.08?.18:0)+(visible&&!last.visible?.35:0)-(last.visible&&!visible?.08:0)-(last.a>=9&&last.a<15?.035:0)-(last.weapon==='saber'&&last.range>HERO.slashRange&&last.fired?.12:0)-(last.weapon!=='saber'&&near<safe?.20*(1-near/safe):0)-(last.risk>.2&&moved<.12?.22:0)+Math.max(-.15,Math.min(.15,(last.risk-(q?.risk||0))*.3));}
-                this.rlLearn(x,reward);let p=this.rlForward(this.rlNet,x),valid=this.rlValid(x),probs=this.rlProb(p.q,valid),a=this.rlAlgorithm==='PPO'?this.rlSample(probs):Math.random()<Math.max(.08,.5*Math.exp(-this.rlNet.updates/12000))?valid[Math.floor(Math.random()*valid.length)]:valid.reduce((best,k)=>p.q[k]>p.q[best]?k:best,valid[0]);
-                this.keys.clear();let keys=[[],['KeyW'],['KeyS'],['KeyA'],['KeyD'],['KeyA'],['KeyD'],[],[]];(keys[a]||[]).forEach(k=>this.keys.add(k));if(a>=9&&a<15)this.switchWeapon(WEAPON_KEYS[a-9]);this.guardHeld=a===15&&this.weaponKey==='saber';if(a===16)this.keys.add('KeyW');this.rlWantsFire=[0,1,2,5,6,16].includes(a);this.fireHeld=clearAim&&this.rlWantsFire;this.boostHeld=a===8;if(a===7||g.ammo<=0)this.reload();
-                this.rlLast={x,a,prob:probs[a],score:g.score,hp:g.health,px:origin.x,pz:origin.z,visible,weapon:this.weaponKey,range,risk:q?.risk||0,fired:this.rlWantsFire,blockedFire:!!t&&!visible&&this.rlWantsFire};this.rlDraw(x,this.rlAlgorithm==='PPO'?{h:p.h,q:probs}:p,a);document.getElementById('rlInfo').textContent+=' · '+(visible?'Clear line of sight':t?'Obstructed — reposition':'Searching')+' · '+(q?'Incoming projectile '+q.time.toFixed(1)+'s':'No immediate projectile threat');
-            }
-            rlDraw(x,p,a){let cv=document.getElementById('rlCanvas'),c=cv.getContext('2d'),n=this.rlNet,ys=(i,l)=>20+i*200/Math.max(1,l-1),layers=[x,p.h,p.q],xs=[18,150,282];c.clearRect(0,0,320,240);for(let k=0;k<2;k++){let w=k?n.c:n.a;for(let j=0;j<layers[k+1].length;j++)for(let i=0;i<layers[k].length;i++){let v=w[j][i]*layers[k][i];if(Math.abs(v)<.025)continue;c.strokeStyle=v>0?'rgba(75,220,150,'+Math.min(.8,Math.abs(v))+')':'rgba(255,90,90,'+Math.min(.8,Math.abs(v))+')';c.beginPath();c.moveTo(xs[k],ys(i,layers[k].length));c.lineTo(xs[k+1],ys(j,layers[k+1].length));c.stroke()}}layers.forEach((l,k)=>l.forEach((v,i)=>{c.fillStyle=k===2&&i===a?'#ffcf65':v>=0?'#64c8f4':'#e87985';c.globalAlpha=.25+.75*Math.min(1,Math.abs(v));c.beginPath();c.arc(xs[k],ys(i,l.length),k===1?2.5:5,0,Math.PI*2);c.fill()}));c.globalAlpha=1;document.getElementById('rlInfo').textContent=['Fire','Advance + fire','Retreat + fire','Strafe left','Strafe right','Left + fire','Right + fire','Reload','Boost',...WEAPON_KEYS.map(k=>'Equip '+WEAPONS[k].name),'Saber guard','Advance + attack'][a]+' · '+n.updates+' updates'}
             animate() {
                 requestAnimationFrame(() => this.animate());
                 
@@ -6891,7 +6845,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 this.adjustRenderQuality(delta);
                 
                 if (this.gameState.isPlaying) {
-                    const count=this.rlActive?Number(document.getElementById('rlSpeed').value):1;for(let sub=0;sub<count&&this.gameState.isPlaying;sub++){const dt=Math.min(delta,.1);
+                    const count=this.rlActive?this.agent.speed:1;for(let sub=0;sub<count&&this.gameState.isPlaying;sub++){const dt=Math.min(delta,.1);
                     if(!this.cinematic){const defeated=this.enemies.find(e=>e.userData.spec.boss&&e.userData.health<=0&&!e.userData.dying);if(defeated)this.startBossCinematic(defeated);}
                     if(this.heroShot){this.updateAssistant(dt);this.heroShot.update(dt);this.updateParticles(dt);this.updateEffects(dt);}
                     else if(this.cinematic){this.updateAssistant(dt);this.updateBossCinematic(dt);this.updateParticles(dt);this.updateEffects(dt);}
@@ -6899,7 +6853,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                     else{
                     this.updateAssistant(dt);this.updateHero(dt);this.updateEasyRecovery(dt);
                     if(this.gameState.isPlaying){this.updateEncounterClock(dt);
-                    this.rlStep(dt);this.updatePlayer(dt);
+                    this.agent?.step(dt);this.updatePlayer(dt);
                     this.updateWeapon(dt);
                     if (this.fireHeld) this.shoot();
                     const hostileScale=(this.hero.slow>0?HERO.slowFactor:1)*(this.hero.berserk>0?RAGE.hostile:1);
@@ -6916,7 +6870,7 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
                 if(!this.gameState.isPlaying)this.updateCombatAtmosphere(Math.min(delta,.1));
                 this.updateMusic();this.updateAuraHologram(delta);
                 this.updateContactShadows();this.updateSculpts(Math.min(delta,.1));this.worldArt?.update(this,Math.min(delta,.1));
-                this.renderWithBloom();this.rlSpectator(delta);
+                this.layoutHud();this.agent?.frame(Math.min(delta,.1));this.renderWithBloom();
             }
         }
         
@@ -7004,5 +6958,5 @@ body #heroHUD,body #jetpackHUD{max-width:100%;box-sizing:border-box}
         document.addEventListener('keydown',function(e){ if(e.key==='Escape'&&d.open) d.open=false; });
     })();
     </script>
-<aside id="rlBrain" hidden style="position:fixed;right:8px;top:15%;width:min(320px,40vw);background:#101827e8;color:white;z-index:95;padding:8px;border:1px solid #50718d;border-radius:8px;pointer-events:auto"><strong>Live Double DQN brain</strong><canvas id="rlCanvas" width="320" height="240" style="width:100%;height:auto"></canvas><div id="rlInfo"></div><label>Speed <select id="rlSpeed"><option value="1">1×</option><option value="2">2×</option><option value="5">5×</option></select></label><section id="rlThird" hidden><strong>Third-person view</strong><canvas id="rlThirdCanvas" width="480" height="270" style="width:100%;height:auto"></canvas><small>Same agent · same arena</small></section></aside></body>
+</body>
 </html>
